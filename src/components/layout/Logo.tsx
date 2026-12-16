@@ -9,13 +9,14 @@ export function Logo() {
   return (
     <Link
       to="/"
-      className="group flex items-center gap-2.5 text-lg tracking-tight"
+      className="group flex shrink-0 items-center gap-2.5 text-lg tracking-tight"
       aria-label="Sangeetha Mobiles, home"
     >
       <LogoMark className="size-8 transition duration-500 ease-premium group-hover:rotate-[-6deg]" />
       <span className="flex items-baseline gap-1.5">
         <span className="font-bold">Sangeetha</span>
-        <span className="font-medium text-ink-muted">Mobiles</span>
+        {/* Hidden on very narrow phones so the header fits */}
+        <span className="font-medium text-ink-muted max-[399px]:hidden">Mobiles</span>
       </span>
     </Link>
   )

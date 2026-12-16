@@ -26,7 +26,7 @@ export function Header({ cartItemCount = 0 }: HeaderProps) {
         scrolled || menuOpen ? 'border-line' : 'border-transparent'
       }`}
     >
-      <Container className="flex h-16 items-center justify-between gap-6">
+      <Container className="flex h-16 items-center justify-between gap-3 sm:gap-6">
         <Logo />
 
         <nav aria-label="Main" className="hidden md:block">

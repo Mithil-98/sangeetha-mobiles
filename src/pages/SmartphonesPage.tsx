@@ -87,13 +87,13 @@ export function SmartphonesPage() {
             <p className="text-sm text-ink-muted" aria-live="polite">
               {results.length} {results.length === 1 ? 'phone' : 'phones'}
             </p>
-            <div className="flex items-center gap-3">
+            <div className="flex w-full items-center gap-3 sm:w-auto">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen((open) => !open)}
                 aria-expanded={mobileFiltersOpen}
                 aria-controls="mobile-filters"
-                className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium transition duration-300 ease-premium hover:border-ink lg:hidden"
+                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium transition duration-300 ease-premium hover:border-ink lg:hidden"
               >
                 <SlidersHorizontal className="size-4" />
                 Filters
