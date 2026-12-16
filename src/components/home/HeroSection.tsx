@@ -1,22 +1,50 @@
-import { motion } from 'motion/react'
+import type { PointerEvent } from 'react'
+import { useState } from 'react'
+import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 import { easePremium } from '../../utils/motion'
-import { PhoneVisual } from '../product/PhoneVisual'
+import { HeroPhones } from './HeroPhones'
 import { ButtonLink } from '../ui/ButtonLink'
 import { Container } from '../layout/Container'
 
-// Three phones fanned out, each with its own position and entrance delay.
-const heroPhones = [
-  { colorHex: '#3C3C3D', lensCount: 3, className: 'left-[8%] top-[14%] w-[30%] -rotate-12', delay: 0.35 },
-  { colorHex: '#F2C6D2', lensCount: 2, className: 'right-[8%] top-[14%] w-[30%] rotate-12', delay: 0.45 },
-  { colorHex: '#BFA48F', lensCount: 3, className: 'left-1/2 top-[4%] w-[34%] -translate-x-1/2', delay: 0.25 },
-] as const
-
 export function HeroSection() {
+  const reduceMotion = useReducedMotion()
+  const [hovering, setHovering] = useState(false)
+
+  // Pointer position across the hero panel (-0.5 to 0.5). Springs smooth
+  // the movement so the phones glide rather than snap.
+  const rawX = useMotionValue(0)
+  const rawY = useMotionValue(0)
+  const pointerX = useSpring(rawX, { stiffness: 90, damping: 20 })
+  const pointerY = useSpring(rawY, { stiffness: 90, damping: 20 })
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    // Only for mouse/trackpad, and not for visitors who prefer less motion.
+    if (reduceMotion || event.pointerType !== 'mouse') return
+    const rect = event.currentTarget.getBoundingClientRect()
+    rawX.set((event.clientX - rect.left) / rect.width - 0.5)
+    rawY.set((event.clientY - rect.top) / rect.height - 0.5)
+  }
+
+  const handlePointerEnter = (event: PointerEvent<HTMLDivElement>) => {
+    if (!reduceMotion && event.pointerType === 'mouse') setHovering(true)
+  }
+
+  const handlePointerLeave = () => {
+    setHovering(false)
+    rawX.set(0)
+    rawY.set(0)
+  }
+
   return (
     <section className="pt-4 sm:pt-6">
       <Container>
-        <div className="relative overflow-hidden rounded-[2rem] bg-ink text-canvas">
+        <div
+          className="relative overflow-hidden rounded-[2rem] bg-ink text-canvas"
+          onPointerMove={handlePointerMove}
+          onPointerEnter={handlePointerEnter}
+          onPointerLeave={handlePointerLeave}
+        >
           {/* Faint glow behind the phones */}
           <div className="pointer-events-none absolute -right-32 -bottom-32 size-[36rem] rounded-full bg-[radial-gradient(circle,rgba(191,164,143,0.22),transparent_65%)]" />
 
@@ -49,19 +77,7 @@ export function HeroSection() {
               </div>
             </motion.div>
 
-            <div className="relative mx-auto aspect-square w-full max-w-md lg:max-w-none">
-              {heroPhones.map((phone) => (
-                <motion.div
-                  key={phone.colorHex}
-                  className={`absolute ${phone.className}`}
-                  initial={{ opacity: 0, y: 60 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 1, ease: easePremium, delay: phone.delay }}
-                >
-                  <PhoneVisual colorHex={phone.colorHex} lensCount={phone.lensCount} />
-                </motion.div>
-              ))}
-            </div>
+            <HeroPhones pointerX={pointerX} pointerY={pointerY} spread={hovering} />
           </div>
         </div>
       </Container>
