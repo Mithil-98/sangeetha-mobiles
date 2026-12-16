@@ -1,4 +1,5 @@
 import type { Product } from '../types/catalogue'
+import { formatStorage } from './catalogueFilters'
 
 /** Lowest selling price across a product's variants ("From ₹59,900"). */
 export function getStartingPrice(product: Product): number {
@@ -25,5 +26,5 @@ export function getStorageOptions(product: Product): string[] {
   )
   return [...sizes]
     .sort((a, b) => a - b)
-    .map((size) => (size >= 1024 ? `${size / 1024} TB` : `${size} GB`))
+    .map(formatStorage)
 }

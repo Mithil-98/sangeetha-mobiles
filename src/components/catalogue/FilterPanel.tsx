@@ -1,0 +1,82 @@
+import type { ReactNode } from 'react'
+import type { CatalogueFilters, PriceRangeId } from '../../utils/catalogueFilters'
+import { formatStorage, priceRanges } from '../../utils/catalogueFilters'
+import { FilterChip } from './FilterChip'
+
+interface FilterPanelProps {
+  filters: CatalogueFilters
+  storageOptions: number[]
+  colourOptions: { name: string; hex: string }[]
+  onChange: (filters: CatalogueFilters) => void
+}
+
+/** Adds the value to the list if missing, or removes it if present. */
+function toggle<T>(list: T[], value: T): T[] {
+  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
+}
+
+function FilterGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <fieldset className="border-b border-line py-6 first:pt-0 last:border-b-0">
+      <legend className="float-left mb-4 w-full text-sm font-semibold">{title}</legend>
+      <div className="clear-both flex flex-wrap gap-2">{children}</div>
+    </fieldset>
+  )
+}
+
+export function FilterPanel({
+  filters,
+  storageOptions,
+  colourOptions,
+  onChange,
+}: FilterPanelProps) {
+  return (
+    <div>
+      <FilterGroup title="Price">
+        {priceRanges.map((range) => (
+          <FilterChip
+            key={range.id}
+            selected={filters.price === range.id}
+            onClick={() =>
+              onChange({
+                ...filters,
+                price: filters.price === range.id ? null : (range.id as PriceRangeId),
+              })
+            }
+          >
+            {range.label}
+          </FilterChip>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup title="Storage">
+        {storageOptions.map((size) => (
+          <FilterChip
+            key={size}
+            selected={filters.storage.includes(size)}
+            onClick={() => onChange({ ...filters, storage: toggle(filters.storage, size) })}
+          >
+            {formatStorage(size)}
+          </FilterChip>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup title="Colour">
+        {colourOptions.map((colour) => (
+          <FilterChip
+            key={colour.name}
+            selected={filters.colours.includes(colour.name)}
+            onClick={() => onChange({ ...filters, colours: toggle(filters.colours, colour.name) })}
+          >
+            <span
+              aria-hidden="true"
+              className="size-3.5 rounded-full ring-1 ring-black/15"
+              style={{ backgroundColor: colour.hex }}
+            />
+            {colour.name}
+          </FilterChip>
+        ))}
+      </FilterGroup>
+    </div>
+  )
+}

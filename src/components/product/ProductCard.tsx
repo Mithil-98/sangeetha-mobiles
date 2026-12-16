@@ -6,14 +6,18 @@ import { PhoneVisual } from './PhoneVisual'
 
 interface ProductCardProps {
   product: MockProduct
+  /** Override the "From" price, e.g. the cheapest variant matching filters. */
+  startingPrice?: number
+  /** Colour to show in the illustration, e.g. the colour being filtered by. */
+  displayColour?: string
 }
 
 /** Summary card linking to a product's detail page. */
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, startingPrice, displayColour }: ProductCardProps) {
   const colours = getColours(product)
   const storage = getStorageOptions(product)
   const heroColour =
-    colours.find((colour) => colour.name === product.featuredColour)?.hex ??
+    colours.find((colour) => colour.name === (displayColour ?? product.featuredColour))?.hex ??
     colours[0]?.hex ??
     '#8E8E95'
 
@@ -49,7 +53,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
       <p className="mt-2 text-sm text-ink-muted">{storage.join(' · ')}</p>
       <p className="mt-4 text-sm">
-        From <span className="text-base font-semibold">{formatPrice(getStartingPrice(product))}</span>
+        From <span className="text-base font-semibold">{formatPrice(startingPrice ?? getStartingPrice(product))}</span>
       </p>
     </Link>
   )

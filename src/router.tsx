@@ -5,11 +5,11 @@ import { DesignPreviewPage } from './pages/DesignPreviewPage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { RouteErrorPage } from './pages/RouteErrorPage'
+import { SmartphonesPage } from './pages/SmartphonesPage'
 
 // Pages that are linked from the navigation but not built yet.
 // Each one is replaced by a real page as the project grows.
 const upcomingPages = [
-  { path: 'smartphones', title: 'Smartphones', description: 'Browse the full smartphone range, with filters for brand, price and storage.' },
   { path: 'accessories', title: 'Accessories', description: 'Cases, chargers, audio and more for your devices.' },
   { path: 'offers', title: 'Offers', description: 'Current deals and bank offers in one place.' },
   { path: 'new', title: 'New arrivals', description: 'The latest launches, as soon as they land.' },
@@ -34,6 +34,7 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       // Internal reference page for the design system (not in the navigation)
       { path: 'design', element: <DesignPreviewPage /> },
+      { path: 'smartphones', element: <SmartphonesPage /> },
       {
         path: 'smartphones/:slug',
         element: (

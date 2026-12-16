@@ -1,0 +1,183 @@
+import { useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { SlidersHorizontal } from 'lucide-react'
+import { useSearchParams } from 'react-router'
+import { PageTitle } from '../components/PageTitle'
+import { FilterPanel } from '../components/catalogue/FilterPanel'
+import { SortSelect } from '../components/catalogue/SortSelect'
+import { Container } from '../components/layout/Container'
+import { ProductCard } from '../components/product/ProductCard'
+import { mockProducts } from '../data/mockCatalogue'
+import type { CatalogueFilters } from '../utils/catalogueFilters'
+import {
+  applyFilters,
+  countActiveFilters,
+  filtersFromSearchParams,
+  filtersToSearchParams,
+  getColourFilterOptions,
+  getStorageFilterOptions,
+} from '../utils/catalogueFilters'
+import { easePremium } from '../utils/motion'
+
+// Development data until the backend API exists (Phase 3).
+const smartphones = mockProducts.filter((product) => product.categorySlug === 'smartphones')
+const storageOptions = getStorageFilterOptions(smartphones)
+const colourOptions = getColourFilterOptions(smartphones)
+
+export function SmartphonesPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+
+  // The URL is the single source of truth for filters and sorting.
+  const filters = filtersFromSearchParams(searchParams)
+  const results = applyFilters(smartphones, filters)
+  const activeCount = countActiveFilters(filters)
+
+  const updateFilters = (next: CatalogueFilters) => {
+    // replace: filter clicks don't fill up the Back button history
+    setSearchParams(filtersToSearchParams(next), { replace: true, preventScrollReset: true })
+  }
+
+  const clearFilters = () =>
+    updateFilters({ storage: [], colours: [], price: null, sort: filters.sort })
+
+  const filterPanel = (
+    <FilterPanel
+      filters={filters}
+      storageOptions={storageOptions}
+      colourOptions={colourOptions}
+      onChange={updateFilters}
+    />
+  )
+
+  return (
+    <Container className="py-12 sm:py-16">
+      <PageTitle title="Smartphones" />
+
+      <header className="max-w-2xl">
+        <p className="text-xs font-medium tracking-[0.3em] text-ink-subtle uppercase">Shop</p>
+        <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-6xl">Smartphones</h1>
+        <p className="mt-4 text-lg text-ink-muted">
+          Filter by price, storage and colour to find the exact phone you want.
+        </p>
+      </header>
+
+      <div className="mt-12 grid gap-10 lg:grid-cols-[17rem_1fr]">
+        {/* Desktop: filters always visible in a sticky sidebar */}
+        <aside aria-label="Filters" className="hidden lg:block">
+          <div className="sticky top-24">
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="font-semibold">Filters</h2>
+              {activeCount > 0 && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="text-sm text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
+            {filterPanel}
+          </div>
+        </aside>
+
+        <section aria-label="Results">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
+            <p className="text-sm text-ink-muted" aria-live="polite">
+              {results.length} {results.length === 1 ? 'phone' : 'phones'}
+            </p>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen((open) => !open)}
+                aria-expanded={mobileFiltersOpen}
+                aria-controls="mobile-filters"
+                className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium transition duration-300 ease-premium hover:border-ink lg:hidden"
+              >
+                <SlidersHorizontal className="size-4" />
+                Filters
+                {activeCount > 0 && (
+                  <span className="flex size-5 items-center justify-center rounded-full bg-ink text-[11px] text-canvas">
+                    {activeCount}
+                  </span>
+                )}
+              </button>
+              <SortSelect value={filters.sort} onChange={(sort) => updateFilters({ ...filters, sort })} />
+            </div>
+          </div>
+
+          {/* Mobile and tablet: filters open in a panel above the results */}
+          <AnimatePresence initial={false}>
+            {mobileFiltersOpen && (
+              <motion.div
+                id="mobile-filters"
+                className="overflow-hidden lg:hidden"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.35, ease: easePremium }}
+              >
+                <div className="border-b border-line py-6">
+                  {filterPanel}
+                  {activeCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="mt-2 text-sm text-ink-muted underline underline-offset-4 hover:text-ink"
+                    >
+                      Clear all filters
+                    </button>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {results.length > 0 ? (
+            <motion.ul layout className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              <AnimatePresence mode="popLayout">
+                {results.map(({ product, matchingVariants, startingPrice }) => (
+                  <motion.li
+                    key={product.id}
+                    layout
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.4, ease: easePremium }}
+                  >
+                    <ProductCard
+                      product={product}
+                      startingPrice={startingPrice}
+                      displayColour={
+                        filters.colours.length
+                          ? (matchingVariants[0].colorName ?? undefined)
+                          : undefined
+                      }
+                    />
+                  </motion.li>
+                ))}
+              </AnimatePresence>
+            </motion.ul>
+          ) : (
+            <div className="mt-8 rounded-3xl border border-line bg-surface px-6 py-16 text-center">
+              <h2 className="text-xl font-semibold tracking-tight">No phones match these filters</h2>
+              <p className="mt-2 text-ink-muted">Try removing a filter to see more results.</p>
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-6 rounded-full bg-ink px-6 py-3 text-sm font-medium text-canvas transition duration-300 ease-premium hover:bg-ink/85"
+              >
+                Clear all filters
+              </button>
+            </div>
+          )}
+
+          <p className="mt-8 text-xs text-ink-subtle">
+            Sample development catalogue. Prices are illustrative only.
+          </p>
+        </section>
+      </div>
+    </Container>
+  )
+}

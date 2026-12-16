@@ -1,0 +1,151 @@
+// Filtering and sorting logic for product listing pages.
+// Kept separate from the UI so it is easy to test and to reuse later
+// when the same filters are sent to the backend API.
+
+import type { Product, ProductVariant } from '../types/catalogue'
+
+export const priceRanges = [
+  { id: 'under-70k', label: 'Under ₹70,000', min: 0, max: 69_999 },
+  { id: '70k-1l', label: '₹70,000 – ₹1,00,000', min: 70_000, max: 100_000 },
+  { id: 'over-1l', label: 'Over ₹1,00,000', min: 100_001, max: Infinity },
+] as const
+
+export type PriceRangeId = (typeof priceRanges)[number]['id']
+
+export const sortOptions = [
+  { id: 'featured', label: 'Featured' },
+  { id: 'price-asc', label: 'Price: low to high' },
+  { id: 'price-desc', label: 'Price: high to low' },
+  { id: 'name', label: 'Name: A to Z' },
+] as const
+
+export type SortId = (typeof sortOptions)[number]['id']
+
+export interface CatalogueFilters {
+  storage: number[]
+  colours: string[]
+  price: PriceRangeId | null
+  sort: SortId
+}
+
+/** A product plus the variants that match the current filters. */
+export interface FilteredProduct<P extends Product = Product> {
+  product: P
+  matchingVariants: ProductVariant[]
+  startingPrice: number
+}
+
+// ---------------------------------------------------------------------------
+// Reading and writing filters in the page address (?storage=128&colour=Pink)
+// Keeping filters in the URL means they survive a refresh, work with the
+// Back button, and can be shared as a link.
+// ---------------------------------------------------------------------------
+
+function splitList(value: string | null): string[] {
+  return value ? value.split(',').filter(Boolean) : []
+}
+
+export function filtersFromSearchParams(params: URLSearchParams): CatalogueFilters {
+  const price = params.get('price')
+  const sort = params.get('sort')
+  return {
+    storage: splitList(params.get('storage'))
+      .map(Number)
+      .filter((size) => Number.isInteger(size) && size > 0),
+    colours: splitList(params.get('colour')),
+    price: priceRanges.some((range) => range.id === price) ? (price as PriceRangeId) : null,
+    sort: sortOptions.some((option) => option.id === sort) ? (sort as SortId) : 'featured',
+  }
+}
+
+export function filtersToSearchParams(filters: CatalogueFilters): URLSearchParams {
+  const params = new URLSearchParams()
+  if (filters.storage.length) params.set('storage', filters.storage.join(','))
+  if (filters.colours.length) params.set('colour', filters.colours.join(','))
+  if (filters.price) params.set('price', filters.price)
+  if (filters.sort !== 'featured') params.set('sort', filters.sort)
+  return params
+}
+
+export function countActiveFilters(filters: CatalogueFilters): number {
+  return filters.storage.length + filters.colours.length + (filters.price ? 1 : 0)
+}
+
+// ---------------------------------------------------------------------------
+// Filtering and sorting
+// ---------------------------------------------------------------------------
+
+function variantMatches(variant: ProductVariant, filters: CatalogueFilters): boolean {
+  if (filters.storage.length && !filters.storage.includes(variant.storageGb ?? -1)) {
+    return false
+  }
+  if (filters.colours.length && !filters.colours.includes(variant.colorName ?? '')) {
+    return false
+  }
+  if (filters.price) {
+    const range = priceRanges.find((r) => r.id === filters.price)
+    if (range && (variant.price < range.min || variant.price > range.max)) return false
+  }
+  return true
+}
+
+/**
+ * Keeps products that have at least one variant matching every selected
+ * filter, then sorts them. The "From" price uses only matching variants.
+ */
+export function applyFilters<P extends Product>(
+  products: P[],
+  filters: CatalogueFilters,
+): FilteredProduct<P>[] {
+  const results = products
+    .map((product) => {
+      const matchingVariants = product.variants.filter((v) => variantMatches(v, filters))
+      return {
+        product,
+        matchingVariants,
+        startingPrice: Math.min(...matchingVariants.map((v) => v.price)),
+      }
+    })
+    .filter((result) => result.matchingVariants.length > 0)
+
+  switch (filters.sort) {
+    case 'price-asc':
+      return results.sort((a, b) => a.startingPrice - b.startingPrice)
+    case 'price-desc':
+      return results.sort((a, b) => b.startingPrice - a.startingPrice)
+    case 'name':
+      return results.sort((a, b) => a.product.name.localeCompare(b.product.name))
+    default:
+      return results // "featured" keeps the catalogue's own order
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Options to show in the filter panel, built from the products themselves
+// ---------------------------------------------------------------------------
+
+export function getStorageFilterOptions(products: Product[]): number[] {
+  const sizes = new Set<number>()
+  for (const product of products) {
+    for (const variant of product.variants) {
+      if (variant.storageGb !== null) sizes.add(variant.storageGb)
+    }
+  }
+  return [...sizes].sort((a, b) => a - b)
+}
+
+export function getColourFilterOptions(products: Product[]): { name: string; hex: string }[] {
+  const colours = new Map<string, string>()
+  for (const product of products) {
+    for (const variant of product.variants) {
+      if (variant.colorName && variant.colorHex && !colours.has(variant.colorName)) {
+        colours.set(variant.colorName, variant.colorHex)
+      }
+    }
+  }
+  return [...colours].map(([name, hex]) => ({ name, hex }))
+}
+
+export function formatStorage(sizeGb: number): string {
+  return sizeGb >= 1024 ? `${sizeGb / 1024} TB` : `${sizeGb} GB`
+}
