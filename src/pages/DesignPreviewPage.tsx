@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/PageTitle'
 import { Container } from '../components/layout/Container'
 
 // Temporary page that previews the design system (colours, type, buttons).
@@ -17,6 +18,7 @@ const colours = [
 export function DesignPreviewPage() {
   return (
     <Container className="py-20">
+      <PageTitle />
       <p className="text-xs font-medium tracking-[0.3em] text-ink-subtle uppercase">
         Design system preview
       </p>

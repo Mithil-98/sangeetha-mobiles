@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Menu, Search, ShoppingBag, User, X } from 'lucide-react'
+import { NavLink } from 'react-router'
 import { primaryNav } from '../../config/navigation'
 import { useScrolled } from '../../hooks/useScrolled'
 import { IconButton } from '../ui/IconButton'
@@ -32,12 +33,16 @@ export function Header({ cartItemCount = 0 }: HeaderProps) {
           <ul className="flex items-center gap-8">
             {primaryNav.map((link) => (
               <li key={link.href}>
-                <a
-                  href={link.href}
-                  className="text-sm font-medium text-ink-muted transition-colors duration-300 ease-premium hover:text-ink"
+                <NavLink
+                  to={link.href}
+                  className={({ isActive }) =>
+                    `text-sm font-medium transition-colors duration-300 ease-premium hover:text-ink ${
+                      isActive ? 'text-ink' : 'text-ink-muted'
+                    }`
+                  }
                 >
                   {link.label}
-                </a>
+                </NavLink>
               </li>
             ))}
           </ul>

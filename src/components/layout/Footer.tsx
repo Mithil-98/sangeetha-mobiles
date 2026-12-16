@@ -1,6 +1,10 @@
+import { Link } from 'react-router'
 import { footerNav } from '../../config/navigation'
 import { Container } from './Container'
 import { Logo } from './Logo'
+
+const footerLinkClass =
+  'text-sm text-ink-muted transition-colors duration-300 ease-premium hover:text-ink'
 
 export function Footer() {
   const year = new Date().getFullYear()
@@ -23,15 +27,20 @@ export function Footer() {
               <ul className="mt-4 space-y-3">
                 {group.links.map((link) => (
                   <li key={link.href}>
-                    <a
-                      href={link.href}
-                      className="text-sm text-ink-muted transition-colors duration-300 ease-premium hover:text-ink"
-                      {...(link.external
-                        ? { target: '_blank', rel: 'noopener noreferrer' }
-                        : {})}
-                    >
-                      {link.label}
-                    </a>
+                    {link.external ? (
+                      <a
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={footerLinkClass}
+                      >
+                        {link.label}
+                      </a>
+                    ) : (
+                      <Link to={link.href} className={footerLinkClass}>
+                        {link.label}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>

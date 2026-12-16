@@ -1,15 +1,13 @@
 import { MotionConfig } from 'motion/react'
-import { SiteLayout } from './layouts/SiteLayout'
-import { DesignPreviewPage } from './pages/DesignPreviewPage'
+import { RouterProvider } from 'react-router/dom'
+import { router } from './router'
 
 function App() {
   return (
     // reducedMotion="user" turns animations off for visitors who have
     // "reduce motion" enabled in their operating system.
     <MotionConfig reducedMotion="user">
-      <SiteLayout>
-        <DesignPreviewPage />
-      </SiteLayout>
+      <RouterProvider router={router} />
     </MotionConfig>
   )
 }

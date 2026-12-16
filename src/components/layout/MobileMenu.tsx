@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
+import { NavLink } from 'react-router'
 import { primaryNav } from '../../config/navigation'
 
 interface MobileMenuProps {
@@ -61,13 +62,17 @@ export function MobileMenu({ id, open, onClose }: MobileMenuProps) {
                   delay: 0.05 + index * 0.05,
                 }}
               >
-                <a
-                  href={link.href}
+                <NavLink
+                  to={link.href}
                   onClick={onClose}
-                  className="block border-b border-line py-5 text-3xl font-semibold tracking-tight"
+                  className={({ isActive }) =>
+                    `block border-b border-line py-5 text-3xl font-semibold tracking-tight ${
+                      isActive ? 'text-ink' : 'text-ink-muted'
+                    }`
+                  }
                 >
                   {link.label}
-                </a>
+                </NavLink>
               </motion.li>
             ))}
           </ul>

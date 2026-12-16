@@ -1,6 +1,6 @@
 // Site navigation links, kept in one place so the header, mobile menu and
 // footer always stay in sync.
-// The pages behind these links will be created when we add routing.
+// Each internal href must match a route in src/router.tsx.
 
 export interface NavLink {
   label: string
