@@ -208,14 +208,14 @@ function ProductDetailSkeleton() {
   return (
     <Container className="py-8 sm:py-12">
       <div aria-busy="true" aria-label="Loading product" className="animate-pulse">
-        <div className="h-4 w-56 rounded-full bg-line" />
-        <div className="mt-8 grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+        <div className="h-4 w-56 max-w-full rounded-full bg-line" />
+        <div className="mt-8 grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16 [&>*]:min-w-0">
           <div className="aspect-[4/3] rounded-[2rem] bg-surface lg:aspect-square" />
           <div className="flex flex-col gap-5">
             <div className="h-4 w-16 rounded-full bg-line" />
-            <div className="h-10 w-64 rounded-full bg-line" />
-            <div className="h-8 w-40 rounded-full bg-line" />
-            <div className="mt-6 h-10 w-48 rounded-full bg-line" />
+            <div className="h-10 w-64 max-w-full rounded-full bg-line" />
+            <div className="h-8 w-40 max-w-full rounded-full bg-line" />
+            <div className="mt-6 h-10 w-48 max-w-full rounded-full bg-line" />
             <div className="h-14 rounded-2xl bg-line" />
             <div className="h-14 rounded-full bg-line" />
           </div>

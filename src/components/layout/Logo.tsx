@@ -13,10 +13,12 @@ export function Logo() {
       aria-label="Sangeetha Mobiles, home"
     >
       <LogoMark className="size-8 transition duration-500 ease-premium group-hover:rotate-[-6deg]" />
-      <span className="flex items-baseline gap-1.5">
+      {/* The words step aside on narrow screens so the header always fits.
+          Breakpoints are in rem, so they also respond to a larger text size
+          chosen in the browser settings (21rem = 336px at normal size). */}
+      <span className="flex items-baseline gap-1.5 max-[21rem]:hidden">
         <span className="font-bold">Sangeetha</span>
-        {/* Hidden on very narrow phones so the header fits */}
-        <span className="font-medium text-ink-muted max-[399px]:hidden">Mobiles</span>
+        <span className="font-medium text-ink-muted max-[25rem]:hidden">Mobiles</span>
       </span>
     </Link>
   )

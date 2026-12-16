@@ -61,13 +61,13 @@ export function SmartphonesPage() {
 
       <header className="max-w-2xl">
         <p className="text-xs font-medium tracking-[0.3em] text-ink-subtle uppercase">Shop</p>
-        <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-6xl">Smartphones</h1>
+        <h1 className="mt-4 text-4xl font-semibold tracking-tight hyphens-auto max-[22rem]:text-3xl sm:text-6xl">Smartphones</h1>
         <p className="mt-4 text-lg text-ink-muted">
           Filter by brand, price, storage and colour to find the exact phone you want.
         </p>
       </header>
 
-      <div className="mt-12 grid gap-10 lg:grid-cols-[17rem_1fr]">
+      <div className="mt-12 grid gap-10 lg:grid-cols-[17rem_1fr] [&>*]:min-w-0">
         {/* Desktop: filters always visible in a sticky sidebar */}
         <aside aria-label="Filters" className="hidden lg:block">
           <div className="sticky top-24">

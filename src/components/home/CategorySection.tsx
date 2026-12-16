@@ -27,24 +27,27 @@ export function CategorySection() {
           <SectionHeading eyebrow="Browse" title="Shop by category" />
         </Reveal>
 
-        <ul className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 [&>li]:min-w-0">
+        {/* Phones: one full-width row per category, so long words like
+            "Smartphones" fit at any text size. Tablet and up: cards. */}
+        <ul className="mt-10 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           {categories.map((category, index) => (
-            <Reveal as="li" key={category.href} delay={index * 0.08}>
-                <Link
-                  to={category.href}
-                  className="group flex h-full min-w-0 flex-col gap-8 rounded-3xl border border-line bg-surface p-4 transition duration-500 ease-premium hover:border-ink min-[400px]:p-5 sm:gap-16 sm:p-6"
-                >
-                  <div className="flex items-start justify-between">
-                    <span className="flex size-10 items-center justify-center rounded-2xl bg-canvas sm:size-12">
-                      <category.icon className="size-5" strokeWidth={1.75} />
-                    </span>
-                    <ArrowUpRight className="size-5 text-ink-subtle transition duration-500 ease-premium group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-semibold tracking-tight [overflow-wrap:anywhere] min-[400px]:text-lg">{category.title}</h3>
-                    <p className="mt-1 text-sm text-ink-muted">{category.description}</p>
-                  </div>
-                </Link>
+            <Reveal as="li" key={category.href} delay={index * 0.08} className="min-w-0">
+              <Link
+                to={category.href}
+                className="group flex h-full items-center gap-4 rounded-3xl border border-line bg-surface p-4 transition duration-500 ease-premium hover:border-ink sm:flex-col sm:items-stretch sm:gap-16 sm:p-6"
+              >
+                <div className="flex shrink-0 items-start justify-between">
+                  <span className="flex size-12 items-center justify-center rounded-2xl bg-canvas">
+                    <category.icon className="size-5" strokeWidth={1.75} />
+                  </span>
+                  <ArrowUpRight className="size-5 text-ink-subtle transition duration-500 ease-premium group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink max-sm:hidden" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-semibold tracking-tight hyphens-auto sm:text-lg">{category.title}</h3>
+                  <p className="mt-0.5 text-sm text-ink-muted sm:mt-1">{category.description}</p>
+                </div>
+                <ArrowUpRight className="size-5 shrink-0 text-ink-subtle sm:hidden" />
+              </Link>
             </Reveal>
           ))}
         </ul>

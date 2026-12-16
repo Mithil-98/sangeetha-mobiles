@@ -11,7 +11,7 @@ export function StoreCallout() {
     <section className="py-14 sm:py-20">
       <Container>
         <Reveal>
-          <div className="grid gap-12 rounded-[2rem] border border-line bg-surface p-8 sm:p-12 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:p-16">
+          <div className="grid gap-12 rounded-[2rem] border border-line bg-surface p-6 min-[25rem]:p-8 sm:p-12 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:p-16 [&>*]:min-w-0">
             <div>
               <p className="text-xs font-medium tracking-[0.3em] text-ink-subtle uppercase">
                 In store
@@ -33,7 +33,7 @@ export function StoreCallout() {
                 Array.from({ length: 3 }, (_, index) => (
                   <li key={index} aria-hidden="true" className="flex animate-pulse items-center gap-4 py-5">
                     <span className="size-10 rounded-full bg-surface" />
-                    <span className="h-4 w-40 rounded-full bg-line" />
+                    <span className="h-4 w-40 max-w-full rounded-full bg-line" />
                   </li>
                 ))}
               {isError && (
