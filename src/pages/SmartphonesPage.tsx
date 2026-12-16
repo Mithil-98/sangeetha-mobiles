@@ -7,7 +7,9 @@ import { FilterPanel } from '../components/catalogue/FilterPanel'
 import { SortSelect } from '../components/catalogue/SortSelect'
 import { Container } from '../components/layout/Container'
 import { ProductCard } from '../components/product/ProductCard'
-import { getProductsByCategory } from '../services/catalogueService'
+import { ProductCardSkeleton } from '../components/product/ProductCardSkeleton'
+import { ErrorState } from '../components/ui/ErrorState'
+import { useProducts } from '../hooks/useCatalogue'
 import type { CatalogueFilters } from '../utils/catalogueFilters'
 import {
   applyFilters,
@@ -19,14 +21,14 @@ import {
 } from '../utils/catalogueFilters'
 import { easePremium } from '../utils/motion'
 
-// Development data until the backend API exists (Phase 3).
-const smartphones = getProductsByCategory('smartphones')
-const storageOptions = getStorageFilterOptions(smartphones)
-const colourOptions = getColourFilterOptions(smartphones)
-
 export function SmartphonesPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  const { data: smartphones = [], isPending, isError, refetch } = useProducts('smartphones')
+
+  // Filter options are built from whatever products the API returned.
+  const storageOptions = getStorageFilterOptions(smartphones)
+  const colourOptions = getColourFilterOptions(smartphones)
 
   // The URL is the single source of truth for filters and sorting.
   const filters = filtersFromSearchParams(searchParams)
@@ -85,7 +87,9 @@ export function SmartphonesPage() {
         <section aria-label="Results">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
             <p className="text-sm text-ink-muted" aria-live="polite">
-              {results.length} {results.length === 1 ? 'phone' : 'phones'}
+              {isPending
+                ? 'Loading phones…'
+                : `${results.length} ${results.length === 1 ? 'phone' : 'phones'}`}
             </p>
             <div className="flex w-full items-center gap-3 sm:w-auto">
               <button
@@ -134,7 +138,17 @@ export function SmartphonesPage() {
             )}
           </AnimatePresence>
 
-          {results.length > 0 ? (
+          {isError ? (
+            <div className="mt-8">
+              <ErrorState message="We couldn't load the phones." onRetry={() => refetch()} />
+            </div>
+          ) : isPending ? (
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+              {Array.from({ length: 3 }, (_, index) => (
+                <ProductCardSkeleton key={index} />
+              ))}
+            </div>
+          ) : results.length > 0 ? (
             <motion.ul layout className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
               <AnimatePresence mode="popLayout">
                 {results.map(({ product, matchingVariants, startingPrice }) => (

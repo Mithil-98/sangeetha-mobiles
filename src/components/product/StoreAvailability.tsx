@@ -1,5 +1,5 @@
 import { MapPin } from 'lucide-react'
-import type { StoreStock } from '../../services/catalogueService'
+import type { StoreStock } from '../../types/catalogue'
 import { describeStock, getStockStatus } from '../../utils/stock'
 
 const statusClasses = {
@@ -14,9 +14,15 @@ const dotClasses = {
   out: 'bg-line',
 } as const
 
+interface StoreAvailabilityProps {
+  stores: StoreStock[] | undefined
+  isPending: boolean
+  isError: boolean
+}
+
 /** Stock of the selected variant in each store. */
-export function StoreAvailability({ stores }: { stores: StoreStock[] }) {
-  const inStockCount = stores.filter(({ stock }) => (stock?.quantityAvailable ?? 0) > 0).length
+export function StoreAvailability({ stores, isPending, isError }: StoreAvailabilityProps) {
+  const inStockCount = stores?.filter((entry) => entry.quantityAvailable > 0).length ?? 0
 
   return (
     <section aria-labelledby="availability-heading" className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
@@ -25,13 +31,23 @@ export function StoreAvailability({ stores }: { stores: StoreStock[] }) {
           Store availability
         </h2>
         <p className="text-sm text-ink-muted" aria-live="polite">
-          In stock at {inStockCount} of {stores.length} stores
+          {stores && `In stock at ${inStockCount} of ${stores.length} stores`}
         </p>
       </div>
 
-      <ul className="mt-4 divide-y divide-line">
-        {stores.map(({ store, stock }) => {
-          const available = stock?.quantityAvailable ?? 0
+      {isError && (
+        <p className="mt-4 text-sm text-ink-muted">Stock information is unavailable right now.</p>
+      )}
+
+      <ul className="mt-4 divide-y divide-line" aria-busy={isPending}>
+        {isPending &&
+          Array.from({ length: 3 }, (_, index) => (
+            <li key={index} aria-hidden="true" className="flex animate-pulse items-center gap-3 py-3.5">
+              <span className="h-8 flex-1 rounded-xl bg-canvas" />
+              <span className="h-4 w-20 rounded-full bg-line" />
+            </li>
+          ))}
+        {stores?.map(({ store, quantityAvailable: available }) => {
           const status = getStockStatus(available)
           return (
             <li key={store.id} className="flex items-center gap-3 py-3.5">
@@ -49,7 +65,7 @@ export function StoreAvailability({ stores }: { stores: StoreStock[] }) {
         })}
       </ul>
 
-      <p className="mt-3 text-xs text-ink-subtle">Fictional development stock levels.</p>
+      <p className="mt-3 text-xs text-ink-subtle">Live from the development database. Fictional stock levels.</p>
     </section>
   )
 }

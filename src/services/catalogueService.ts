@@ -1,31 +1,22 @@
-// The one place the frontend gets catalogue data from.
-// Today it reads the development mock data. In Phase 3 these functions will
-// call the FastAPI backend instead, and the pages using them won't need to
-// change much, because they never touch the mock data directly.
+// The one place the frontend gets catalogue data from: the FastAPI backend.
+// Pages use these through the hooks in src/hooks/useCatalogue.ts.
 
-import { mockInventory, mockProducts, mockStores } from '../data/mockCatalogue'
-import type { MockProduct } from '../data/mockCatalogue'
-import type { InventoryLevel, Store } from '../types/catalogue'
+import type { Product, Store, StoreStock } from '../types/catalogue'
+import { apiGet } from './apiClient'
 
-export function getProductsByCategory(categorySlug: string): MockProduct[] {
-  return mockProducts.filter((product) => product.categorySlug === categorySlug)
+export function fetchProducts(categorySlug: string, signal?: AbortSignal): Promise<Product[]> {
+  const params = new URLSearchParams({ category: categorySlug })
+  return apiGet<Product[]>(`/api/products?${params}`, signal)
 }
 
-export function getProductBySlug(slug: string): MockProduct | undefined {
-  return mockProducts.find((product) => product.slug === slug)
+export function fetchProduct(slug: string, signal?: AbortSignal): Promise<Product> {
+  return apiGet<Product>(`/api/products/${encodeURIComponent(slug)}`, signal)
 }
 
-export interface StoreStock {
-  store: Store
-  stock: InventoryLevel | undefined
+export function fetchStores(signal?: AbortSignal): Promise<Store[]> {
+  return apiGet<Store[]>('/api/stores', signal)
 }
 
-/** Stock of one variant in every store. */
-export function getStockForVariant(variantId: number): StoreStock[] {
-  return mockStores.map((store) => ({
-    store,
-    stock: mockInventory.find(
-      (level) => level.variantId === variantId && level.storeId === store.id,
-    ),
-  }))
+export function fetchVariantStock(variantId: number, signal?: AbortSignal): Promise<StoreStock[]> {
+  return apiGet<StoreStock[]>(`/api/variants/${variantId}/stock`, signal)
 }

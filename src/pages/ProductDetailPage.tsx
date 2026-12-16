@@ -6,7 +6,10 @@ import { ProductGallery } from '../components/product/ProductGallery'
 import { StoreAvailability } from '../components/product/StoreAvailability'
 import { ColourSelector, StorageSelector } from '../components/product/VariantSelector'
 import { Breadcrumbs } from '../components/ui/Breadcrumbs'
-import { getProductBySlug, getStockForVariant } from '../services/catalogueService'
+import { ErrorState } from '../components/ui/ErrorState'
+import { getPlaceholderArt } from '../config/placeholderArt'
+import { useProduct, useVariantStock } from '../hooks/useCatalogue'
+import { ApiError } from '../services/apiClient'
 import { formatStorage } from '../utils/catalogueFilters'
 import { formatPrice } from '../utils/formatPrice'
 import { getColours, getStorageOptionsGb } from '../utils/product'
@@ -17,15 +20,34 @@ export function ProductDetailPage() {
   const { slug } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
 
-  const product = slug ? getProductBySlug(slug) : undefined
+  const { data: product, isPending, isError, error, refetch } = useProduct(slug ?? '')
+  const art = getPlaceholderArt(slug ?? '')
   const selection = product
-    ? resolveSelection(product, searchParams.get('colour'), searchParams.get('storage'))
+    ? resolveSelection(
+        { ...product, featuredColour: art.featuredColour },
+        searchParams.get('colour'),
+        searchParams.get('storage'),
+      )
     : null
 
-  if (!product || !selection) return <NotFoundPage />
+  // Hooks must run on every render, so stock is requested before any early
+  // return below. It waits until a variant is known (enabled: false until then).
+  const stock = useVariantStock(selection?.variant.id)
+
+  if (isPending) return <ProductDetailSkeleton />
+
+  if (isError) {
+    if (error instanceof ApiError && error.status === 404) return <NotFoundPage />
+    return (
+      <Container className="py-16">
+        <ErrorState message="We couldn't load this product." onRetry={() => refetch()} />
+      </Container>
+    )
+  }
+
+  if (!selection) return <NotFoundPage />
 
   const { colour, storageGb, variant, storageForColour } = selection
-  const stores = getStockForVariant(variant.id)
   const discount = discountPercent(variant)
 
   // Keep the chosen colour and storage in the URL, so the exact variant can be
@@ -59,7 +81,7 @@ export function ProductDetailPage() {
             productName={product.name}
             colorName={colour.name}
             colorHex={colour.hex}
-            lensCount={product.lensCount}
+            lensCount={art.lensCount}
           />
         </div>
 
@@ -119,7 +141,11 @@ export function ProductDetailPage() {
             </p>
           </div>
 
-          <StoreAvailability stores={stores} />
+          <StoreAvailability
+            stores={stock.data}
+            isPending={stock.isPending}
+            isError={stock.isError}
+          />
 
           <section aria-labelledby="details-heading">
             <h2 id="details-heading" className="font-semibold">
@@ -140,6 +166,28 @@ export function ProductDetailPage() {
               ))}
             </dl>
           </section>
+        </div>
+      </div>
+    </Container>
+  )
+}
+
+/** Loading placeholder shaped like the product page. */
+function ProductDetailSkeleton() {
+  return (
+    <Container className="py-8 sm:py-12">
+      <div aria-busy="true" aria-label="Loading product" className="animate-pulse">
+        <div className="h-4 w-56 rounded-full bg-line" />
+        <div className="mt-8 grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+          <div className="aspect-[4/3] rounded-[2rem] bg-surface lg:aspect-square" />
+          <div className="flex flex-col gap-5">
+            <div className="h-4 w-16 rounded-full bg-line" />
+            <div className="h-10 w-64 rounded-full bg-line" />
+            <div className="h-8 w-40 rounded-full bg-line" />
+            <div className="mt-6 h-10 w-48 rounded-full bg-line" />
+            <div className="h-14 rounded-2xl bg-line" />
+            <div className="h-14 rounded-full bg-line" />
+          </div>
         </div>
       </div>
     </Container>

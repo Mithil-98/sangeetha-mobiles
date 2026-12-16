@@ -1,11 +1,12 @@
 import { Link } from 'react-router'
-import type { MockProduct } from '../../data/mockCatalogue'
+import { getPlaceholderArt } from '../../config/placeholderArt'
+import type { Product } from '../../types/catalogue'
 import { formatPrice } from '../../utils/formatPrice'
 import { getColours, getStartingPrice, getStorageOptions } from '../../utils/product'
 import { PhoneVisual } from './PhoneVisual'
 
 interface ProductCardProps {
-  product: MockProduct
+  product: Product
   /** Override the "From" price, e.g. the cheapest variant matching filters. */
   startingPrice?: number
   /** Colour to show in the illustration, e.g. the colour being filtered by. */
@@ -15,9 +16,10 @@ interface ProductCardProps {
 /** Summary card linking to a product's detail page. */
 export function ProductCard({ product, startingPrice, displayColour }: ProductCardProps) {
   const colours = getColours(product)
+  const art = getPlaceholderArt(product.slug)
   const storage = getStorageOptions(product)
   const heroColour =
-    colours.find((colour) => colour.name === (displayColour ?? product.featuredColour))?.hex ??
+    colours.find((colour) => colour.name === (displayColour ?? art.featuredColour))?.hex ??
     colours[0]?.hex ??
     '#8E8E95'
 
@@ -33,7 +35,7 @@ export function ProductCard({ product, startingPrice, displayColour }: ProductCa
       <div className="flex aspect-[4/5] items-center justify-center overflow-hidden rounded-2xl bg-canvas">
         <PhoneVisual
           colorHex={heroColour}
-          lensCount={product.lensCount}
+          lensCount={art.lensCount}
           className="w-[38%] transition duration-700 ease-premium group-hover:scale-105"
         />
       </div>

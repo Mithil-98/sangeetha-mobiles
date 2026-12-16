@@ -10,7 +10,9 @@ backend/
 │   ├── main.py        Creates the FastAPI app and registers routes
 │   ├── config.py      Settings read from .env
 │   ├── database.py    PostgreSQL connection (SQLAlchemy)
-│   └── routers/       One file per group of endpoints
+│   ├── models.py      Python classes mapped to the database tables
+│   ├── schemas.py     Shape of the JSON responses
+│   └── routers/       One file per group of endpoints (health, catalogue)
 ├── .env.example       Template for your private .env file
 └── requirements.txt   Python packages
 ```
@@ -50,3 +52,17 @@ which avoids PowerShell's script-permission errors with `Activate.ps1`.
 - API health check: http://127.0.0.1:8000/api/health
 - Database check: http://127.0.0.1:8000/api/health/db
 - Interactive docs: http://127.0.0.1:8000/docs
+
+## Endpoints
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/health` | API is running |
+| GET | `/api/health/db` | API can reach the database |
+| GET | `/api/products?category=smartphones` | Active products with on-sale variants |
+| GET | `/api/products/{slug}` | One product, e.g. `apple-iphone-16` |
+| GET | `/api/stores` | Active stores |
+| GET | `/api/variants/{id}/stock` | Available quantity of a variant in each store |
+
+The frontend's Vite dev server forwards `/api/...` to this API, so run both
+(`npm run dev` in the project root and Uvicorn here) while developing.

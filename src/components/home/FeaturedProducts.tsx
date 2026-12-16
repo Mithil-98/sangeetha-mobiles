@@ -1,12 +1,18 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
-import { mockProducts } from '../../data/mockCatalogue'
+import { useProducts } from '../../hooks/useCatalogue'
 import { ProductCard } from '../product/ProductCard'
+import { ProductCardSkeleton } from '../product/ProductCardSkeleton'
 import { Container } from '../layout/Container'
+import { ErrorState } from '../ui/ErrorState'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
 
+const FEATURED_COUNT = 3
+
 export function FeaturedProducts() {
+  const { data: products, isPending, isError, refetch } = useProducts('smartphones')
+
   return (
     <section className="py-14 sm:py-20">
       <Container>
@@ -27,12 +33,22 @@ export function FeaturedProducts() {
           />
         </Reveal>
 
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {mockProducts.map((product, index) => (
-            <Reveal key={product.id} delay={index * 0.08}>
-              <ProductCard product={product} />
-            </Reveal>
-          ))}
+        <div className="mt-12">
+          {isError ? (
+            <ErrorState message="We couldn't load the featured phones." onRetry={() => refetch()} />
+          ) : (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy={isPending}>
+              {isPending
+                ? Array.from({ length: FEATURED_COUNT }, (_, index) => (
+                    <ProductCardSkeleton key={index} />
+                  ))
+                : products.slice(0, FEATURED_COUNT).map((product, index) => (
+                    <Reveal key={product.id} delay={index * 0.08}>
+                      <ProductCard product={product} />
+                    </Reveal>
+                  ))}
+            </div>
+          )}
         </div>
 
         <p className="mt-6 text-xs text-ink-subtle">

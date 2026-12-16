@@ -1,10 +1,12 @@
 import { MapPin } from 'lucide-react'
-import { mockStores } from '../../data/mockCatalogue'
+import { useStores } from '../../hooks/useCatalogue'
 import { ButtonLink } from '../ui/ButtonLink'
 import { Container } from '../layout/Container'
 import { Reveal } from '../ui/Reveal'
 
 export function StoreCallout() {
+  const { data: stores, isPending, isError } = useStores()
+
   return (
     <section className="py-14 sm:py-20">
       <Container>
@@ -26,8 +28,18 @@ export function StoreCallout() {
               </ButtonLink>
             </div>
 
-            <ul className="divide-y divide-line rounded-3xl bg-canvas px-6">
-              {mockStores.map((store) => (
+            <ul className="divide-y divide-line rounded-3xl bg-canvas px-6" aria-busy={isPending}>
+              {isPending &&
+                Array.from({ length: 3 }, (_, index) => (
+                  <li key={index} aria-hidden="true" className="flex animate-pulse items-center gap-4 py-5">
+                    <span className="size-10 rounded-full bg-surface" />
+                    <span className="h-4 w-40 rounded-full bg-line" />
+                  </li>
+                ))}
+              {isError && (
+                <li className="py-5 text-sm text-ink-muted">Store list unavailable right now.</li>
+              )}
+              {stores?.map((store) => (
                 <li key={store.id} className="flex items-center gap-4 py-5">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface">
                     <MapPin className="size-4" strokeWidth={1.75} />
