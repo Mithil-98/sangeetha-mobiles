@@ -1,1 +1,64 @@
+/*
+ * Global styles and design tokens.
+ *
+ * Tailwind v4 reads the @theme block below and turns every token into
+ * utility classes. For example:
+ *   --color-ink      ->  text-ink, bg-ink, border-ink
+ *   --font-sans      ->  font-sans
+ *   --ease-premium   ->  ease-premium
+ * Change a value here and every page that uses it updates.
+ */
 @import 'tailwindcss';
+
+@theme {
+  /* Typography: one self-hosted variable font for the whole site */
+  --font-sans:
+    'Geist Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  /* Colours: warm neutrals, near-black ink and a single accent */
+  --color-canvas: #f7f7f5; /* page background */
+  --color-surface: #ffffff; /* cards, panels */
+  --color-ink: #0b0b0c; /* main text, primary buttons */
+  --color-ink-muted: #5f5f66; /* secondary text */
+  --color-ink-subtle: #8e8e95; /* captions, placeholders */
+  --color-line: #e5e5e1; /* borders and dividers */
+  --color-accent: #b3261e; /* offers and highlights, use sparingly */
+  --color-success: #1e7f4f; /* "In stock" */
+  --color-warning: #a15c00; /* "Only a few left" */
+
+  /* Motion: a soft "ease out" curve used for all transitions */
+  --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink;
+  }
+
+  ::selection {
+    @apply bg-ink text-canvas;
+  }
+
+  /* Visible focus outline for keyboard users (accessibility) */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ink;
+  }
+
+  /* Respect the operating system's "reduce motion" setting */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
