@@ -26,7 +26,7 @@ export function Header() {
         scrolled || menuOpen ? 'border-line' : 'border-transparent'
       }`}
     >
-      <Container className="flex h-16 items-center justify-between gap-3 sm:gap-6">
+      <Container className="flex h-16 items-center justify-between gap-[12px] sm:gap-6">
         <Logo />
 
         <nav aria-label="Main" className="hidden md:block">
@@ -48,12 +48,12 @@ export function Header() {
           </ul>
         </nav>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-[4px]">
           <IconButton label="Search">
-            <Search className="size-5" strokeWidth={1.75} />
+            <Search className="size-[20px]" strokeWidth={1.75} />
           </IconButton>
           <IconButton label="Account" className="max-sm:hidden">
-            <User className="size-5" strokeWidth={1.75} />
+            <User className="size-[20px]" strokeWidth={1.75} />
           </IconButton>
           <IconButton
             label={`Cart, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
@@ -63,7 +63,7 @@ export function Header() {
               openCart()
             }}
           >
-            <ShoppingBag className="size-5" strokeWidth={1.75} />
+            <ShoppingBag className="size-[20px]" strokeWidth={1.75} />
             {itemCount > 0 && (
               // key makes the badge "pop" each time the count changes
               <motion.span
@@ -72,7 +72,7 @@ export function Header() {
                 initial={{ scale: 0.5 }}
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 18 }}
-                className="absolute top-1 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 text-[10px] font-semibold text-canvas"
+                className="absolute top-[4px] right-[2px] flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-ink px-[4px] text-[10px] font-semibold text-canvas"
               >
                 {itemCount > 9 ? '9+' : itemCount}
               </motion.span>
@@ -86,9 +86,9 @@ export function Header() {
             className="md:hidden"
           >
             {menuOpen ? (
-              <X className="size-5" strokeWidth={1.75} />
+              <X className="size-[20px]" strokeWidth={1.75} />
             ) : (
-              <Menu className="size-5" strokeWidth={1.75} />
+              <Menu className="size-[20px]" strokeWidth={1.75} />
             )}
           </IconButton>
         </div>

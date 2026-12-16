@@ -6,7 +6,10 @@ interface IconButtonProps extends ComponentPropsWithoutRef<'button'> {
   children: ReactNode
 }
 
-/** A round, icon-only button used in the header. */
+/**
+ * A round, icon-only button used in the header. Sized in px so the header
+ * keeps its layout when the browser text size is increased.
+ */
 export function IconButton({
   label,
   children,
@@ -17,7 +20,7 @@ export function IconButton({
     <button
       type="button"
       aria-label={label}
-      className={`relative inline-flex size-10 items-center justify-center rounded-full text-ink transition duration-300 ease-premium hover:bg-ink/5 ${className}`}
+      className={`relative inline-flex size-[40px] items-center justify-center rounded-full text-ink transition duration-300 ease-premium hover:bg-ink/5 ${className}`}
       {...rest}
     >
       {children}
