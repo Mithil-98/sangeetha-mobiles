@@ -13,7 +13,7 @@
 @theme {
   /* Typography: one self-hosted variable font for the whole site */
   --font-sans:
-    'Geist Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+    'Manrope Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
 
   /* Colours: warm neutrals, near-black ink and a single accent */
   --color-canvas: #f7f7f5; /* page background */
