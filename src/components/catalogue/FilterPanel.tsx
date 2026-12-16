@@ -5,6 +5,7 @@ import { FilterChip } from './FilterChip'
 
 interface FilterPanelProps {
   filters: CatalogueFilters
+  brandOptions: string[]
   storageOptions: number[]
   colourOptions: { name: string; hex: string }[]
   onChange: (filters: CatalogueFilters) => void
@@ -26,12 +27,25 @@ function FilterGroup({ title, children }: { title: string; children: ReactNode }
 
 export function FilterPanel({
   filters,
+  brandOptions,
   storageOptions,
   colourOptions,
   onChange,
 }: FilterPanelProps) {
   return (
     <div>
+      <FilterGroup title="Brand">
+        {brandOptions.map((brand) => (
+          <FilterChip
+            key={brand}
+            selected={filters.brands.includes(brand)}
+            onClick={() => onChange({ ...filters, brands: toggle(filters.brands, brand) })}
+          >
+            {brand}
+          </FilterChip>
+        ))}
+      </FilterGroup>
+
       <FilterGroup title="Price">
         {priceRanges.map((range) => (
           <FilterChip

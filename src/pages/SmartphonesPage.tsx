@@ -13,9 +13,11 @@ import { useProducts } from '../hooks/useCatalogue'
 import type { CatalogueFilters } from '../utils/catalogueFilters'
 import {
   applyFilters,
+  clearedFilters,
   countActiveFilters,
   filtersFromSearchParams,
   filtersToSearchParams,
+  getBrandFilterOptions,
   getColourFilterOptions,
   getStorageFilterOptions,
 } from '../utils/catalogueFilters'
@@ -27,6 +29,7 @@ export function SmartphonesPage() {
   const { data: smartphones = [], isPending, isError, refetch } = useProducts('smartphones')
 
   // Filter options are built from whatever products the API returned.
+  const brandOptions = getBrandFilterOptions(smartphones)
   const storageOptions = getStorageFilterOptions(smartphones)
   const colourOptions = getColourFilterOptions(smartphones)
 
@@ -40,12 +43,12 @@ export function SmartphonesPage() {
     setSearchParams(filtersToSearchParams(next), { replace: true, preventScrollReset: true })
   }
 
-  const clearFilters = () =>
-    updateFilters({ storage: [], colours: [], price: null, sort: filters.sort })
+  const clearFilters = () => updateFilters(clearedFilters(filters))
 
   const filterPanel = (
     <FilterPanel
       filters={filters}
+      brandOptions={brandOptions}
       storageOptions={storageOptions}
       colourOptions={colourOptions}
       onChange={updateFilters}
@@ -60,7 +63,7 @@ export function SmartphonesPage() {
         <p className="text-xs font-medium tracking-[0.3em] text-ink-subtle uppercase">Shop</p>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-6xl">Smartphones</h1>
         <p className="mt-4 text-lg text-ink-muted">
-          Filter by price, storage and colour to find the exact phone you want.
+          Filter by brand, price, storage and colour to find the exact phone you want.
         </p>
       </header>
 

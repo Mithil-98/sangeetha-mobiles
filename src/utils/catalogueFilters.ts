@@ -22,6 +22,7 @@ export const sortOptions = [
 export type SortId = (typeof sortOptions)[number]['id']
 
 export interface CatalogueFilters {
+  brands: string[]
   storage: number[]
   colours: string[]
   price: PriceRangeId | null
@@ -49,6 +50,7 @@ export function filtersFromSearchParams(params: URLSearchParams): CatalogueFilte
   const price = params.get('price')
   const sort = params.get('sort')
   return {
+    brands: splitList(params.get('brand')),
     storage: splitList(params.get('storage'))
       .map(Number)
       .filter((size) => Number.isInteger(size) && size > 0),
@@ -60,6 +62,7 @@ export function filtersFromSearchParams(params: URLSearchParams): CatalogueFilte
 
 export function filtersToSearchParams(filters: CatalogueFilters): URLSearchParams {
   const params = new URLSearchParams()
+  if (filters.brands.length) params.set('brand', filters.brands.join(','))
   if (filters.storage.length) params.set('storage', filters.storage.join(','))
   if (filters.colours.length) params.set('colour', filters.colours.join(','))
   if (filters.price) params.set('price', filters.price)
@@ -68,7 +71,17 @@ export function filtersToSearchParams(filters: CatalogueFilters): URLSearchParam
 }
 
 export function countActiveFilters(filters: CatalogueFilters): number {
-  return filters.storage.length + filters.colours.length + (filters.price ? 1 : 0)
+  return (
+    filters.brands.length +
+    filters.storage.length +
+    filters.colours.length +
+    (filters.price ? 1 : 0)
+  )
+}
+
+/** The same filters with every selection removed (sorting is kept). */
+export function clearedFilters(filters: CatalogueFilters): CatalogueFilters {
+  return { brands: [], storage: [], colours: [], price: null, sort: filters.sort }
 }
 
 // ---------------------------------------------------------------------------
@@ -98,6 +111,8 @@ export function applyFilters<P extends Product>(
   filters: CatalogueFilters,
 ): FilteredProduct<P>[] {
   const results = products
+    // Brand belongs to the whole product, so it is checked before variants.
+    .filter((product) => !filters.brands.length || filters.brands.includes(product.brand))
     .map((product) => {
       const matchingVariants = product.variants.filter((v) => variantMatches(v, filters))
       return {
@@ -123,6 +138,12 @@ export function applyFilters<P extends Product>(
 // ---------------------------------------------------------------------------
 // Options to show in the filter panel, built from the products themselves
 // ---------------------------------------------------------------------------
+
+export function getBrandFilterOptions(products: Product[]): string[] {
+  return [...new Set(products.map((product) => product.brand))].sort((a, b) =>
+    a.localeCompare(b),
+  )
+}
 
 export function getStorageFilterOptions(products: Product[]): number[] {
   const sizes = new Set<number>()

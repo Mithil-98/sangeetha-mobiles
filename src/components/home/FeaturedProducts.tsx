@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { useProducts } from '../../hooks/useCatalogue'
+import type { Product } from '../../types/catalogue'
 import { ProductCard } from '../product/ProductCard'
 import { ProductCardSkeleton } from '../product/ProductCardSkeleton'
 import { Container } from '../layout/Container'
@@ -9,6 +10,18 @@ import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
 
 const FEATURED_COUNT = 3
+
+// Hand-picked flagships for the homepage, in display order.
+const FEATURED_SLUGS = ['apple-iphone-17-pro', 'samsung-galaxy-s25-ultra', 'google-pixel-10-pro']
+
+/** The hand-picked phones; if some are missing, the gaps are filled from the catalogue. */
+function pickFeatured(products: Product[]): Product[] {
+  const picked = FEATURED_SLUGS.map((slug) => products.find((p) => p.slug === slug)).filter(
+    (product): product is Product => product !== undefined,
+  )
+  const rest = products.filter((product) => !picked.includes(product))
+  return [...picked, ...rest].slice(0, FEATURED_COUNT)
+}
 
 export function FeaturedProducts() {
   const { data: products, isPending, isError, refetch } = useProducts('smartphones')
@@ -42,7 +55,7 @@ export function FeaturedProducts() {
                 ? Array.from({ length: FEATURED_COUNT }, (_, index) => (
                     <ProductCardSkeleton key={index} />
                   ))
-                : products.slice(0, FEATURED_COUNT).map((product, index) => (
+                : pickFeatured(products).map((product, index) => (
                     <Reveal key={product.id} delay={index * 0.08}>
                       <ProductCard product={product} />
                     </Reveal>
