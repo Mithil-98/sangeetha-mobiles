@@ -1,6 +1,6 @@
-import { Link } from 'react-router'
 import { PageTitle } from '../components/PageTitle'
 import { Container } from '../components/layout/Container'
+import { ButtonLink } from '../components/ui/ButtonLink'
 
 /** Shown for any address that does not match a page. */
 export function NotFoundPage() {
@@ -16,12 +16,9 @@ export function NotFoundPage() {
       <p className="mt-6 max-w-xl text-lg text-ink-muted">
         The link may be broken, or the page may have moved.
       </p>
-      <Link
-        to="/"
-        className="mt-10 inline-flex rounded-full bg-ink px-7 py-3 text-sm font-medium text-canvas transition duration-300 ease-premium hover:bg-ink/85"
-      >
+      <ButtonLink to="/" className="mt-10">
         Back to home
-      </Link>
+      </ButtonLink>
     </Container>
   )
 }

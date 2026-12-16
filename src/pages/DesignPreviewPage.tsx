@@ -18,7 +18,7 @@ const colours = [
 export function DesignPreviewPage() {
   return (
     <Container className="py-20">
-      <PageTitle />
+      <PageTitle title="Design system" />
       <p className="text-xs font-medium tracking-[0.3em] text-ink-subtle uppercase">
         Design system preview
       </p>

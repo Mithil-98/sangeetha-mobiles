@@ -1,6 +1,6 @@
-import { Link } from 'react-router'
 import { PageTitle } from '../components/PageTitle'
 import { Container } from '../components/layout/Container'
+import { ButtonLink } from '../components/ui/ButtonLink'
 
 interface ComingSoonPageProps {
   title: string
@@ -19,12 +19,9 @@ export function ComingSoonPage({ title, description }: ComingSoonPageProps) {
         {title}
       </h1>
       <p className="mt-6 max-w-xl text-lg text-ink-muted">{description}</p>
-      <Link
-        to="/"
-        className="mt-10 inline-flex rounded-full bg-ink px-7 py-3 text-sm font-medium text-canvas transition duration-300 ease-premium hover:bg-ink/85"
-      >
+      <ButtonLink to="/" className="mt-10">
         Back to home
-      </Link>
+      </ButtonLink>
     </Container>
   )
 }

@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router'
 import { SiteLayout } from './layouts/SiteLayout'
 import { ComingSoonPage } from './pages/ComingSoonPage'
 import { DesignPreviewPage } from './pages/DesignPreviewPage'
+import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { RouteErrorPage } from './pages/RouteErrorPage'
 
@@ -30,7 +31,18 @@ export const router = createBrowserRouter([
     element: <SiteLayout />,
     errorElement: <RouteErrorPage />,
     children: [
-      { index: true, element: <DesignPreviewPage /> },
+      { index: true, element: <HomePage /> },
+      // Internal reference page for the design system (not in the navigation)
+      { path: 'design', element: <DesignPreviewPage /> },
+      {
+        path: 'smartphones/:slug',
+        element: (
+          <ComingSoonPage
+            title="Product details"
+            description="Gallery, colour and storage selection, and store-wise stock for this phone."
+          />
+        ),
+      },
       ...upcomingPages.map((page) => ({
         path: page.path,
         element: (

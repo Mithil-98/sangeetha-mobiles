@@ -2,14 +2,13 @@ import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { NavLink } from 'react-router'
 import { primaryNav } from '../../config/navigation'
+import { easePremium } from '../../utils/motion'
 
 interface MobileMenuProps {
   id: string
   open: boolean
   onClose: () => void
 }
-
-const easePremium = [0.22, 1, 0.36, 1] as const
 
 /** Full-width navigation panel shown below the header on small screens. */
 export function MobileMenu({ id, open, onClose }: MobileMenuProps) {
