@@ -71,10 +71,12 @@ export const mockStores: Store[] = [
 ]
 
 /**
- * Stock for every variant in every store, using the same formula as the
- * seed script so the numbers match the database:
+ * Stock for every variant in every store, using the seed script's formula:
  *   on hand  = (variant id x 7 + store id x 3) mod 15
  *   reserved = 1 when on hand is 5 or more, otherwise 0
+ * Note: PostgreSQL may number the variants in a different order than they
+ * are listed here, so these numbers can differ from the real database.
+ * Temporary: replaced by real stock from the API in Phase 3.
  */
 export const mockInventory: InventoryLevel[] = mockProducts.flatMap((product) =>
   product.variants.flatMap((variant) =>

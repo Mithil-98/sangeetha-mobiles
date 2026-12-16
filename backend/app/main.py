@@ -9,6 +9,7 @@ then open http://127.0.0.1:8000/docs for the interactive API documentation.
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.config import get_settings
 from app.routers import health
 
 app = FastAPI(
@@ -21,10 +22,10 @@ app = FastAPI(
 )
 
 # CORS: browsers block a web page from calling an API on a different address
-# unless the API allows it. This allows only our Vite dev server.
+# unless the API allows it. Only the origins listed in CORS_ORIGINS are allowed.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=get_settings().cors_origin_list,
     allow_methods=["GET"],
     allow_headers=["*"],
 )
