@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { SiteLayout } from './layouts/SiteLayout'
+import { CartPage } from './pages/CartPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
 import { DesignPreviewPage } from './pages/DesignPreviewPage'
 import { HomePage } from './pages/HomePage'
@@ -37,6 +38,7 @@ export const router = createBrowserRouter([
       { path: 'design', element: <DesignPreviewPage /> },
       { path: 'smartphones', element: <SmartphonesPage /> },
       { path: 'smartphones/:slug', element: <ProductDetailPage /> },
+      { path: 'cart', element: <CartPage /> },
       ...upcomingPages.map((page) => ({
         path: page.path,
         element: (

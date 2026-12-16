@@ -8,7 +8,10 @@ import { ColourSelector, StorageSelector } from '../components/product/VariantSe
 import { Breadcrumbs } from '../components/ui/Breadcrumbs'
 import { ErrorState } from '../components/ui/ErrorState'
 import { getPlaceholderArt } from '../config/placeholderArt'
+import { useCartDrawer } from '../context/cartDrawerContext'
+import { useCart } from '../hooks/useCart'
 import { useProduct, useVariantStock } from '../hooks/useCatalogue'
+import { MAX_QUANTITY_PER_ITEM } from '../store/cartStore'
 import { ApiError } from '../services/apiClient'
 import { formatStorage } from '../utils/catalogueFilters'
 import { formatPrice } from '../utils/formatPrice'
@@ -33,6 +36,8 @@ export function ProductDetailPage() {
   // Hooks must run on every render, so stock is requested before any early
   // return below. It waits until a variant is known (enabled: false until then).
   const stock = useVariantStock(selection?.variant.id)
+  const { items: cartItems, addToCart } = useCart()
+  const { openCart } = useCartDrawer()
 
   if (isPending) return <ProductDetailSkeleton />
 
@@ -49,6 +54,11 @@ export function ProductDetailPage() {
 
   const { colour, storageGb, variant, storageForColour } = selection
   const discount = discountPercent(variant)
+
+  // Sold out only once stock has loaded and every store has none.
+  const soldOut = stock.data?.every((row) => row.quantityAvailable <= 0) ?? false
+  const quantityInCart = cartItems.find((item) => item.variantId === variant.id)?.quantity ?? 0
+  const atLimit = quantityInCart >= MAX_QUANTITY_PER_ITEM
 
   // Keep the chosen colour and storage in the URL, so the exact variant can be
   // shared or bookmarked. If a colour lacks the current storage, the
@@ -129,15 +139,36 @@ export function ProductDetailPage() {
           <div>
             <button
               type="button"
-              disabled
+              disabled={soldOut || atLimit}
               aria-describedby="cart-note"
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-ink px-7 py-4 text-sm font-medium text-canvas opacity-40"
+              onClick={() => {
+                addToCart({
+                  variantId: variant.id,
+                  sku: variant.sku,
+                  productSlug: product.slug,
+                  brand: product.brand,
+                  name: product.name,
+                  colorName: variant.colorName,
+                  colorHex: variant.colorHex,
+                  storageGb: variant.storageGb,
+                  mrp: variant.mrp,
+                  price: variant.price,
+                })
+                openCart()
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-ink px-7 py-4 text-sm font-medium text-canvas transition duration-300 ease-premium hover:bg-ink/85 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-40"
             >
               <ShoppingBag className="size-4" />
-              Add to cart
+              {soldOut ? 'Out of stock' : 'Add to cart'}
             </button>
             <p id="cart-note" className="mt-2 text-center text-xs text-ink-subtle">
-              The cart is coming soon.
+              {soldOut
+                ? 'This option is not available at any store right now.'
+                : atLimit
+                  ? `You can buy up to ${MAX_QUANTITY_PER_ITEM} of each phone. All ${MAX_QUANTITY_PER_ITEM} are in your cart.`
+                  : quantityInCart > 0
+                    ? `${quantityInCart} already in your cart.`
+                    : 'Sample store: nothing is charged.'}
             </p>
           </div>
 
