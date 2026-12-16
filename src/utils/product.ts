@@ -17,14 +17,17 @@ export function getColours(product: Product): { name: string; hex: string }[] {
   return [...colours].map(([name, hex]) => ({ name, hex }))
 }
 
-/** Unique storage sizes, smallest first, formatted for display ("128 GB"). */
-export function getStorageOptions(product: Product): string[] {
+/** Unique storage sizes in GB, smallest first. */
+export function getStorageOptionsGb(product: Product): number[] {
   const sizes = new Set(
     product.variants
       .map((variant) => variant.storageGb)
       .filter((size): size is number => size !== null),
   )
-  return [...sizes]
-    .sort((a, b) => a - b)
-    .map(formatStorage)
+  return [...sizes].sort((a, b) => a - b)
+}
+
+/** Unique storage sizes, smallest first, formatted for display ("128 GB"). */
+export function getStorageOptions(product: Product): string[] {
+  return getStorageOptionsGb(product).map(formatStorage)
 }

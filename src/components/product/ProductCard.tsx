@@ -23,7 +23,11 @@ export function ProductCard({ product, startingPrice, displayColour }: ProductCa
 
   return (
     <Link
-      to={`/smartphones/${product.slug}`}
+      to={
+        displayColour
+          ? `/smartphones/${product.slug}?colour=${encodeURIComponent(displayColour)}`
+          : `/smartphones/${product.slug}`
+      }
       className="group block rounded-3xl border border-line bg-surface p-5 transition duration-500 ease-premium hover:-translate-y-1 hover:shadow-[0_24px_48px_-24px_rgba(0,0,0,0.25)] sm:p-6"
     >
       <div className="flex aspect-[4/5] items-center justify-center overflow-hidden rounded-2xl bg-canvas">

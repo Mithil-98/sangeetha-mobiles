@@ -4,7 +4,7 @@
 // before the backend API exists. It will be replaced by API calls in Phase 3.
 // Prices, stock and stores are NOT real Sangeetha Mobiles data.
 
-import type { Product, Store } from '../types/catalogue'
+import type { InventoryLevel, Product, Store } from '../types/catalogue'
 
 /** Placeholder artwork settings, only needed until real product images exist. */
 export type MockProduct = Product & {
@@ -69,3 +69,25 @@ export const mockStores: Store[] = [
   { id: 2, storeCode: 'DEV-BLR-001', name: 'Dev Test Store - Demo Layout', city: 'Bengaluru', state: 'Karnataka' },
   { id: 3, storeCode: 'DEV-CHN-001', name: 'Dev Test Store - Mock Street', city: 'Chennai', state: 'Tamil Nadu' },
 ]
+
+/**
+ * Stock for every variant in every store, using the same formula as the
+ * seed script so the numbers match the database:
+ *   on hand  = (variant id x 7 + store id x 3) mod 15
+ *   reserved = 1 when on hand is 5 or more, otherwise 0
+ */
+export const mockInventory: InventoryLevel[] = mockProducts.flatMap((product) =>
+  product.variants.flatMap((variant) =>
+    mockStores.map((store) => {
+      const quantityOnHand = (variant.id * 7 + store.id * 3) % 15
+      const quantityReserved = quantityOnHand >= 5 ? 1 : 0
+      return {
+        variantId: variant.id,
+        storeId: store.id,
+        quantityOnHand,
+        quantityReserved,
+        quantityAvailable: quantityOnHand - quantityReserved,
+      }
+    }),
+  ),
+)

@@ -25,6 +25,15 @@ export interface Product {
   variants: ProductVariant[]
 }
 
+/** Stock of one variant in one store (the inventory table). */
+export interface InventoryLevel {
+  variantId: number
+  storeId: number
+  quantityOnHand: number
+  quantityReserved: number
+  quantityAvailable: number
+}
+
 export interface Store {
   id: number
   storeCode: string

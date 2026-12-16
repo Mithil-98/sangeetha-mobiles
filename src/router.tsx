@@ -4,6 +4,7 @@ import { ComingSoonPage } from './pages/ComingSoonPage'
 import { DesignPreviewPage } from './pages/DesignPreviewPage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ProductDetailPage } from './pages/ProductDetailPage'
 import { RouteErrorPage } from './pages/RouteErrorPage'
 import { SmartphonesPage } from './pages/SmartphonesPage'
 
@@ -35,15 +36,7 @@ export const router = createBrowserRouter([
       // Internal reference page for the design system (not in the navigation)
       { path: 'design', element: <DesignPreviewPage /> },
       { path: 'smartphones', element: <SmartphonesPage /> },
-      {
-        path: 'smartphones/:slug',
-        element: (
-          <ComingSoonPage
-            title="Product details"
-            description="Gallery, colour and storage selection, and store-wise stock for this phone."
-          />
-        ),
-      },
+      { path: 'smartphones/:slug', element: <ProductDetailPage /> },
       ...upcomingPages.map((page) => ({
         path: page.path,
         element: (

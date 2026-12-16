@@ -7,7 +7,7 @@ import { FilterPanel } from '../components/catalogue/FilterPanel'
 import { SortSelect } from '../components/catalogue/SortSelect'
 import { Container } from '../components/layout/Container'
 import { ProductCard } from '../components/product/ProductCard'
-import { mockProducts } from '../data/mockCatalogue'
+import { getProductsByCategory } from '../services/catalogueService'
 import type { CatalogueFilters } from '../utils/catalogueFilters'
 import {
   applyFilters,
@@ -20,7 +20,7 @@ import {
 import { easePremium } from '../utils/motion'
 
 // Development data until the backend API exists (Phase 3).
-const smartphones = mockProducts.filter((product) => product.categorySlug === 'smartphones')
+const smartphones = getProductsByCategory('smartphones')
 const storageOptions = getStorageFilterOptions(smartphones)
 const colourOptions = getColourFilterOptions(smartphones)
 

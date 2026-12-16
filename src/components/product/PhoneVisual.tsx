@@ -1,20 +1,55 @@
+export type PhoneView = 'back' | 'front'
+
 interface PhoneVisualProps {
   /** Body colour, e.g. "#BFA48F" */
   colorHex: string
   lensCount?: 2 | 3
+  /** Which side of the phone to draw. */
+  view?: PhoneView
   className?: string
 }
 
+const frameClasses =
+  'relative aspect-[9/19] rounded-[18%/8.5%] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.35)] ring-1 ring-black/10'
+
 /**
- * Stylised, original illustration of the back of a phone, drawn with CSS.
+ * Stylised, original illustration of a phone, drawn with CSS.
  * A placeholder until real product photography and 3D models are added.
  * Decorative only, so it is hidden from screen readers.
  */
-export function PhoneVisual({ colorHex, lensCount = 2, className = '' }: PhoneVisualProps) {
+export function PhoneVisual({
+  colorHex,
+  lensCount = 2,
+  view = 'back',
+  className = '',
+}: PhoneVisualProps) {
+  if (view === 'front') {
+    return (
+      <div
+        aria-hidden="true"
+        className={`${frameClasses} p-[3.5%] ${className}`}
+        style={{ background: `color-mix(in oklab, ${colorHex} 70%, black)` }}
+      >
+        {/* Screen with a wallpaper tinted by the body colour */}
+        <div
+          className="relative size-full overflow-hidden rounded-[15%/7%] bg-neutral-950"
+          style={{
+            background: `radial-gradient(120% 80% at 20% 15%, color-mix(in oklab, ${colorHex} 85%, white) 0%, transparent 55%), radial-gradient(100% 70% at 85% 90%, color-mix(in oklab, ${colorHex} 60%, black) 0%, transparent 60%), #0b0b0c`,
+          }}
+        >
+          {/* Camera cut-out at the top of the screen */}
+          <div className="absolute top-[2.5%] left-1/2 h-[3.2%] w-[32%] -translate-x-1/2 rounded-full bg-black" />
+          {/* Glass reflection */}
+          <div className="absolute inset-0 bg-gradient-to-br from-white/15 via-transparent to-transparent" />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div
       aria-hidden="true"
-      className={`relative aspect-[9/19] rounded-[18%/8.5%] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.35)] ring-1 ring-black/10 ${className}`}
+      className={`${frameClasses} ${className}`}
       style={{
         background: `linear-gradient(150deg, color-mix(in oklab, ${colorHex} 88%, white) 0%, ${colorHex} 45%, color-mix(in oklab, ${colorHex} 78%, black) 100%)`,
       }}
