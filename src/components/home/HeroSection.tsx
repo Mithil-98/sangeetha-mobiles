@@ -48,7 +48,7 @@ export function HeroSection() {
           {/* Faint glow behind the phones */}
           <div className="pointer-events-none absolute -right-32 -bottom-32 size-[36rem] rounded-full bg-[radial-gradient(circle,rgba(191,164,143,0.22),transparent_65%)]" />
 
-          <div className="relative grid items-center gap-10 px-6 py-16 sm:px-12 sm:py-20 lg:grid-cols-[1.15fr_1fr] lg:px-16 lg:py-24">
+          <div className="relative grid items-center gap-6 px-6 pt-12 pb-4 sm:gap-10 sm:px-12 sm:py-20 lg:grid-cols-[1.15fr_1fr] lg:px-16 lg:py-24">
             <motion.div
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
@@ -57,16 +57,16 @@ export function HeroSection() {
               <p className="text-xs font-medium tracking-[0.3em] text-canvas/60 uppercase">
                 The flagship collection
               </p>
-              <h1 className="mt-6 text-5xl leading-[1.05] font-semibold tracking-tight sm:text-6xl">
+              <h1 className="mt-5 text-4xl leading-[1.05] font-semibold tracking-tight sm:mt-6 sm:text-6xl">
                 Flagship phones.
                 <br />
                 <span className="text-canvas/55">Effortlessly chosen.</span>
               </h1>
-              <p className="mt-6 max-w-md text-lg text-canvas/70">
+              <p className="mt-5 max-w-md text-base text-canvas/70 sm:mt-6 sm:text-lg">
                 Compare every colour and storage option, check live stock at
                 a store near you, and pick up the same day.
               </p>
-              <div className="mt-10 flex flex-wrap gap-3">
+              <div className="mt-8 flex flex-wrap gap-3 sm:mt-10">
                 <ButtonLink to="/smartphones" variant="inverted">
                   Shop smartphones
                   <ArrowRight className="size-4" />

@@ -54,7 +54,7 @@ export function ProductDetailPage() {
       />
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-        <div className="lg:sticky lg:top-24 lg:self-start">
+        <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <ProductGallery
             productName={product.name}
             colorName={colour.name}
@@ -63,7 +63,7 @@ export function ProductDetailPage() {
           />
         </div>
 
-        <div className="flex flex-col gap-8">
+        <div className="flex min-w-0 flex-col gap-8">
           <div>
             <p className="text-sm font-medium text-ink-subtle">{product.brand}</p>
             <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">

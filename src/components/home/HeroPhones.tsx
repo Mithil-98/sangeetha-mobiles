@@ -39,7 +39,7 @@ export function HeroPhones({ pointerX, pointerY, spread }: HeroPhonesProps) {
   const glowY = useTransform(pointerY, [-0.5, 0.5], ['30%', '70%'])
 
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-md [perspective:1200px] lg:max-w-none">
+    <div className="relative mx-auto aspect-[5/4] w-full max-w-sm [perspective:1200px] sm:max-w-md lg:aspect-square lg:max-w-none">
       <motion.div
         aria-hidden="true"
         className="pointer-events-none absolute size-[70%] -translate-1/2 rounded-full bg-[radial-gradient(circle,rgba(191,164,143,0.35),transparent_65%)] blur-2xl"
