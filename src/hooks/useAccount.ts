@@ -11,6 +11,7 @@ import {
   signIn,
   signOut,
 } from '../services/accountService'
+import { clearSearchHistory } from '../store/searchHistoryStore'
 import type { SessionInfo } from '../types/account'
 
 const SESSION_KEY = ['session'] as const
@@ -52,6 +53,8 @@ export function useSignOut() {
       queryClient.setQueryData<SessionInfo>(SESSION_KEY, { customer: null })
       // Forget the previous customer's orders, so the next person can't see them.
       queryClient.removeQueries({ queryKey: MY_ORDERS_KEY })
+      // Same for recent searches on this device.
+      clearSearchHistory()
     },
   })
 }

@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, CornerDownLeft, LayoutGrid, Loader2, Search, Sparkles, X } from 'lucide-react'
+import { ArrowRight, Clock, CornerDownLeft, LayoutGrid, Loader2, Search, Sparkles, Trash2, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { getPlaceholderArt } from '../../config/placeholderArt'
 import { useSession } from '../../hooks/useAccount'
 import { useSearchSuggestions } from '../../hooks/useSearch'
+import { useSearchHistory } from '../../hooks/useSearchHistory'
 import type { SearchSuggestions } from '../../types/search'
 import { formatStorage } from '../../utils/catalogueFilters'
 import { trapFocus } from '../../utils/focusTrap'
@@ -82,6 +83,8 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
 type Option =
   | { kind: 'all'; id: string; href: string; query: string }
   | { kind: 'example'; id: string; query: string }
+  | { kind: 'recent'; id: string; query: string }
+  | { kind: 'clear-history'; id: string }
   | { kind: 'product'; id: string; href: string; product: SearchSuggestions['products'][number] }
   | { kind: 'brand'; id: string; href: string; name: string; productCount: number }
   | { kind: 'category'; id: string; href: string; name: string; productCount: number }
@@ -98,11 +101,23 @@ const TRY_SEARCHING = [
 // Category pages that exist on the site. Others aren't offered as links.
 const CATEGORY_PAGES: Record<string, string> = { smartphones: '/smartphones' }
 
-function toOptions(data: SearchSuggestions | undefined, idPrefix: string, typed: string): Option[] {
-  // First: open the full results page for exactly what was typed (Enter).
+function toOptions(
+  data: SearchSuggestions | undefined,
+  idPrefix: string,
+  typed: string,
+  recent: string[],
+): Option[] {
+  // Typed something: first, open the full results page for exactly that (Enter).
+  // Nothing typed yet: recent searches, then the hand-picked examples.
   const all: Option[] = typed
     ? [{ kind: 'all', id: `${idPrefix}-all`, href: `/search?q=${encodeURIComponent(typed)}`, query: typed }]
-    : TRY_SEARCHING.map((example, index) => ({ kind: 'example', id: `${idPrefix}-try-${index}`, query: example }))
+    : [
+        ...recent.map((query, index): Option => ({ kind: 'recent', id: `${idPrefix}-recent-${index}`, query })),
+        ...(recent.length ? [{ kind: 'clear-history', id: `${idPrefix}-clear-history` } as Option] : []),
+        ...TRY_SEARCHING.filter((example) => !recent.some((query) => query.toLowerCase() === example.toLowerCase())).map(
+          (example, index): Option => ({ kind: 'example', id: `${idPrefix}-try-${index}`, query: example }),
+        ),
+      ]
   if (!data) return all
   return [
     ...all,
@@ -151,8 +166,11 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('')
   const [activeId, setActiveId] = useState<string | null>(null)
   const suggestions = useSearchSuggestions(query, true)
+  const history = useSearchHistory()
+  // Said aloud after removing or clearing recent searches.
+  const [historyMessage, setHistoryMessage] = useState('')
 
-  const options = toOptions(suggestions.data, idPrefix, query.trim())
+  const options = toOptions(suggestions.data, idPrefix, query.trim(), history.searches)
   // The highlighted option: the one chosen with the arrows or mouse, else the first.
   const activeIndex = Math.max(
     0,
@@ -188,8 +206,35 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
       searchFor(option.query)
       return
     }
+    if (option.kind === 'clear-history') {
+      history.clear()
+      setActiveId(null)
+      setHistoryMessage('Recent searches cleared.')
+      inputRef.current?.focus()
+      return
+    }
+    if (option.kind === 'recent') {
+      history.remember(option.query) // moves it to the top
+      onClose()
+      navigate(`/search?q=${encodeURIComponent(option.query)}`)
+      return
+    }
+    // Remember what was typed, whether it led to the results page or a phone.
+    history.remember(query)
     onClose()
     navigate(option.href)
+  }
+
+  const removeRecent = (option: Extract<Option, { kind: 'recent' }>) => {
+    history.forget(option.query)
+    // Keep the highlight in the same place. Recent searches are numbered by
+    // position, so the next one takes over this one's id.
+    const index = options.findIndex((other) => other.id === option.id)
+    if (options[index + 1]?.kind === 'recent') setActiveId(option.id)
+    else if (index > 0 && options[index - 1].kind === 'recent') setActiveId(options[index - 1].id)
+    else setActiveId(options.find((other) => other.kind === 'example')?.id ?? null)
+    setHistoryMessage(`Removed ${option.query} from recent searches.`)
+    inputRef.current?.focus()
   }
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -201,6 +246,10 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     } else if (event.key === 'Enter') {
       event.preventDefault()
       go(active)
+    } else if (event.key === 'Delete' && active?.kind === 'recent') {
+      // Delete (or Shift+Delete, as in browser address bars) removes a recent search.
+      event.preventDefault()
+      removeRecent(active)
     }
   }
 
@@ -209,12 +258,15 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const isSmart = understood.length > 0 || Boolean(note)
   const seeAll = options.filter((option) => option.kind === 'all')
   const examples = options.filter((option) => option.kind === 'example')
+  const recents = options.filter((option) => option.kind === 'recent' || option.kind === 'clear-history')
   const products = options.filter((option) => option.kind === 'product')
   const brands = options.filter((option) => option.kind === 'brand')
   const categories = options.filter((option) => option.kind === 'category')
   const busy = suggestions.isFetching || suggestions.isTyping
 
-  const announcement = suggestions.isError
+  const announcement = historyMessage
+    ? historyMessage
+    : suggestions.isError
     ? "Search isn't available right now."
     : !suggestions.data || suggestions.isTyping
       ? ''
@@ -244,6 +296,23 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
         }`}
       >
         <OptionContent option={option} query={matchedQuery} />
+        {option.kind === 'recent' && (
+          // For mouse and touch. Keyboard users press Delete (said in the option).
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={(event) => {
+              event.stopPropagation()
+              removeRecent(option)
+            }}
+            className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-black/[0.07] hover:text-ink ${
+              isActive ? 'opacity-100' : 'opacity-100 sm:opacity-0'
+            }`}
+          >
+            <X className="size-4" strokeWidth={2} />
+          </button>
+        )}
         <CornerDownLeft
           aria-hidden="true"
           className={`size-4 shrink-0 text-ink-subtle max-sm:hidden ${isActive ? 'opacity-100' : 'opacity-0'}`}
@@ -308,6 +377,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             onChange={(event) => {
               setQuery(event.target.value)
               setActiveId(null)
+              setHistoryMessage('')
             }}
             onKeyDown={handleKeyDown}
             placeholder="Search phones, brands…"
@@ -410,19 +480,20 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             )}
             <div id={listboxId} role="listbox" aria-label="Suggestions">
               {seeAll.length > 0 && <div className="pt-2">{seeAll.map((option) => renderOption(option, 0))}</div>}
-              {group('try', 'Try searching', examples, 0)}
+              {group('recent', 'Recent searches', recents, 0)}
+              {group('try', 'Try searching', examples, recents.length)}
               {group('phones', 'Phones', products, seeAll.length)}
               {group(
                 'brands',
                 hasQuery ? 'Brands' : 'Browse by brand',
                 brands,
-                seeAll.length + examples.length + products.length,
+                seeAll.length + recents.length + examples.length + products.length,
               )}
               {group(
                 'categories',
                 'Categories',
                 categories,
-                seeAll.length + examples.length + products.length + brands.length,
+                seeAll.length + recents.length + examples.length + products.length + brands.length,
               )}
             </div>
           </>
@@ -444,6 +515,11 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
         <span className="flex items-center gap-1.5">
           <Kbd>esc</Kbd> to close
         </span>
+        {active?.kind === 'recent' && (
+          <span className="flex items-center gap-1.5">
+            <Kbd>del</Kbd> to remove
+          </span>
+        )}
       </div>
     </>
   )
@@ -458,6 +534,29 @@ function Kbd({ children }: { children: string }) {
 }
 
 function OptionContent({ option, query }: { option: Option; query: string }) {
+  if (option.kind === 'recent') {
+    return (
+      <>
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center text-ink-muted">
+          <Clock className="size-[18px]" strokeWidth={1.75} />
+        </span>
+        <span className="min-w-0 flex-1 text-[15px] break-words text-ink">
+          {option.query}
+          <span className="sr-only">. Press Delete to remove.</span>
+        </span>
+      </>
+    )
+  }
+  if (option.kind === 'clear-history') {
+    return (
+      <>
+        <span aria-hidden="true" className="flex h-8 w-10 shrink-0 items-center justify-center text-ink-muted">
+          <Trash2 className="size-4" strokeWidth={1.75} />
+        </span>
+        <span className="min-w-0 flex-1 text-sm text-ink-muted">Clear recent searches</span>
+      </>
+    )
+  }
   if (option.kind === 'example') {
     return (
       <>
