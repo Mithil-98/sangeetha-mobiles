@@ -3,6 +3,7 @@ import {
   HardDrive,
   IndianRupee,
   Info,
+  MapPin,
   PackageCheck,
   Palette,
   Tag,
@@ -18,6 +19,7 @@ const ICONS: Record<UnderstoodPart['kind'], LucideIcon> = {
   storage: HardDrive,
   colour: Palette,
   stock: PackageCheck,
+  store: MapPin,
   sort: ArrowUpDown,
 }
 

@@ -35,6 +35,7 @@ class VariantOut(ApiModel):
     price: float
     currency_code: str
     available: int  # units in stock across all active stores
+    in_stock_at: list[int]  # ids of the active stores with at least one unit
 
 
 class ProductOut(ApiModel):
@@ -256,6 +257,8 @@ class ProductSuggestion(ApiModel):
     colours: list[str]  # colour hex codes, at most 5
     colour_count: int
     storage_options: list[int]
+    # Cities of the stores with at least one of these variants in stock.
+    store_cities: list[str] = []
 
 
 class BrandSuggestion(ApiModel):
@@ -272,7 +275,7 @@ class CategorySuggestion(ApiModel):
 class UnderstoodOut(ApiModel):
     """One part of a smart search, e.g. "Under ₹1,30,000", shown as a chip."""
 
-    kind: str  # brand, price, storage, colour, stock or sort
+    kind: str  # brand, price, storage, colour, stock, store or sort
     label: str
     # The search without this part, so the customer can undo it.
     without: str

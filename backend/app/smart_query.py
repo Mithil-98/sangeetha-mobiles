@@ -124,6 +124,7 @@ _MISSING = [
     ("RAM", "details", r"ram"),
     ("5G", "details", r"5g"),
     ("water resistance", "details", r"water\s*proof|water[\s-]+resistan(?:t|ce)|ip6[78]"),
+    ("nearest store", "location", r"near\s+me|nearby|nearest(?:\s+stores?)?|closest(?:\s+stores?)?|around\s+me"),
 ]
 _MISSING_PATTERNS = [(name, kind, re.compile(rf"\b(?:{pattern})\b", _FLAGS)) for name, kind, pattern in _MISSING]
 
@@ -141,8 +142,25 @@ _FILLER_WORDS = {
     "under", "below", "above", "over", "between", "around", "about", "than", "less", "more",
     "upto", "up", "within", "from", "colour", "color", "coloured", "colored", "storage", "gb", "tb",
     "which", "what", "that", "please", "range", "budget", "one", "ones",
+    "near", "store", "stores", "branch", "branches", "showroom", "showrooms", "shop", "shops",
+    "outlet", "outlets",
 }
 _COLOUR_SYNONYMS = {"grey": "gray", "golden": "gold"}
+# Other names people use for a city (only used when there's a store there).
+_CITY_SYNONYMS = {
+    "bangalore": "bengaluru", "bengalooru": "bengaluru", "blr": "bengaluru",
+    "madras": "chennai", "hyd": "hyderabad", "secunderabad": "hyderabad",
+    "bombay": "mumbai", "calcutta": "kolkata", "gurgaon": "gurugram", "mysore": "mysuru",
+}
+
+
+@dataclass(frozen=True)
+class StoreRef:
+    """A store search can be narrowed to: its id, city and area name."""
+
+    id: int
+    city: str
+    area: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -154,7 +172,7 @@ _COLOUR_SYNONYMS = {"grey": "gray", "golden": "gold"}
 class Understood:
     """One thing smart search took from the query, e.g. "Under ₹1,30,000"."""
 
-    kind: str  # brand, price, storage, colour, stock or sort
+    kind: str  # brand, price, storage, colour, stock, store or sort
     label: str
     start: int  # where it was in the query, so it can be taken out again
     end: int
@@ -170,6 +188,7 @@ class SmartQuery:
     min_price: int | None = None
     max_price: int | None = None
     in_stock: bool = False
+    store_ids: set[int] = field(default_factory=set)  # in stock at any of these
     sort: str | None = None  # "price-asc" or "price-desc"
     missing: list[tuple[str, str]] = field(default_factory=list)  # (feature, kind)
     # A price still being typed ("under 4"): left out until it's finished.
@@ -209,6 +228,8 @@ class SmartQuery:
             return False
         if self.in_stock and not variant.available > 0:
             return False
+        if self.store_ids and not self.store_ids.intersection(variant.in_stock_at):
+            return False
         return True
 
     @property
@@ -218,12 +239,16 @@ class SmartQuery:
             return None
         ranking = [name for name, kind in self.missing if kind == "ranking"]
         details = [name for name, kind in self.missing if kind == "details"]
+        location = any(kind == "location" for _name, kind in self.missing)
         sentences = []
+        if location:
+            sentences.append("Finding your nearest store isn't available yet. Add a city to your search instead.")
         if ranking:
             sentences.append(f"{_capitalise(_join(ranking))} ranking isn't available yet.")
         if details:
             sentences.append(f"{_capitalise(_join(details))} details aren't available yet.")
-        sentences.append("Showing phones that match the rest of your search.")
+        if ranking or details:
+            sentences.append("Showing phones that match the rest of your search.")
         return " ".join(sentences)
 
 
@@ -290,6 +315,7 @@ def parse_query(
     brands: list[str],
     colours: list[str],
     product_words: set[str],
+    stores: list[StoreRef] | tuple[StoreRef, ...] = (),
 ) -> SmartQuery:
     """
     Reads a search. `brands` and `colours` are the names on sale today;
@@ -375,6 +401,19 @@ def parse_query(
                 result.missing.append((name, kind))
             reader.take(*match.span())
 
+    # Stores: "in Hyderabad", "Bangalore store", "at Sample Nagar".
+    for phrase, store_ids, label in _store_names(stores):
+        letters = compact(phrase)
+        pattern = re.compile(
+            r"(?:\b(?:in|at|near|from)\s+(?:the\s+)?)?\b"
+            + r"[\s-]*".join(map(re.escape, letters))
+            + r"\b(?:\s+(?:stores?|branch(?:es)?|showrooms?|outlets?|shops?))?",
+            _FLAGS,
+        )
+        for match in pattern.finditer(reader.work):
+            result.store_ids.update(store_ids)
+            reader.add("store", label, *match.span())
+
     # Exact colour names, however they are spaced: "deep blue", "deepblue",
     # "jet black" (for Jetblack). A single word typed for a one-word colour
     # is left to the word check below, so "silver" finds every silver.
@@ -416,6 +455,26 @@ def parse_query(
     result.text = " ".join(leftover)
     result.understood.sort(key=lambda item: item.start)  # in the order typed
     return result
+
+
+def _store_names(stores) -> list[tuple[str, list[int], str]]:
+    """
+    Every way a store can be named, longest first: (phrase, store ids, chip
+    label). A city names all its stores; an area names just one.
+    """
+    by_city: dict[str, list[StoreRef]] = {}
+    for store in stores:
+        by_city.setdefault(store.city, []).append(store)
+    names: list[tuple[str, list[int], str]] = []
+    for city, city_stores in by_city.items():
+        ids = [store.id for store in city_stores]
+        label = f"{city} store" if len(ids) == 1 else f"{city} stores"
+        names.append((city, ids, label))
+        names += [(alias, ids, label) for alias, target in _CITY_SYNONYMS.items() if target == compact(city)]
+        for store in city_stores:
+            if store.area and len(compact(store.area)) >= 5:
+                names.append((store.area, [store.id], f"{store.area}, {city}"))
+    return sorted(names, key=lambda name: len(compact(name[0])), reverse=True)
 
 
 def _colours_for(word: str, colours: list[str]) -> list[str]:

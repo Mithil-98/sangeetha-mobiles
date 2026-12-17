@@ -71,6 +71,9 @@ class ProductVariant(Base):
     # Units available across all active stores. Not a database column: the
     # endpoints that send it fill it in from the inventory table.
     available = 0
+    # Ids of the active stores holding at least one unit. Also filled in by
+    # the endpoints (a tuple, so the shared default can't be changed by accident).
+    in_stock_at: tuple[int, ...] = ()
 
 
 class Store(Base):

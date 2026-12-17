@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
-from app.models import Category, Product, ProductVariant
+from app.models import Category, Product, ProductVariant, Store
 from app.routers.catalogue import attach_availability
 from app.schemas import (
     BrandSuggestion,
@@ -29,7 +29,7 @@ from app.schemas import (
     UnderstoodOut,
 )
 from app.search import Searchable, correct_query, rank, vocabulary_of, words
-from app.smart_query import SmartQuery, parse_query, without
+from app.smart_query import SmartQuery, StoreRef, parse_query, without
 
 router = APIRouter(prefix="/api", tags=["Search"])
 
@@ -54,6 +54,12 @@ def _on_sale_products(db: Session) -> list[Product]:
     return [product for product in products if product.variants]
 
 
+def _area_of(store_name: str) -> str | None:
+    """The area part of a store name: "Sangeetha - MG Road" -> "MG Road"."""
+    _before, dash, area = store_name.rpartition(" - ")
+    return (area.strip() or None) if dash else None
+
+
 @dataclass
 class Catalogue:
     """The on-sale catalogue, ready to be searched."""
@@ -66,12 +72,15 @@ class Catalogue:
     category_names: dict[str, str]
     colours: list[str]  # every colour on sale
     product_words: set[str]  # every word of every product and brand name
+    stores: list[StoreRef]  # active stores
+    store_cities: dict[int, str]  # store id -> city
 
     @classmethod
     def load(cls, db: Session) -> "Catalogue":
         products = _on_sale_products(db)
         category_names = {product.category.slug: product.category.name for product in products}
         brand_counts = Counter(product.brand for product in products)
+        stores = db.scalars(select(Store).where(Store.is_active).order_by(Store.id)).all()
         return cls(
             products=[
                 Searchable(key=product, names=[product.name, f"{product.brand} {product.name}"])
@@ -91,6 +100,8 @@ class Catalogue:
             product_words={
                 word for product in products for word in words(f"{product.brand} {product.name}")
             },
+            stores=[StoreRef(id=store.id, city=store.city, area=_area_of(store.name)) for store in stores],
+            store_cities={store.id: store.city for store in stores},
         )
 
     def understand(self, query: str) -> SmartQuery:
@@ -99,6 +110,7 @@ class Catalogue:
             brands=list(self.brand_counts),
             colours=self.colours,
             product_words=self.product_words,
+            stores=self.stores,
         )
 
     def match(self, text: str, limits: tuple[int, int, int]):
@@ -193,9 +205,19 @@ def _understood_out(query: str, smart: SmartQuery) -> list[UnderstoodOut]:
     ]
 
 
-def _product_suggestion(product: Product, variants: list[ProductVariant] | None = None) -> ProductSuggestion:
-    """A suggestion built from the given variants (all on sale by default)."""
+def _product_suggestion(
+    product: Product, store_cities: dict[int, str], variants: list[ProductVariant] | None = None
+) -> ProductSuggestion:
+    """
+    A suggestion built from the given variants (all on sale by default).
+    Needs attach_availability to have run, for the store cities.
+    """
     variants = variants or product.variants
+    cities: list[str] = []
+    for store_id in sorted({store_id for variant in variants for store_id in variant.in_stock_at}):
+        city = store_cities.get(store_id)
+        if city and city not in cities:
+            cities.append(city)
     cheapest = min(variants, key=lambda variant: (variant.price, variant.id))
     colours: list[str] = []
     for variant in variants:
@@ -212,6 +234,7 @@ def _product_suggestion(product: Product, variants: list[ProductVariant] | None 
         colours=colours[:MAX_COLOURS],
         colour_count=len(colours),
         storage_options=storage,
+        store_cities=cities,
     )
 
 
@@ -255,7 +278,7 @@ def search_suggestions(db: DbSession, response: Response, q: SearchText = "") ->
             corrected_query=result.corrected,
             understood=_understood_out(query, smart),
             note=smart.note,
-            products=[_product_suggestion(p, v) for p, v in result.matches[:MAX_PRODUCTS]],
+            products=[_product_suggestion(p, catalogue.store_cities, v) for p, v in result.matches[:MAX_PRODUCTS]],
             brands=[],
             categories=[],
         )
@@ -271,14 +294,17 @@ def search_suggestions(db: DbSession, response: Response, q: SearchText = "") ->
             query=query,
             corrected_query=result.corrected,
             understood=_understood_out(query, smart),
-            products=[_product_suggestion(p, v) for p, v in result.matches[:MAX_PRODUCTS]],
+            products=[_product_suggestion(p, catalogue.store_cities, v) for p, v in result.matches[:MAX_PRODUCTS]],
             brands=[],
             categories=[],
         )
     return SearchSuggestionsOut(
         query=query,
         corrected_query=corrected,
-        products=[_product_suggestion(item.key) for item in products],
+        products=[
+            _product_suggestion(product, catalogue.store_cities)
+            for product in attach_availability(db, [item.key for item in products])
+        ],
         brands=brands_out(brands),
         categories=categories_out(categories),
     )

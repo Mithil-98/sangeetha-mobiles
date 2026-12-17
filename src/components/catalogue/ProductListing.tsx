@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { SlidersHorizontal } from 'lucide-react'
 import { useSearchParams } from 'react-router'
+import { useStores } from '../../hooks/useCatalogue'
 import type { Product } from '../../types/catalogue'
 import type { CatalogueFilters } from '../../utils/catalogueFilters'
 import {
@@ -13,6 +14,8 @@ import {
   getBrandFilterOptions,
   getColourFilterOptions,
   getStorageFilterOptions,
+  storeLabels,
+  storesWithStock,
 } from '../../utils/catalogueFilters'
 import { easePremium } from '../../utils/motion'
 import { ProductCard } from '../product/ProductCard'
@@ -52,6 +55,8 @@ export function ProductListing({
   const brandOptions = getBrandFilterOptions(products)
   const storageOptions = getStorageFilterOptions(products)
   const colourOptions = getColourFilterOptions(products)
+  const stores = useStores()
+  const storeOptions = storeLabels(stores.data ?? [])
 
   // The URL is the single source of truth for filters and sorting.
   const filters = filtersFromSearchParams(searchParams)
@@ -76,6 +81,7 @@ export function ProductListing({
       brandOptions={brandOptions}
       storageOptions={storageOptions}
       colourOptions={colourOptions}
+      storeOptions={storeOptions}
       onChange={updateFilters}
     />
   )
@@ -185,6 +191,11 @@ export function ProductListing({
                   <ProductCard
                     product={product}
                     startingPrice={startingPrice}
+                    storeStock={
+                      storeOptions.size
+                        ? { stores: storesWithStock(matchingVariants, storeOptions), total: storeOptions.size }
+                        : undefined
+                    }
                     displayColour={
                       filters.colours.length
                         ? (matchingVariants[0].colorName ?? undefined)

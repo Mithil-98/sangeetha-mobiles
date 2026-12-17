@@ -93,7 +93,7 @@ type Option =
 // Each one finds real phones in the catalogue. Not a "popular" list.
 const TRY_SEARCHING = [
   'Samsung under ₹1,30,000',
-  '256GB iPhone in stock',
+  '256GB iPhone in Hyderabad',
   'Cheapest black phone',
   'Phones between ₹70,000 and ₹1,00,000',
 ]
@@ -583,7 +583,7 @@ function OptionContent({ option, query }: { option: Option; query: string }) {
           <span className="block text-[15px] break-words text-ink">
             See all results for <span className="font-semibold">“{option.query}”</span>
           </span>
-          <span className="mt-0.5 block text-xs text-ink-muted">With filters for price, storage, colour and stock</span>
+          <span className="mt-0.5 block text-xs text-ink-muted">Filter by price, storage, colour, stock and store</span>
         </span>
       </>
     )
@@ -591,9 +591,15 @@ function OptionContent({ option, query }: { option: Option; query: string }) {
   if (option.kind === 'product') {
     const { product } = option
     const colour = product.colours[0] ?? '#8e8e95'
+    const cities = product.storeCities ?? []
     const details = [
       ...product.storageOptions.map(formatStorage),
       product.colourCount > 1 ? `${product.colourCount} colours` : null,
+      cities.length === 0
+        ? 'Not in stock at stores'
+        : cities.length <= 2
+          ? `In stock in ${cities.join(' & ')}`
+          : `In stock at ${cities.length} stores`,
     ].filter((part): part is string => Boolean(part))
     return (
       <>

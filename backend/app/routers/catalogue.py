@@ -3,7 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
@@ -21,22 +21,31 @@ SLUG_PATTERN = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 
 def attach_availability(db: Session, products: list[Product]) -> list[Product]:
     """
-    Fills in each on-sale variant's `available`: the units in stock across
-    all active stores, straight from the inventory table. One query for all.
+    Fills in each on-sale variant's `available` (units in stock across all
+    active stores) and `in_stock_at` (which of those stores have at least
+    one), straight from the inventory table. One query for all.
     """
     variants = [variant for product in products for variant in product.variants]
     if not variants:
         return products
-    totals = dict(
-        db.execute(
-            select(Inventory.variant_id, func.sum(Inventory.quantity_available))
-            .join(Store, Store.id == Inventory.store_id)
-            .where(Inventory.variant_id.in_([v.id for v in variants]), Store.is_active)
-            .group_by(Inventory.variant_id)
-        ).all()
-    )
+    rows = db.execute(
+        select(Inventory.variant_id, Inventory.store_id, Inventory.quantity_available)
+        .join(Store, Store.id == Inventory.store_id)
+        .where(
+            Inventory.variant_id.in_([v.id for v in variants]),
+            Store.is_active,
+            Inventory.quantity_available > 0,
+        )
+        .order_by(Inventory.store_id)
+    ).all()
+    totals: dict[int, int] = {}
+    stores: dict[int, list[int]] = {}
+    for variant_id, store_id, quantity in rows:
+        totals[variant_id] = totals.get(variant_id, 0) + quantity
+        stores.setdefault(variant_id, []).append(store_id)
     for variant in variants:
-        variant.available = int(totals.get(variant.id) or 0)
+        variant.available = totals.get(variant.id, 0)
+        variant.in_stock_at = tuple(stores.get(variant.id, ()))
     return products
 
 

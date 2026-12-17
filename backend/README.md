@@ -108,6 +108,13 @@ RAM...) are never guessed at: the response carries a plain `note` instead,
 e.g. "Camera ranking isn't available yet." When a price limit leaves nothing,
 `priceHint` gives the lowest price that matches the rest of the search.
 
+**Store availability.** Every product variant now carries `inStockAt`: the ids
+of the active stores holding at least one unit (from the inventory table).
+Search understands store cities and area names ("iPhone in Hyderabad",
+"Bangalore store", "at Sample Nagar") and keeps only variants in stock there.
+Suggestions include `storeCities`. "Near me" isn't guessed: the site doesn't
+know where the customer is, so the `note` asks for a city instead.
+
 Requests that change something (POST) are refused with 403 when the browser
 says they come from a website not listed in `CORS_ORIGINS`.
 

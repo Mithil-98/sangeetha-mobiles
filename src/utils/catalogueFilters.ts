@@ -28,6 +28,8 @@ export interface CatalogueFilters {
   price: PriceRangeId | null
   /** Only variants with stock in at least one store */
   inStock: boolean
+  /** Only variants in stock at one of these stores (store ids) */
+  stores: number[]
   sort: SortId
 }
 
@@ -59,6 +61,9 @@ export function filtersFromSearchParams(params: URLSearchParams): CatalogueFilte
     colours: splitList(params.get('colour')),
     price: priceRanges.some((range) => range.id === price) ? (price as PriceRangeId) : null,
     inStock: params.get('stock') === 'in',
+    stores: splitList(params.get('store'))
+      .map(Number)
+      .filter((id) => Number.isInteger(id) && id > 0),
     sort: sortOptions.some((option) => option.id === sort) ? (sort as SortId) : 'featured',
   }
 }
@@ -70,6 +75,7 @@ export function filtersToSearchParams(filters: CatalogueFilters): URLSearchParam
   if (filters.colours.length) params.set('colour', filters.colours.join(','))
   if (filters.price) params.set('price', filters.price)
   if (filters.inStock) params.set('stock', 'in')
+  if (filters.stores.length) params.set('store', filters.stores.join(','))
   if (filters.sort !== 'featured') params.set('sort', filters.sort)
   return params
 }
@@ -80,13 +86,14 @@ export function countActiveFilters(filters: CatalogueFilters): number {
     filters.storage.length +
     filters.colours.length +
     (filters.price ? 1 : 0) +
-    (filters.inStock ? 1 : 0)
+    (filters.inStock ? 1 : 0) +
+    filters.stores.length
   )
 }
 
 /** The same filters with every selection removed (sorting is kept). */
 export function clearedFilters(filters: CatalogueFilters): CatalogueFilters {
-  return { brands: [], storage: [], colours: [], price: null, inStock: false, sort: filters.sort }
+  return { brands: [], storage: [], colours: [], price: null, inStock: false, stores: [], sort: filters.sort }
 }
 
 // ---------------------------------------------------------------------------
@@ -95,6 +102,7 @@ export function clearedFilters(filters: CatalogueFilters): CatalogueFilters {
 
 function variantMatches(variant: ProductVariant, filters: CatalogueFilters): boolean {
   if (filters.inStock && !(variant.available > 0)) return false
+  if (filters.stores.length && !variant.inStockAt.some((id) => filters.stores.includes(id))) return false
   if (filters.storage.length && !filters.storage.includes(variant.storageGb ?? -1)) {
     return false
   }
@@ -175,4 +183,30 @@ export function getColourFilterOptions(products: Product[]): { name: string; hex
 
 export function formatStorage(sizeGb: number): string {
   return sizeGb >= 1024 ? `${sizeGb / 1024} TB` : `${sizeGb} GB`
+}
+
+// ---------------------------------------------------------------------------
+// Stores
+// ---------------------------------------------------------------------------
+
+/**
+ * A short name for each store: its city, or "City · Area" when a city has
+ * more than one store ("Dev Test Store - Sample Nagar" -> area "Sample Nagar").
+ */
+export function storeLabels(stores: { id: number; name: string; city: string }[]): Map<number, string> {
+  const perCity = new Map<string, number>()
+  for (const store of stores) perCity.set(store.city, (perCity.get(store.city) ?? 0) + 1)
+  return new Map(
+    stores.map((store) => {
+      const area = store.name.includes(' - ') ? store.name.split(' - ').pop()?.trim() : undefined
+      const label = (perCity.get(store.city) ?? 0) > 1 && area ? `${store.city} · ${area}` : store.city
+      return [store.id, label]
+    }),
+  )
+}
+
+/** The stores (as labels, in store order) holding any of these variants. */
+export function storesWithStock(variants: ProductVariant[], labels: Map<number, string>): string[] {
+  const ids = new Set(variants.flatMap((variant) => variant.inStockAt))
+  return [...labels].filter(([id]) => ids.has(id)).map(([, label]) => label)
 }

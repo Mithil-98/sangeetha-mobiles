@@ -14,6 +14,8 @@ export interface ProductSuggestion {
   colours: string[]
   colourCount: number
   storageOptions: number[]
+  /** Cities of the stores that have at least one of these in stock. */
+  storeCities: string[]
 }
 
 export interface BrandSuggestion {
@@ -30,7 +32,7 @@ export interface CategorySuggestion {
 /** One part of a smart search the store understood, shown as a chip:
  *  "Samsung", "Under ₹1,30,000", "256 GB", "Black", "In stock"... */
 export interface UnderstoodPart {
-  kind: 'brand' | 'price' | 'storage' | 'colour' | 'stock' | 'sort'
+  kind: 'brand' | 'price' | 'storage' | 'colour' | 'stock' | 'store' | 'sort'
   label: string
   /** The search with this part taken out, to undo it. */
   without: string

@@ -15,6 +15,8 @@ export interface ProductVariant {
   currencyCode: string
   /** Units in stock across all active stores */
   available: number
+  /** Ids of the active stores with at least one unit */
+  inStockAt: number[]
 }
 
 export interface Product {

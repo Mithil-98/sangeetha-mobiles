@@ -1,3 +1,4 @@
+import { MapPin } from 'lucide-react'
 import { Link } from 'react-router'
 import { getPlaceholderArt } from '../../config/placeholderArt'
 import type { Product } from '../../types/catalogue'
@@ -11,10 +12,18 @@ interface ProductCardProps {
   startingPrice?: number
   /** Colour to show in the illustration, e.g. the colour being filtered by. */
   displayColour?: string
+  /** Stores with stock (of the variants shown), out of how many stores in all. */
+  storeStock?: { stores: string[]; total: number }
+}
+
+function describeStoreStock({ stores, total }: { stores: string[]; total: number }): string {
+  if (stores.length === 0) return 'Not in stock at any store'
+  if (stores.length === total && total > 1) return `In stock at all ${total} stores`
+  return `In stock in ${stores.join(', ')}`
 }
 
 /** Summary card linking to a product's detail page. */
-export function ProductCard({ product, startingPrice, displayColour }: ProductCardProps) {
+export function ProductCard({ product, startingPrice, displayColour, storeStock }: ProductCardProps) {
   const colours = getColours(product)
   const art = getPlaceholderArt(product.slug)
   const storage = getStorageOptions(product)
@@ -58,6 +67,16 @@ export function ProductCard({ product, startingPrice, displayColour }: ProductCa
       </div>
 
       <p className="mt-2 text-sm text-ink-muted">{storage.join(' · ')}</p>
+      {storeStock && (
+        <p
+          className={`mt-3 flex items-start gap-1.5 text-sm ${
+            storeStock.stores.length ? 'text-ink-muted' : 'text-ink-subtle'
+          }`}
+        >
+          <MapPin aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.75} />
+          <span className="min-w-0">{describeStoreStock(storeStock)}</span>
+        </p>
+      )}
       <p className="mt-4 text-sm">
         From <span className="text-base font-semibold">{formatPrice(startingPrice ?? getStartingPrice(product))}</span>
       </p>

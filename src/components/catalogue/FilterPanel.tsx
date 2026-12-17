@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { MapPin } from 'lucide-react'
 import type { CatalogueFilters, PriceRangeId } from '../../utils/catalogueFilters'
 import { formatStorage, priceRanges } from '../../utils/catalogueFilters'
 import { FilterChip } from './FilterChip'
@@ -8,6 +9,8 @@ interface FilterPanelProps {
   brandOptions: string[]
   storageOptions: number[]
   colourOptions: { name: string; hex: string }[]
+  /** Store id -> short name. Empty while stores are loading. */
+  storeOptions: Map<number, string>
   onChange: (filters: CatalogueFilters) => void
 }
 
@@ -30,6 +33,7 @@ export function FilterPanel({
   brandOptions,
   storageOptions,
   colourOptions,
+  storeOptions,
   onChange,
 }: FilterPanelProps) {
   return (
@@ -42,6 +46,21 @@ export function FilterPanel({
           In stock
         </FilterChip>
       </FilterGroup>
+
+      {storeOptions.size > 0 && (
+        <FilterGroup title="In stock at store">
+          {[...storeOptions].map(([id, label]) => (
+            <FilterChip
+              key={id}
+              selected={filters.stores.includes(id)}
+              onClick={() => onChange({ ...filters, stores: toggle(filters.stores, id) })}
+            >
+              <MapPin aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+              {label}
+            </FilterChip>
+          ))}
+        </FilterGroup>
+      )}
 
       <FilterGroup title="Brand">
         {brandOptions.map((brand) => (
