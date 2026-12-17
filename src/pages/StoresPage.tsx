@@ -1,26 +1,34 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { MapPin, RotateCw, Search, Store as StoreIcon, X } from 'lucide-react'
+import { Suspense, lazy, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Globe2, Hand, List, MapPin, RotateCw, Search, Store as StoreIcon, X } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { PageTitle } from '../components/PageTitle'
 import { Container } from '../components/layout/Container'
 import { FilterChip } from '../components/catalogue/FilterChip'
+import { GlobeBoundary } from '../components/stores/GlobeBoundary'
 import { LocationControl, type ShopperLocation } from '../components/stores/LocationControl'
 import { StockChecker } from '../components/stores/StockChecker'
 import { StoreCard } from '../components/stores/StoreCard'
 import { StoreDetailPanel } from '../components/stores/StoreDetailPanel'
 import { useProducts } from '../hooks/useCatalogue'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useLocatorStores, useStoreDetail } from '../hooks/useStoreLocator'
 import type { LocatorStore } from '../types/stores'
 import { SKU_PATTERN, cityCounts, storeKey } from '../utils/storeLocator'
+import { supportsWebGL } from '../utils/webgl'
 
 const TYPING_PAUSE_MS = 200
+/** Width of the store panel laid over the globe on large screens (w-96 plus its margin). */
+const GLOBE_PANEL_INSET = 408
+
+// three.js and the globe load in their own chunk, only when the 3D view is shown.
+const StoreGlobe = lazy(() => import('../components/stores/globe/StoreGlobe'))
 
 /**
  * The store locator: search stores, check a phone's live stock at each one,
  * sort by distance, and open a store's details. Everything that matters is
- * in the page address (?q=&city=&sku=&in_stock=&open=&store=), so it can be
- * shared; the shopper's location never is.
+ * in the page address (?q=&city=&sku=&in_stock=&open=&store=&view=), so it
+ * can be shared; the shopper's location never is.
  */
 export function StoresPage() {
   const [params, setParams] = useSearchParams()
@@ -31,6 +39,15 @@ export function StoresPage() {
   const inStockOnly = params.get('in_stock') === '1' && Boolean(sku)
   const openOnly = params.get('open') === '1'
   const selectedKey = params.get('store')?.toLowerCase() ?? null
+
+  // 3D globe or 2D list. The globe needs WebGL; if it is missing or the
+  // globe fails at any point, the page carries on as a list.
+  const [webgl] = useState(supportsWebGL)
+  const [globeFailed, setGlobeFailed] = useState(false)
+  const show3d = params.get('view') !== '2d' && webgl && !globeFailed
+  const isLarge = useMediaQuery('(min-width: 1024px)')
+  const isSmall = useMediaQuery('(max-width: 767px)')
+  const [exploring, setExploring] = useState(false)
 
   const [typed, setTyped] = useState(urlQuery)
   const debounced = useDebouncedValue(typed, TYPING_PAUSE_MS)
@@ -92,6 +109,18 @@ export function StoresPage() {
     setMobileTab('list')
     if (key) window.requestAnimationFrame(() => cardRefs.current.get(key)?.focus())
   }
+
+  // Opening /stores?sku=… in 3D flies to the nearest (or best-stocked)
+  // store that has it: the list is already in that order.
+  const flownFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (!show3d || !sku || selectedKey || !stores.data || flownFor.current === sku) return
+    flownFor.current = sku
+    const target = visible.find((store) => (store.stock?.units ?? 0) > 0)
+    if (target) update({ store: storeKey(target) })
+  })
+
+  const nearest = location && visible[0] ? () => select(visible[0]) : null
 
   // Escape closes the store's details (unless typing in a box).
   useEffect(() => {
@@ -176,28 +205,78 @@ export function StoresPage() {
     </section>
   )
 
-  const details = selected ? (
-    <StoreDetailPanel
-      store={selected}
-      detail={detail.data}
-      detailError={detail.isError}
-      onRetry={() => detail.refetch()}
-      sku={sku}
-      onClose={closeDetail}
-    />
-  ) : selectedKey && detail.isError ? (
-    <div role="alert" className="rounded-3xl border border-line bg-surface px-5 py-10 text-center">
-      <p className="font-medium">That store wasn't found</p>
-      <button type="button" onClick={closeDetail} className="mt-3 text-sm underline underline-offset-4">
-        Back to all stores
-      </button>
-    </div>
-  ) : (
+  const panel = (tone: 'solid' | 'glass') =>
+    selected ? (
+      <StoreDetailPanel
+        store={selected}
+        detail={detail.data}
+        detailError={detail.isError}
+        onRetry={() => detail.refetch()}
+        sku={sku}
+        onClose={closeDetail}
+        tone={tone}
+      />
+    ) : selectedKey && detail.isError ? (
+      <div role="alert" className={`rounded-3xl border px-5 py-10 text-center ${tone === 'glass' ? 'glass-panel border-white/40' : 'border-line bg-surface'}`}>
+        <p className="font-medium">That store wasn't found</p>
+        <button type="button" onClick={closeDetail} className="mt-3 text-sm underline underline-offset-4">
+          Back to all stores
+        </button>
+      </div>
+    ) : null
+
+  const details = panel('solid') ?? (
     <div className="flex min-h-64 flex-col items-center justify-center rounded-3xl border border-dashed border-line px-6 py-12 text-center text-ink-muted">
       <StoreIcon aria-hidden="true" className="size-6" strokeWidth={1.5} />
       <p className="mt-3 text-sm">Choose a store to see its address, hours and live stock.</p>
     </div>
   )
+
+  const overlayPanel = show3d && isLarge ? panel('glass') : null
+  const globe = show3d ? (
+    <div
+      className={`relative overflow-hidden rounded-3xl border border-line bg-[radial-gradient(120%_90%_at_30%_20%,#1d222c_0%,#0c0e13_55%,#07080b_100%)] ${
+        isLarge ? 'h-[min(76vh,760px)] min-h-[560px]' : 'h-[400px] sm:h-[480px]'
+      }`}
+    >
+      <GlobeBoundary onError={() => setGlobeFailed(true)}>
+        <Suspense
+          fallback={
+            <div aria-busy="true" className="absolute inset-0 grid place-items-center text-sm text-white/60">
+              Loading the 3D globe…
+            </div>
+          }
+        >
+          <StoreGlobe
+            stores={visible}
+            selectedKey={selectedKey}
+            stockMode={Boolean(sku)}
+            location={location}
+            insetRight={overlayPanel ? GLOBE_PANEL_INSET : 0}
+            interactive={!isSmall || exploring}
+            onSelect={select}
+            onOrbit={closeDetail}
+            onNearest={nearest}
+            onFail={() => setGlobeFailed(true)}
+          />
+        </Suspense>
+      </GlobeBoundary>
+      {isSmall && (
+        <button
+          type="button"
+          aria-pressed={exploring}
+          onClick={() => setExploring((value) => !value)}
+          className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3.5 py-2 text-xs font-medium text-white backdrop-blur-md"
+        >
+          <Hand aria-hidden="true" className="size-3.5" />
+          {exploring ? 'Done exploring' : 'Explore globe'}
+        </button>
+      )}
+      {overlayPanel && (
+        <div className="absolute top-3 right-3 bottom-3 w-96 overflow-y-auto overscroll-contain rounded-3xl">{overlayPanel}</div>
+      )}
+    </div>
+  ) : null
 
   return (
     <Container className="py-12 sm:py-16">
@@ -281,29 +360,63 @@ export function StoresPage() {
         )}
       </div>
 
-      {/* Phones and tablets: a list or the chosen store's details, one at a time */}
-      <div role="tablist" aria-label="Store view" className="mt-6 inline-flex rounded-full border border-line bg-surface p-1 text-sm lg:hidden">
-        {(['list', 'details'] as const).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected={mobileTab === tab}
-            onClick={() => setMobileTab(tab)}
-            className={`rounded-full px-4 py-1.5 transition duration-300 ease-premium ${
-              mobileTab === tab ? 'bg-ink text-canvas' : 'text-ink-muted'
-            }`}
-          >
-            {tab === 'list' ? 'Stores' : 'Details'}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-6 grid gap-8 lg:mt-10 lg:grid-cols-[minmax(0,26rem)_1fr]">
-        <div className={mobileTab === 'list' ? '' : 'max-lg:hidden'}>{list}</div>
-        <div className={mobileTab === 'details' ? '' : 'max-lg:hidden'}>
-          <div className="lg:sticky lg:top-24">{details}</div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        {/* Phones and tablets: a list or the chosen store's details, one at a time */}
+        <div role="tablist" aria-label="Store list or details" className="inline-flex rounded-full border border-line bg-surface p-1 text-sm lg:hidden">
+          {(['list', 'details'] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={mobileTab === tab}
+              onClick={() => setMobileTab(tab)}
+              className={`rounded-full px-4 py-1.5 transition duration-300 ease-premium ${
+                mobileTab === tab ? 'bg-ink text-canvas' : 'text-ink-muted'
+              }`}
+            >
+              {tab === 'list' ? 'Stores' : 'Details'}
+            </button>
+          ))}
         </div>
+        {webgl && !globeFailed && (
+          <div role="group" aria-label="Store view" className="ml-auto inline-flex rounded-full border border-line bg-surface p-1 text-sm">
+            {([
+              ['3d', '3D Globe', Globe2],
+              ['2d', '2D List', List],
+            ] as const).map(([mode, label, Icon]) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={(mode === '3d') === show3d}
+                onClick={() => update({ view: mode === '3d' ? null : '2d' })}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 transition duration-300 ease-premium ${
+                  (mode === '3d') === show3d ? 'bg-ink text-canvas' : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                <Icon aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {(globeFailed || (!webgl && params.get('view') !== '2d')) && (
+        <p role="status" className="mt-3 text-xs text-ink-muted">
+          The 3D globe isn't available on this device, so stores are shown as a list.
+        </p>
+      )}
+
+      {globe && !isLarge && <div className="mt-6">{globe}</div>}
+
+      <div className="mt-6 grid gap-8 lg:mt-8 lg:grid-cols-[minmax(0,26rem)_1fr]">
+        <div className={mobileTab === 'list' ? '' : 'max-lg:hidden'}>{list}</div>
+        {globe && isLarge ? (
+          <div className="lg:sticky lg:top-24 lg:self-start">{globe}</div>
+        ) : (
+          <div className={mobileTab === 'details' ? '' : 'max-lg:hidden'}>
+            <div className="lg:sticky lg:top-24">{details}</div>
+          </div>
+        )}
       </div>
     </Container>
   )
