@@ -66,3 +66,33 @@ export function closestAvailable(variants: ProductVariant[], chosen: ProductVari
       Math.abs(a.price - chosen.price) - Math.abs(b.price - chosen.price),
   )[0]
 }
+
+export interface StorageOption {
+  size: number
+  inStock: boolean
+}
+
+/** The storage sizes a colour comes in, smallest first. */
+export function storageOptionsFor(variants: ProductVariant[], key: string): StorageOption[] {
+  const sizes = new Map<number, boolean>()
+  for (const variant of variants) {
+    if (colourKey(variant.colorName) !== key || variant.storageGb === null) continue
+    sizes.set(variant.storageGb, (sizes.get(variant.storageGb) ?? false) || variant.available > 0)
+  }
+  return [...sizes].map(([size, inStock]) => ({ size, inStock })).sort((a, b) => a.size - b.size)
+}
+
+/**
+ * The option to show when a colour is chosen: the same storage as now if
+ * that colour has it in stock, otherwise the colour's best option.
+ */
+export function variantForColourKeepingStorage(
+  variants: ProductVariant[],
+  key: string,
+  storageGb: number | null | undefined,
+): ProductVariant | undefined {
+  const same = variants.find(
+    (variant) => colourKey(variant.colorName) === key && variant.storageGb === storageGb && variant.available > 0,
+  )
+  return same ?? variantForColour(variants, key)
+}

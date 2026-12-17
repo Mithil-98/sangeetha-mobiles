@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { Eye, EyeOff, Heart, MapPin } from 'lucide-react'
 import { Link } from 'react-router'
 import { getPlaceholderArt } from '../../config/placeholderArt'
 import { useCardGestures } from '../../hooks/useCardGestures'
+import { useVariantSwatches } from '../../hooks/useVariantSwatches'
 import { toggleWishlist } from '../../store/wishlistStore'
 import type { Product, ProductVariant } from '../../types/catalogue'
 import type { MatchInfo, Xray } from '../../types/search'
@@ -11,11 +11,12 @@ import { formatPrice } from '../../utils/formatPrice'
 import type { PriceView } from '../../utils/pricingSamples'
 import { EMI_MONTHS, exchangeApplies, monthlyPrice, priceAfterExchange } from '../../utils/pricingSamples'
 import { fullProductName } from '../../utils/productName'
-import { closestAvailable, colourKey, initialVariant, swatchesOf, variantForColour } from '../../utils/searchCard'
+import { colourKey } from '../../utils/searchCard'
 import { describeStock } from '../../utils/stock'
 import { CompareToggle } from '../compare/CompareToggle'
 import { StoreStockLink } from '../stores/StoreStockLink'
 import { PhoneVisual } from '../product/PhoneVisual'
+import { SwatchPicker } from '../product/SwatchPicker'
 import { WishlistButton } from '../wishlist/WishlistButton'
 
 interface SearchResultCardProps {
@@ -57,14 +58,10 @@ export function SearchResultCard({
   onAnnounce,
 }: SearchResultCardProps) {
   const options = variants.length ? variants : product.variants
-  const swatches = swatchesOf(options)
   const art = getPlaceholderArt(product.slug)
-  const [chosenKey, setChosenKey] = useState<string | null>(null)
   // An exact SKU search shows that very option first, even when it's sold out.
   const skuVariant = matchInfo?.matchedSku ? options.find((variant) => variant.sku === matchInfo.matchedSku) : undefined
-  const chosen =
-    (chosenKey ? variantForColour(options, chosenKey) : undefined) ?? skuVariant ?? initialVariant(options)
-  const alternative = chosen ? closestAvailable(options, chosen) : undefined
+  const { swatches, chosen, alternative, chooseColour, chooseVariant } = useVariantSwatches(options, skuVariant)
   const name = fullProductName(product.brand, product.name)
   const heroColour = chosen?.colorHex ?? swatches[0]?.hex ?? '#8E8E95'
   const soldOut = !chosen || chosen.available <= 0
@@ -140,49 +137,14 @@ export function SearchResultCard({
           </p>
         </Link>
 
-        {swatches.length > 0 && (
-          <div role="radiogroup" aria-label={`Colours of ${name}`} className="mt-4 flex flex-wrap gap-2">
-            {swatches.map((swatch) => {
-              const selected = colourKey(chosen.colorName) === swatch.key
-              const suggested = alternative && colourKey(alternative.colorName) === swatch.key && !selected
-              return (
-                <button
-                  key={swatch.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  aria-label={`${swatch.name}${swatch.inStock ? '' : ', sold out'}${suggested ? ', in stock' : ''}`}
-                  title={swatch.inStock ? swatch.name : `${swatch.name} · sold out`}
-                  onClick={() => setChosenKey(swatch.key)}
-                  className={`relative size-7 rounded-full ring-1 ring-black/15 transition duration-300 ease-premium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-                    selected ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface' : ''
-                  } ${suggested ? 'ring-2 ring-[#208356] ring-offset-2 ring-offset-surface' : ''} ${swatch.inStock ? '' : 'opacity-60'}`}
-                  style={{ backgroundColor: swatch.hex }}
-                >
-                  {!swatch.inStock && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-1/2 left-1/2 h-[1.5px] w-[120%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-ink"
-                    />
-                  )}
-                </button>
-              )
-            })}
-          </div>
-        )}
-
-        {alternative && (
-          <p className="mt-3 text-sm text-ink-muted">
-            Sold out in {chosen.colorName}.{' '}
-            <button
-              type="button"
-              onClick={() => setChosenKey(colourKey(alternative.colorName))}
-              className="font-medium text-[#208356] underline underline-offset-4"
-            >
-              {[alternative.colorName, alternative.storageGb ? formatStorage(alternative.storageGb) : null].filter(Boolean).join(' ')} is in stock
-            </button>
-          </p>
-        )}
+        <SwatchPicker
+          name={name}
+          swatches={swatches}
+          chosen={chosen}
+          alternative={alternative}
+          onColour={chooseColour}
+          onVariant={chooseVariant}
+        />
 
         {storageSizes.length > 1 && (
           <p className="mt-2 text-sm text-ink-subtle">Also in {storageSizes.filter((s) => s !== chosen.storageGb).map(formatStorage).join(', ')}</p>

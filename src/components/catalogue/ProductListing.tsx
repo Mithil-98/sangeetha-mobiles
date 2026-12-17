@@ -224,7 +224,9 @@ export function ProductListing({
                     product={product}
                     startingPrice={startingPrice}
                     variants={matchingVariants}
-                    action={
+                    live
+                    storeLabels={storeOptions}
+                    action={(chosen) => (
                       <div className="pointer-events-none flex flex-wrap justify-end gap-2 [&>*]:pointer-events-auto">
                         {quickView && (
                           <button
@@ -234,7 +236,8 @@ export function ProductListing({
                             onClick={() =>
                               setQuickViewOf({
                                 slug: product.slug,
-                                colour: filters.colours.length ? (matchingVariants[0].colorName ?? undefined) : undefined,
+                                // The colour the card is showing
+                                colour: chosen?.colorName ?? undefined,
                               })
                             }
                             className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 text-xs font-medium text-ink shadow-sm ring-1 ring-black/10 backdrop-blur-md transition duration-300 ease-premium hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
@@ -248,11 +251,11 @@ export function ProductListing({
                             slug: product.slug,
                             brand: product.brand,
                             name: product.name,
-                            colorHex: matchingVariants[0]?.colorHex ?? product.variants[0]?.colorHex ?? null,
+                            colorHex: chosen?.colorHex ?? matchingVariants[0]?.colorHex ?? product.variants[0]?.colorHex ?? null,
                           }}
                         />
                       </div>
-                    }
+                    )}
                     storeStock={
                       storeOptions.size
                         ? { stores: storesWithStock(matchingVariants, storeOptions), total: storeOptions.size }

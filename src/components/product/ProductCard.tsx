@@ -3,12 +3,15 @@ import { MapPin } from 'lucide-react'
 import { Link } from 'react-router'
 import { getPlaceholderArt } from '../../config/placeholderArt'
 import type { Product, ProductVariant } from '../../types/catalogue'
-import { formatStorage } from '../../utils/catalogueFilters'
+import { useVariantSwatches } from '../../hooks/useVariantSwatches'
+import { formatStorage, storesWithStock } from '../../utils/catalogueFilters'
 import { formatPrice } from '../../utils/formatPrice'
 import { getColours, getStorageOptionsGb } from '../../utils/product'
-import { allSoldOut, fromPrice, isInStock, soldOutColours, soldOutStorage } from '../../utils/stock'
+import { fullProductName } from '../../utils/productName'
+import { allSoldOut, describeStock, fromPrice, isInStock, soldOutColours, soldOutStorage } from '../../utils/stock'
 import { WishlistButton } from '../wishlist/WishlistButton'
 import { PhoneVisual } from './PhoneVisual'
+import { SwatchPicker } from './SwatchPicker'
 
 interface ProductCardProps {
   product: Product
@@ -21,8 +24,14 @@ interface ProductCardProps {
   /** The options being shown (e.g. those matching the filters). All by default. */
   variants?: ProductVariant[]
   /** A control shown over the picture, e.g. the Compare button. It sits
-   *  beside the card's link, not inside it (a button can't be in a link). */
-  action?: ReactNode
+   *  beside the card's link, not inside it (a button can't be in a link).
+   *  Live cards can pass a function, to act on the option being shown. */
+  action?: ReactNode | ((chosen: ProductVariant | undefined) => ReactNode)
+  /** Live colour and storage swatches: choosing one swaps the picture,
+   *  price and real stock in place (the /smartphones listing). */
+  live?: boolean
+  /** Store id -> name, for a live card's "in stock at" line */
+  storeLabels?: Map<number, string>
 }
 
 function describeStoreStock({ stores, total }: { stores: string[]; total: number }): string {
@@ -31,8 +40,110 @@ function describeStoreStock({ stores, total }: { stores: string[]; total: number
   return `In stock in ${stores.join(', ')}`
 }
 
+const hoverLift = 'group relative rounded-3xl transition duration-500 ease-premium hover:-translate-y-1'
+const overlayAction =
+  'pointer-events-none absolute top-8 right-8 left-[4.75rem] flex justify-end sm:top-9 sm:right-9 sm:left-[5rem] [&>*]:pointer-events-auto'
+
 /** Summary card linking to a product's detail page. */
-export function ProductCard({ product, startingPrice, displayColour, storeStock, variants, action }: ProductCardProps) {
+export function ProductCard(props: ProductCardProps) {
+  return props.live ? <LiveProductCard {...props} /> : <StaticProductCard {...props} />
+}
+
+/**
+ * A card with live swatches. It starts on the cheapest option in stock
+ * (matching the filters); picking a colour or storage swaps the picture,
+ * price, stock badge and link in place. A sold-out pick is shown honestly,
+ * with the closest option in stock one tap away.
+ */
+function LiveProductCard({ product, variants, displayColour, storeLabels, action }: ProductCardProps) {
+  const options = variants?.length ? variants : product.variants
+  const art = getPlaceholderArt(product.slug)
+  // Filtering by colour: start on that colour (its best option).
+  const preferred = displayColour
+    ? [...options]
+        .filter((v) => v.colorName?.toLowerCase() === displayColour.toLowerCase())
+        .sort((a, b) => Number(b.available > 0) - Number(a.available > 0) || a.price - b.price)[0]
+    : undefined
+  const { swatches, chosen, alternative, storageOptions, chooseColour, chooseStorage, chooseVariant } =
+    useVariantSwatches(options, preferred)
+  if (!chosen) return null
+  const name = fullProductName(product.brand, product.name)
+  const heroColour = chosen.colorHex ?? swatches[0]?.hex ?? '#8E8E95'
+  const soldOut = chosen.available <= 0
+  const href = chosen.colorName
+    ? `/smartphones/${product.slug}?colour=${encodeURIComponent(chosen.colorName)}${chosen.storageGb ? `&storage=${chosen.storageGb}` : ''}`
+    : `/smartphones/${product.slug}`
+  const stores = storeLabels?.size ? storesWithStock([chosen], storeLabels) : null
+  const shownAction = typeof action === 'function' ? action(chosen) : action
+
+  return (
+    <div className={hoverLift}>
+      <div className="rounded-3xl border border-line bg-surface p-5 transition duration-500 ease-premium group-hover:shadow-[0_24px_48px_-24px_rgba(0,0,0,0.25)] sm:p-6">
+        <Link to={href} className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
+          <div
+            className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-2xl bg-canvas ${
+              soldOut ? 'grayscale-[0.6]' : ''
+            }`}
+          >
+            <PhoneVisual
+              colorHex={heroColour}
+              lensCount={art.lensCount}
+              className={`w-[38%] transition duration-700 ease-premium group-hover:scale-105 ${soldOut ? 'opacity-50' : ''}`}
+            />
+            <span
+              className={`absolute bottom-3 left-3 rounded-full px-3 py-1 text-xs font-medium ${
+                soldOut ? 'bg-ink/85 text-canvas' : chosen.available <= 3 ? 'bg-[#A86400] text-white' : 'bg-[#208356] text-white'
+              }`}
+            >
+              {describeStock(chosen.available)}
+            </span>
+          </div>
+          <p className="mt-6 text-xs font-medium text-ink-subtle">{product.brand}</p>
+          <h3 className="mt-1 text-xl font-semibold tracking-tight">{product.name}</h3>
+          <p className="mt-1 text-sm text-ink-muted">
+            {[chosen.colorName, chosen.storageGb ? formatStorage(chosen.storageGb) : null].filter(Boolean).join(' · ')}
+          </p>
+        </Link>
+
+        <SwatchPicker
+          name={name}
+          swatches={swatches}
+          chosen={chosen}
+          alternative={alternative}
+          onColour={chooseColour}
+          onVariant={chooseVariant}
+          storageOptions={storageOptions}
+          onStorage={chooseStorage}
+        />
+
+        {stores && (
+          <p className={`mt-3 flex items-start gap-1.5 text-sm ${stores.length ? 'text-ink-muted' : 'text-ink-subtle'}`}>
+            <MapPin aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.75} />
+            <span className="min-w-0">{describeStoreStock({ stores, total: storeLabels?.size ?? 0 })}</span>
+          </p>
+        )}
+
+        {soldOut ? (
+          <p className="mt-4 text-sm text-ink-subtle">
+            <s className="text-base font-semibold">{formatPrice(chosen.price)}</s>
+            <span className="sr-only">. Out of stock.</span>
+          </p>
+        ) : (
+          <p className="mt-4 text-base font-semibold" aria-live="polite">
+            {formatPrice(chosen.price)}
+          </p>
+        )}
+      </div>
+      <WishlistButton
+        phone={{ slug: product.slug, brand: product.brand, name: product.name, colorHex: heroColour }}
+        className="absolute top-8 left-8 sm:top-9 sm:left-9"
+      />
+      {shownAction && <div className={overlayAction}>{shownAction}</div>}
+    </div>
+  )
+}
+
+function StaticProductCard({ product, startingPrice, displayColour, storeStock, variants, action }: ProductCardProps) {
   const colours = getColours(product)
   const art = getPlaceholderArt(product.slug)
   const storage = getStorageOptionsGb(product)
@@ -52,7 +163,7 @@ export function ProductCard({ product, startingPrice, displayColour, storeStock,
   const price = startingPrice ?? fromPrice(shown)
 
   return (
-    <div className="group relative rounded-3xl transition duration-500 ease-premium hover:-translate-y-1">
+    <div className={hoverLift}>
       <Link
         to={
           displayColour
@@ -151,9 +262,7 @@ export function ProductCard({ product, startingPrice, displayColour, storeStock,
       />
       {action && (
         // Leaves room for the heart on the left; wraps onto two lines on narrow cards.
-        <div className="pointer-events-none absolute top-8 right-8 left-[4.75rem] flex justify-end sm:top-9 sm:right-9 sm:left-[5rem] [&>*]:pointer-events-auto">
-          {action}
-        </div>
+        <div className={overlayAction}>{typeof action === 'function' ? action(undefined) : action}</div>
       )}
     </div>
   )
