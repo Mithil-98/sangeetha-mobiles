@@ -13,7 +13,8 @@ export function useSearchSuggestions(query: string, enabled: boolean) {
     queryKey: ['search-suggestions', debounced.toLowerCase()],
     queryFn: ({ signal }) => fetchSuggestions(debounced, signal),
     enabled,
-    staleTime: 60_000,
+    // Short: suggestions include live stock.
+    staleTime: 15_000,
     // Keep showing the previous suggestions while the next ones load,
     // so the list doesn't flash empty between letters.
     placeholderData: keepPreviousData,

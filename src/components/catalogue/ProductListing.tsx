@@ -192,6 +192,7 @@ export function ProductListing({
                   <ProductCard
                     product={product}
                     startingPrice={startingPrice}
+                    variants={matchingVariants}
                     action={
                       <CompareToggle
                         item={{

@@ -3,6 +3,7 @@
 // when the same filters are sent to the backend API.
 
 import type { Product, ProductVariant } from '../types/catalogue'
+import { allSoldOut, fromPrice } from './stock'
 
 export const priceRanges = [
   { id: 'under-70k', label: 'Under ₹70,000', min: 0, max: 69_999 },
@@ -38,6 +39,8 @@ export interface FilteredProduct<P extends Product = Product> {
   product: P
   matchingVariants: ProductVariant[]
   startingPrice: number
+  /** Every matching option is sold out at every store */
+  soldOut: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -132,21 +135,28 @@ export function applyFilters<P extends Product>(
       return {
         product,
         matchingVariants,
-        startingPrice: Math.min(...matchingVariants.map((v) => v.price)),
+        // Cheapest option you can actually buy (all options if none can be).
+        startingPrice: matchingVariants.length ? fromPrice(matchingVariants) : Infinity,
+        soldOut: allSoldOut(matchingVariants),
       }
     })
     .filter((result) => result.matchingVariants.length > 0)
 
   switch (filters.sort) {
     case 'price-asc':
-      return results.sort((a, b) => a.startingPrice - b.startingPrice)
+      results.sort((a, b) => a.startingPrice - b.startingPrice)
+      break
     case 'price-desc':
-      return results.sort((a, b) => b.startingPrice - a.startingPrice)
+      results.sort((a, b) => b.startingPrice - a.startingPrice)
+      break
     case 'name':
-      return results.sort((a, b) => a.product.name.localeCompare(b.product.name))
+      results.sort((a, b) => a.product.name.localeCompare(b.product.name))
+      break
     default:
-      return results // "featured" keeps the catalogue's own order
+      break // "featured" keeps the catalogue's own order
   }
+  // Phones you can't buy anywhere go last (sort is stable, so the order holds).
+  return results.sort((a, b) => Number(a.soldOut) - Number(b.soldOut))
 }
 
 // ---------------------------------------------------------------------------

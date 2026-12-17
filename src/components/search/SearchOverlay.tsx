@@ -833,11 +833,12 @@ function OptionContent({ option, query }: { option: Option; query: string }) {
     const { product } = option
     const colour = product.colours[0] ?? '#8e8e95'
     const cities = product.storeCities ?? []
+    const soldOut = cities.length === 0
     const details = [
       ...product.storageOptions.map(formatStorage),
       product.colourCount > 1 ? `${product.colourCount} colours` : null,
-      cities.length === 0
-        ? 'Not in stock at stores'
+      soldOut
+        ? 'Out of stock'
         : cities.length <= 2
           ? `In stock in ${cities.join(' & ')}`
           : `In stock at ${cities.length} stores`,
@@ -846,7 +847,7 @@ function OptionContent({ option, query }: { option: Option; query: string }) {
       <>
         <span
           aria-hidden="true"
-          className="flex h-12 w-10 shrink-0 items-center justify-center rounded-xl"
+          className={`flex h-12 w-10 shrink-0 items-center justify-center rounded-xl ${soldOut ? 'opacity-50 grayscale-[0.6]' : ''}`}
           style={{ backgroundColor: tintedCanvas(colour) }}
         >
           <PhoneVisual
@@ -871,7 +872,11 @@ function OptionContent({ option, query }: { option: Option; query: string }) {
         </span>
         <span className="shrink-0 text-right">
           <span className="block text-[11px] text-ink-muted">From</span>
-          <span className="block text-sm font-medium text-ink tabular-nums">{formatPrice(product.fromPrice)}</span>
+          {soldOut ? (
+            <s className="block text-sm font-medium text-ink-subtle tabular-nums">{formatPrice(product.fromPrice)}</s>
+          ) : (
+            <span className="block text-sm font-medium text-ink tabular-nums">{formatPrice(product.fromPrice)}</span>
+          )}
         </span>
       </>
     )

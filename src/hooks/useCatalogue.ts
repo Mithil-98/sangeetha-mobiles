@@ -11,10 +11,15 @@ import {
   fetchVariantStock,
 } from '../services/catalogueService'
 
+// Products carry live stock, so they are re-checked after 15 seconds (and
+// whenever the customer comes back to the tab after that).
+const STOCK_STALE_MS = 15_000
+
 export function useProducts(categorySlug: string) {
   return useQuery({
     queryKey: ['products', categorySlug],
     queryFn: ({ signal }) => fetchProducts(categorySlug, signal),
+    staleTime: STOCK_STALE_MS,
   })
 }
 
@@ -22,6 +27,7 @@ export function useProduct(slug: string) {
   return useQuery({
     queryKey: ['product', slug],
     queryFn: ({ signal }) => fetchProduct(slug, signal),
+    staleTime: STOCK_STALE_MS,
   })
 }
 
@@ -38,6 +44,6 @@ export function useVariantStock(variantId: number | undefined) {
     queryKey: ['variant-stock', variantId],
     queryFn: ({ signal }) => fetchVariantStock(variantId!, signal),
     enabled: variantId !== undefined,
-    staleTime: 15_000,
+    staleTime: STOCK_STALE_MS,
   })
 }

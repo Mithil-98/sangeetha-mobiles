@@ -17,6 +17,7 @@ import { ApiError } from '../services/apiClient'
 import { formatStorage } from '../utils/catalogueFilters'
 import { formatPrice } from '../utils/formatPrice'
 import { getColours, getStorageOptionsGb } from '../utils/product'
+import { soldOutColours } from '../utils/stock'
 import { discountPercent, resolveSelection } from '../utils/variants'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -128,6 +129,7 @@ export function ProductDetailPage() {
             colours={getColours(product)}
             selected={colour.name}
             onSelect={(name) => select({ colour: name })}
+            soldOut={soldOutColours(product.variants)}
           />
 
           <StorageSelector
@@ -135,6 +137,9 @@ export function ProductDetailPage() {
             available={storageForColour}
             selected={storageGb}
             onSelect={(size) => select({ storage: size })}
+            soldOut={product.variants
+              .filter((v) => v.colorName === colour.name && v.available <= 0 && v.storageGb !== null)
+              .map((v) => v.storageGb as number)}
           />
 
           <div>

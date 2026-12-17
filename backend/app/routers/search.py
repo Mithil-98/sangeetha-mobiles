@@ -218,9 +218,11 @@ def _product_suggestion(
         city = store_cities.get(store_id)
         if city and city not in cities:
             cities.append(city)
-    cheapest = min(variants, key=lambda variant: (variant.price, variant.id))
+    # Price and colours lead with what can actually be bought.
+    in_stock = [variant for variant in variants if variant.available > 0]
+    cheapest = min(in_stock or variants, key=lambda variant: (variant.price, variant.id))
     colours: list[str] = []
-    for variant in variants:
+    for variant in in_stock + variants:
         if variant.color_hex and variant.color_hex not in colours:
             colours.append(variant.color_hex)
     storage = sorted({variant.storage_gb for variant in variants if variant.storage_gb is not None})
@@ -244,8 +246,8 @@ def search_suggestions(db: DbSession, response: Response, q: SearchText = "") ->
     Products, brands and categories matching the text typed so far. With an
     empty query, returns every brand and category to browse.
     """
-    # Short cache: suggestions change only when the catalogue does.
-    response.headers["Cache-Control"] = "public, max-age=60"
+    # Not cached: suggestions include live stock, which changes at any time.
+    response.headers["Cache-Control"] = "no-store"
     catalogue = Catalogue.load(db)
 
     def brands_out(items: list[Searchable]) -> list[BrandSuggestion]:

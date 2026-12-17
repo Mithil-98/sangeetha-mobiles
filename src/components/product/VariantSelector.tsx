@@ -4,21 +4,28 @@ interface ColourSelectorProps {
   colours: { name: string; hex: string }[]
   selected: string
   onSelect: (colourName: string) => void
+  /** Colours with no option in stock: still selectable, shown with a slash */
+  soldOut?: Set<string>
 }
 
 // Both selectors use real (visually hidden) radio buttons, so they work with
 // the keyboard (arrow keys) and screen readers without extra code.
 
-export function ColourSelector({ colours, selected, onSelect }: ColourSelectorProps) {
+export function ColourSelector({ colours, selected, onSelect, soldOut = new Set() }: ColourSelectorProps) {
   return (
     <fieldset>
       <legend className="text-sm">
         <span className="font-semibold">Colour</span>
         <span className="text-ink-muted"> · {selected}</span>
+        {soldOut.has(selected) && <span className="text-ink-muted"> · Sold out</span>}
       </legend>
       <div className="mt-3 flex flex-wrap gap-3">
         {colours.map((colour) => (
-          <label key={colour.name} className="cursor-pointer" title={colour.name}>
+          <label
+            key={colour.name}
+            className="relative cursor-pointer"
+            title={soldOut.has(colour.name) ? `${colour.name} · sold out` : colour.name}
+          >
             <input
               type="radio"
               name="colour"
@@ -27,12 +34,18 @@ export function ColourSelector({ colours, selected, onSelect }: ColourSelectorPr
               onChange={() => onSelect(colour.name)}
               className="peer sr-only"
             />
-            <span className="sr-only">{colour.name}</span>
+            <span className="sr-only">{soldOut.has(colour.name) ? `${colour.name}, sold out` : colour.name}</span>
             <span
               aria-hidden="true"
               className="block size-10 rounded-full ring-1 ring-black/15 ring-offset-2 ring-offset-canvas transition duration-300 ease-premium peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ink"
               style={{ backgroundColor: colour.hex }}
             />
+            {soldOut.has(colour.name) && (
+              // A slash through the swatch: nothing in this colour can be bought right now
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+                <span className="absolute top-1/2 left-1/2 h-0.5 w-[130%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-ink/80 ring-1 ring-white/80" />
+              </span>
+            )}
           </label>
         ))}
       </div>
@@ -46,15 +59,18 @@ interface StorageSelectorProps {
   available: number[]
   selected: number
   onSelect: (sizeGb: number) => void
+  /** Sizes sold out in the selected colour: still selectable, crossed out */
+  soldOut?: number[]
 }
 
-export function StorageSelector({ options, available, selected, onSelect }: StorageSelectorProps) {
+export function StorageSelector({ options, available, selected, onSelect, soldOut = [] }: StorageSelectorProps) {
   return (
     <fieldset>
       <legend className="text-sm font-semibold">Storage</legend>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {options.map((size) => {
           const isAvailable = available.includes(size)
+          const isSoldOut = isAvailable && soldOut.includes(size)
           return (
             <label key={size} className={isAvailable ? 'cursor-pointer' : 'cursor-not-allowed'}>
               <input
@@ -67,7 +83,8 @@ export function StorageSelector({ options, available, selected, onSelect }: Stor
                 className="peer sr-only"
               />
               <span className="flex flex-col items-center rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-medium transition duration-300 ease-premium peer-checked:border-ink peer-checked:ring-1 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink peer-disabled:text-ink-subtle peer-disabled:line-through hover:border-ink-subtle">
-                {formatStorage(size)}
+                <span className={isSoldOut ? 'text-ink-subtle line-through' : ''}>{formatStorage(size)}</span>
+                {isSoldOut && <span className="mt-0.5 text-xs font-normal text-ink-muted">Sold out</span>}
               </span>
             </label>
           )
