@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     # How long a sign-in lasts before the customer must sign in again.
     session_days: int = 30
 
+    # Development-only search tools: the X-ray ranking breakdown (?xray=true)
+    # and the search insights summary. Off unless SEARCH_DEV_TOOLS=true.
+    search_dev_tools: bool = False
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

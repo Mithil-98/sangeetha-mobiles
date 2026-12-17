@@ -12,10 +12,13 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app import pricing_samples, search_sql
+from app import search_engine as engine
+from app.config import get_settings
 from app.database import get_db
 from app.models import Category, Product, ProductVariant, Store
 from app.routers.catalogue import attach_availability
@@ -23,8 +26,11 @@ from app.schemas import (
     BrandSuggestion,
     CategorySuggestion,
     ProductOut,
+    PopularSearchOut,
     ProductSuggestion,
     RelaxationOut,
+    RelaxedMatchOut,
+    SearchClickIn,
     SearchResultsOut,
     SearchSuggestionsOut,
     UnderstoodOut,
@@ -123,14 +129,14 @@ class Catalogue:
             rank(text, self.categories, categories),
         )
 
-    def search(self, query: str, limits: tuple[int, int, int]):
+    def search(self, query: str, limits: tuple[int, int, int], *, correct: bool = True):
         """
         Matches for the query. If nothing matches as typed, tries again with
         spelling corrections ("samsng" -> "Samsung"). Returns the matches and
         the corrected query (None if no correction was used).
         """
         found = self.match(query, limits)
-        if any(found):
+        if any(found) or not correct:
             return found, None
         vocabulary = vocabulary_of(
             [name for item in self.products + self.brands + self.categories for name in item.names]
@@ -153,7 +159,7 @@ class SmartMatches:
     price_hint: float | None
 
 
-def smart_search(db: Session, catalogue: Catalogue, smart: SmartQuery) -> SmartMatches:
+def smart_search(db: Session, catalogue: Catalogue, smart: SmartQuery, *, correct: bool = True) -> SmartMatches:
     """
     Products whose name matches the words left over (or every product when
     there are none), keeping only the variants that match the price,
@@ -161,7 +167,7 @@ def smart_search(db: Session, catalogue: Catalogue, smart: SmartQuery) -> SmartM
     """
     corrected = None
     if smart.text:
-        (found, _brands, _categories), corrected = catalogue.search(smart.text, (MAX_RESULTS, 0, 0))
+        (found, _brands, _categories), corrected = catalogue.search(smart.text, (MAX_RESULTS, 0, 0), correct=correct)
         candidates = [item.key for item in found]
     elif smart.is_empty:
         candidates = []
@@ -321,14 +327,39 @@ def search_suggestions(db: DbSession, response: Response, q: SearchText = "") ->
             for c in items
         ]
 
-    query = q.strip()
-    if not words(query):
+    typed = q.strip()
+    if not words(typed):
         return SearchSuggestionsOut(
-            query=query,
+            query=typed,
             products=[],
             brands=brands_out(catalogue.brands),
             categories=categories_out(catalogue.categories),
+            effective_price_rules=pricing_samples.rules(),
         )
+
+    # Search v2: normalise first (Hinglish, spoken numbers, short forms),
+    # and handle upgrade and multi-phone searches.
+    reading = engine.read_query(catalogue, typed, smart_mode=True)
+    extras = engine.extras(reading, mode="smart")
+    if reading.upgrade_model:
+        upgrade_from, matches, _tags, upgrade_note = engine.upgrade_results(db, catalogue, reading.upgrade_model)
+        return SearchSuggestionsOut(
+            **extras, query=typed, note=upgrade_note, upgrade_from=upgrade_from, brands=[], categories=[],
+            products=[_product_suggestion(p, catalogue.store_cities, v) for p, v in matches[:MAX_PRODUCTS]],
+        )
+    if reading.combo:
+        combos, budget, combo_note = engine.combos_for(db, catalogue, reading)
+        return SearchSuggestionsOut(
+            **extras, query=typed, note=combo_note, products=[], brands=[], categories=[],
+            understood=_understood_out(reading.query, reading.smart) if reading.smart else [],
+            combos=combos[:3], combo_size=reading.combo.size, combo_budget=budget,
+        )
+    out = _suggestions_for(db, catalogue, reading.query, brands_out, categories_out)
+    return out.model_copy(update={**extras, "query": typed})
+
+
+def _suggestions_for(db: Session, catalogue: "Catalogue", query: str, brands_out, categories_out) -> SearchSuggestionsOut:
+    """The suggestions for a (normalised) query: products, brands, categories."""
 
     def with_recommendations(out: SearchSuggestionsOut, smart: SmartQuery, result: SmartMatches):
         if not result.matches:
@@ -387,45 +418,207 @@ def search_suggestions(db: DbSession, response: Response, q: SearchText = "") ->
 
 
 @router.get("/search", response_model=SearchResultsOut)
-def search_results(db: DbSession, q: SearchText = "") -> SearchResultsOut:
+def search_results(
+    db: DbSession,
+    q: SearchText = "",
+    mode: Annotated[str, Query(pattern="^(smart|strict)$")] = "smart",
+    brand: Annotated[str | None, Query(max_length=300)] = None,
+    storage: Annotated[str | None, Query(max_length=100)] = None,
+    colour: Annotated[str | None, Query(max_length=300)] = None,
+    price: Annotated[str | None, Query(max_length=20)] = None,
+    stock: Annotated[str | None, Query(max_length=10)] = None,
+    store: Annotated[str | None, Query(max_length=100)] = None,
+    xray: bool = False,
+    log: bool = False,
+    source: Annotated[str, Query(pattern="^(results_page|spotlight)$")] = "results_page",
+) -> SearchResultsOut:
     """
     Every product matching the query, best match first, with each variant's
     stock across active stores (for the "In stock" filter). Searching for a
     category ("phones") returns the products in it.
+
+    Search v2 adds (all optional fields): facet counts against the page's
+    filters, constraint-breaker escapes with exact counts, near matches
+    with "why" tags (Smart mode), upgrade and multi-phone modes, sample
+    EMI / exchange prices, instant answers, anonymous logging (log=true)
+    and, only when SEARCH_DEV_TOOLS is on, an X-ray ranking breakdown.
     """
-    query = q.strip()
-    if not words(query):
-        return SearchResultsOut(query=query, products=[])
+    timer = engine.Timer()
+    settings = get_settings()
+    use_xray = xray and settings.search_dev_tools
+    smart_mode = mode != "strict"
+    raw = q.strip()
+    if not words(raw):
+        return SearchResultsOut(query=raw, products=[], search_mode=mode,
+                                effective_price_rules=pricing_samples.rules())
 
     catalogue = Catalogue.load(db)
-    smart = catalogue.understand(query)
-    if not smart.is_smart:
-        (products, _brands, categories), corrected = catalogue.search(
-            query, (MAX_RESULTS, 0, MAX_CATEGORIES)
-        )
-        found = [item.key for item in products]
-        if not found and categories:
-            slugs = {item.key for item in categories}
-            found = [item.key for item in catalogue.products if item.key.category.slug in slugs]
-        if found:
-            return SearchResultsOut(
-                query=query,
-                corrected_query=corrected,
-                products=attach_availability(db, found[:MAX_RESULTS]),
-            )
+    all_products = [item.key for item in catalogue.products]
+    attach_availability(db, all_products)
+    page = engine.PageFilters.parse(brand, storage, colour, price, stock, store)
+    reading = engine.read_query(catalogue, raw, smart_mode=smart_mode)
+    query = reading.query
+    smart = reading.smart
+    sku_hit = search_sql.find_sku(db, raw)
 
-    result = smart_search(db, catalogue, smart)
-    out = SearchResultsOut(
-        query=query,
-        corrected_query=result.corrected,
-        understood=_understood_out(query, smart),
-        note=smart.note,
-        price_hint=result.price_hint,
-        products=[_matched_out(product, variants) for product, variants in result.matches],
+    tags: dict[str, list[str]] = {}
+    notes: list[str] = []
+    corrected = None
+    price_hint = None
+    understood: list[UnderstoodOut] = []
+    upgrade_from = None
+    combos: list = []
+    combo_budget = None
+    text_ids: list[int] | None = None
+    matches: list[Match] = []
+
+    if reading.upgrade_model:
+        upgrade_from, matches, tags, upgrade_note = engine.upgrade_results(db, catalogue, reading.upgrade_model)
+        notes.append(upgrade_note)
+        text_query, keep_order = "", True
+        text_ids = [product.id for product, _v in matches]
+    elif sku_hit:
+        product = next((p for p in all_products if p.id == sku_hit[0]), None)
+        matches = [(product, list(product.variants))] if product else []
+        text_query, keep_order = raw, True
+        text_ids = [product.id] if product else []
+    else:
+        assert smart is not None
+        if not smart.is_smart and not reading.combo:
+            (found_items, _brands, categories), corrected = catalogue.search(
+                query, (MAX_RESULTS, 0, MAX_CATEGORIES), correct=smart_mode
+            )
+            found = [item.key for item in found_items]
+            if not found and categories:
+                slugs = {item.key for item in categories}
+                found = [p for p in all_products if p.category.slug in slugs]
+            matches = [(product, list(product.variants)) for product in found[:MAX_RESULTS]]
+            text_ids = [product.id for product in found]
+        if not matches:
+            result = smart_search(db, catalogue, smart, correct=smart_mode)
+            matches = result.matches
+            corrected = result.corrected or corrected
+            price_hint = result.price_hint
+            understood = _understood_out(query, smart)
+            if smart.note:
+                notes.append(smart.note)
+            if smart.text:
+                (found_items, _b, _c), _corr = catalogue.search(smart.text, (MAX_RESULTS, 0, 0), correct=smart_mode)
+                text_ids = [item.key.id for item in found_items]
+            elif smart.is_empty:
+                text_ids = []
+            else:
+                text_ids = None  # every product
+        text_query = (smart.text if smart.is_smart else query) if not corrected else corrected
+        keep_order = bool(smart.sort)
+
+    matches, scores = engine.rank_matches(
+        db, matches, text_query, synonym_hit=reading.normalized.changed, smart_mode=smart_mode, keep_order=keep_order
     )
-    if not result.matches:
-        rec = recommend(db, catalogue, query, smart, result)
-        out.relaxations = rec.relaxations
-        out.recommended_reason = rec.reason
-        out.recommended = [_matched_out(product, variants) for product, variants in rec.matches]
+    # Typos and partial codes the word matcher missed: only when it found nothing.
+    if smart_mode and smart and not sku_hit and text_query and not smart.is_empty and not reading.combo and not matches:
+        extra = engine.fuzzy_extra(catalogue, scores, {p.id for p, _v in matches}, smart if smart.is_smart else None)
+        if extra:
+            matches += extra
+            if text_ids is not None:
+                text_ids = list(dict.fromkeys(text_ids + [p.id for p, _v in extra]))
+
+    if reading.combo:
+        combos, combo_budget, combo_note = engine.combos_for(db, catalogue, reading)
+        if combo_note:
+            notes.append(combo_note)
+        chosen: dict[int, set[int]] = {}
+        for combo in combos:
+            for item in combo.items:
+                product = next(p for p in all_products if p.slug == item.slug)
+                chosen.setdefault(product.id, set()).add(next(v.id for v in product.variants if v.sku == item.sku))
+        matches = [(p, [v for v in p.variants if v.id in chosen[p.id]]) for p in all_products if p.id in chosen]
+        understood = _understood_out(query, smart) if smart else []
+
+    filters = engine.build_filters(smart if not reading.upgrade_model else None, page)
+    if reading.combo:
+        filters = filters.without("price")
+    if sku_hit:
+        filters = engine.build_filters(None, page)
+    if filters.active() and text_ids != []:
+        filtered_count = len(search_sql.matching_product_ids(db, text_ids, filters))
+    else:
+        filtered_count = len(matches)
+    facets = engine.facets_out(db, text_ids, filters) if text_ids != [] else None
+
+    out = SearchResultsOut(
+        **engine.extras(reading, mode=mode),
+        query=raw,
+        corrected_query=corrected,
+        understood=understood,
+        note=" ".join(notes) or None,
+        price_hint=price_hint,
+        products=[engine.product_out(product, variants) for product, variants in matches],
+        facets=facets,
+        filtered_count=filtered_count,
+        upgrade_from=upgrade_from,
+        combos=combos,
+        combo_size=reading.combo.size if reading.combo else None,
+        combo_budget=combo_budget,
+    )
+    if corrected and not out.original_query:
+        out.original_query = raw
+
+    # Nothing found: escapes with exact counts, and the closest phones.
+    if filtered_count == 0 and not reading.special:
+        if filters.active() and text_ids != []:
+            out.relaxations = engine.relaxations_for(db, text_ids, filters, reading, page)
+        if not matches and smart:
+            rec = recommend(db, catalogue, query, smart, SmartMatches(matches=[], corrected=corrected, price_hint=price_hint))
+            if not out.relaxations:
+                out.relaxations = rec.relaxations
+            out.recommended_reason = rec.reason
+            out.recommended = [_matched_out(product, variants) for product, variants in rec.matches]
+
+    # Smart mode: near matches (one rule missed), each with why it's shown.
+    relaxed_slugs: set[str] = set()
+    if smart_mode and smart and smart.is_smart and len(matches) < 3 and not reading.special and not sku_hit:
+        pool = [p for p in all_products if text_ids is None or p.id in set(text_ids)]
+        if smart.brands:
+            pool = [p for p in pool if p.brand in smart.brands]
+        for product, variants, why in engine.near_matches(pool, smart, {p.id for p, _v in matches}):
+            out.relaxed_matches.append(RelaxedMatchOut(product=engine.product_out(product, variants), tags=why))
+            relaxed_slugs.add(product.slug)
+
+    out.match_info = engine.match_info(
+        tags, scores, [p for p, _v in matches], xray=use_xray,
+        sku=sku_hit[2] if sku_hit else None, sku_product=sku_hit[0] if sku_hit else None,
+    )
+    if log:
+        out.search_event_id = search_sql.log_search(
+            db, query=raw, normalized_query=query, corrected_query=corrected,
+            result_count=filtered_count, search_mode=mode, source=source,
+        )
+    if use_xray:
+        out.query_time_ms = timer.ms()
     return out
+
+
+@router.get("/search/popular", response_model=list[PopularSearchOut])
+def popular(db: DbSession, response: Response) -> list[PopularSearchOut]:
+    """Real popular searches from the anonymous logs. Empty when there aren't enough yet."""
+    response.headers["Cache-Control"] = "no-store"
+    return [PopularSearchOut(**row) for row in search_sql.popular_searches(db)]
+
+
+@router.post("/search/click", status_code=204)
+def search_click(db: DbSession, click: SearchClickIn) -> Response:
+    """Logs which result was opened, anonymously. Always answers 204."""
+    search_sql.log_click(
+        db, query=click.query, normalized_query=click.normalized_query, slug=click.slug,
+        sku=click.sku, position=click.position, search_event_id=click.search_event_id,
+    )
+    return Response(status_code=204)
+
+
+@router.get("/search/insights")
+def search_insights(db: DbSession, days: Annotated[int, Query(ge=1, le=365)] = 30) -> dict:
+    """Dev-only summaries of the anonymous logs. Not found unless SEARCH_DEV_TOOLS is on."""
+    if not get_settings().search_dev_tools:
+        raise HTTPException(status_code=404, detail="Not Found")
+    return search_sql.insights(db, days=days)

@@ -14,6 +14,7 @@ to test on its own.
 import re
 from dataclasses import dataclass, field
 
+from app import pricing_samples
 from app.search import compact, normalise, words
 
 # ---------------------------------------------------------------------------
@@ -209,6 +210,9 @@ class SmartQuery:
     incomplete: bool = False
     # Said "phones", "mobiles"...: with nothing else, that means every phone.
     asked_for_phones: bool = False
+    # How max_price is meant: the price, the sample EMI per month
+    # ("monthly") or the price after the sample exchange ("exchange").
+    price_basis: str = "price"
 
     @property
     def is_smart(self) -> bool:
@@ -232,7 +236,7 @@ class SmartQuery:
         """Whether one variant (colour + storage) matches what was asked."""
         price = float(variant.price)
         if not ignore_price:
-            if self.max_price is not None and price > self.max_price:
+            if self.max_price is not None and effective_price(variant, self.price_basis) > self.max_price:
                 return False
             if self.min_price is not None and price < self.min_price:
                 return False
@@ -269,6 +273,19 @@ class SmartQuery:
 # Small words left dangling when a part is taken out ("samsung in" for
 # "samsung in pink" without "pink").
 _CONNECTORS = {"in", "with", "at", "of", "and", "for", "from"}
+
+
+def effective_price(variant, basis: str) -> float:
+    """A variant's price as a budget compares it: plain, sample EMI per month, or after sample exchange."""
+    price = float(variant.price)
+    if basis == "monthly":
+        return float(pricing_samples.monthly_price(price))
+    if basis == "exchange":
+        # Only if already loaded (no extra query per variant); search lists phones.
+        product = getattr(variant, "__dict__", {}).get("product")
+        category = getattr(getattr(product, "category", None), "slug", None) or "smartphones"
+        return float(pricing_samples.price_after_exchange(price, category))
+    return price
 
 
 def without(query: str, item: Understood) -> str:

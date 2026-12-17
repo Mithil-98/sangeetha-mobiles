@@ -287,9 +287,126 @@ class RelaxationOut(ApiModel):
     label: str  # the part to drop, e.g. "Under ₹30,000"
     query: str  # the search without it
     count: int  # how many phones that finds
+    # Constraint breaker details (exact counts from PostgreSQL):
+    kind: str = "drop"  # "drop" or "raise_budget"
+    dimension: str | None = None  # brand, storage, colour, price, stock or store
+    remove_params: list[str] = []  # page-address filters to take off as well
+    raise_to: float | None = None  # for "raise_budget": the smallest budget that finds something
 
 
-class SearchResultsOut(ApiModel):
+class SynonymHitOut(ApiModel):
+    typed: str
+    became: str  # empty when a filler word was dropped
+
+
+class FacetOptionOut(ApiModel):
+    value: str  # lower-case key (colours: "pink" for Pink and pink)
+    label: str
+    count: int  # products this option would show, with the other filters applied
+
+
+class StockFacetOut(ApiModel):
+    count: int  # in stock somewhere
+    total: int
+
+
+class FacetsOut(ApiModel):
+    brands: list[FacetOptionOut]
+    storage: list[FacetOptionOut]
+    colours: list[FacetOptionOut]
+    in_stock: StockFacetOut
+
+
+class XrayOut(ApiModel):
+    """Dev-only: how one result was ranked."""
+
+    tsvector_score: float
+    trgm_score: float
+    synonym_hit: bool
+    sku_boost: float
+    name_match: float
+    total_score: float
+
+
+class MatchInfoOut(ApiModel):
+    tags: list[str] = []  # "why it matched", e.g. "Matched 256 GB — ₹4,000 above budget"
+    relaxed: bool = False
+    matched_sku: str | None = None
+    xray: XrayOut | None = None
+
+
+class RelaxedMatchOut(ApiModel):
+    """A near match (one rule missed) in Smart mode, with why it's shown."""
+
+    product: "ProductOut"
+    tags: list[str]
+
+
+class LinkOut(ApiModel):
+    label: str
+    href: str
+
+
+class InstantAnswerOut(ApiModel):
+    id: str
+    title: str
+    body: str
+    placeholder: str  # says plainly that the text is a development placeholder
+    links: list[LinkOut]
+
+
+class ComboItemOut(ApiModel):
+    slug: str
+    brand: str
+    name: str
+    sku: str
+    color_name: str | None
+    color_hex: str | None
+    storage_gb: int | None
+    price: float
+    mrp: float
+
+
+class ComboOut(ApiModel):
+    items: list[ComboItemOut]
+    total: float
+    remaining: float  # budget left over
+    savings: float  # MRP minus price, added up
+
+
+class UpgradeFromOut(ApiModel):
+    slug: str
+    brand: str
+    name: str
+    from_price: float
+    max_storage_gb: int | None
+    colour_count: int
+
+
+class EffectivePriceOut(ApiModel):
+    basis: str  # "monthly" (sample EMI) or "exchange" (sample exchange)
+    amount: float
+    label: str
+
+
+class SmartExtrasOut(ApiModel):
+    """Fields added by search v2, shared by suggestions and results."""
+
+    original_query: str | None = None  # what was typed, when search changed it
+    normalized_query: str | None = None
+    synonyms: list[SynonymHitOut] = []
+    search_mode: str = "smart"  # or "strict"
+    special: str | None = None  # "upgrade" or "combo"
+    instant_answers: list[InstantAnswerOut] = []
+    combos: list[ComboOut] = []
+    combo_size: int | None = None
+    combo_budget: float | None = None
+    upgrade_from: UpgradeFromOut | None = None
+    effective_price: EffectivePriceOut | None = None
+    effective_price_rules: dict = {}
+
+
+class SearchResultsOut(SmartExtrasOut):
     """The full search results page: every matching product, best first."""
 
     query: str
@@ -306,9 +423,16 @@ class SearchResultsOut(ApiModel):
     relaxations: list[RelaxationOut] = []
     recommended_reason: str | None = None
     recommended: list[ProductOut] = []
+    # Search v2
+    facets: FacetsOut | None = None
+    filtered_count: int | None = None  # results after the page's filters too
+    match_info: dict[str, MatchInfoOut] = {}  # by product slug
+    relaxed_matches: list[RelaxedMatchOut] = []
+    search_event_id: int | None = None  # for linking clicks (anonymous)
+    query_time_ms: float | None = None  # dev-only, with xray
 
 
-class SearchSuggestionsOut(ApiModel):
+class SearchSuggestionsOut(SmartExtrasOut):
     query: str
     # Set when nothing matched as typed and these are the results for a
     # spelling correction instead, e.g. "samsung" for "samsng".
@@ -322,3 +446,20 @@ class SearchSuggestionsOut(ApiModel):
     relaxations: list[RelaxationOut] = []
     recommended_reason: str | None = None
     recommended: list[ProductSuggestion] = []
+
+
+class PopularSearchOut(ApiModel):
+    query: str
+    count: int
+
+
+class SearchClickIn(ApiModel):
+    query: str = Field(min_length=1, max_length=500)
+    normalized_query: str | None = Field(default=None, max_length=1000)
+    slug: str = Field(min_length=1, max_length=220, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    sku: str | None = Field(default=None, max_length=200)
+    position: int = Field(ge=1, le=500)
+    search_event_id: int | None = Field(default=None, ge=1)
+
+
+RelaxedMatchOut.model_rebuild()
