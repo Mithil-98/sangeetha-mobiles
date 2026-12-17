@@ -20,6 +20,7 @@ import { getColours, getStorageOptionsGb } from '../utils/product'
 import { soldOutColours } from '../utils/stock'
 import { discountPercent, resolveSelection } from '../utils/variants'
 import { NotFoundPage } from './NotFoundPage'
+import { WishlistButton } from '../components/wishlist/WishlistButton'
 
 export function ProductDetailPage() {
   const { slug } = useParams()
@@ -178,10 +179,16 @@ export function ProductDetailPage() {
             </p>
           </div>
 
-          <CompareToggle
-            look="page"
-            item={{ slug: product.slug, brand: product.brand, name: product.name, colorHex: variant.colorHex }}
-          />
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+            <WishlistButton
+              look="page"
+              phone={{ slug: product.slug, brand: product.brand, name: product.name, colorHex: variant.colorHex }}
+            />
+            <CompareToggle
+              look="page"
+              item={{ slug: product.slug, brand: product.brand, name: product.name, colorHex: variant.colorHex }}
+            />
+          </div>
 
           <StoreAvailability
             stores={stock.data}

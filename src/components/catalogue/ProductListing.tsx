@@ -199,7 +199,7 @@ export function ProductListing({
                     startingPrice={startingPrice}
                     variants={matchingVariants}
                     action={
-                      <div className="flex flex-wrap justify-end gap-2">
+                      <div className="pointer-events-none flex flex-wrap justify-end gap-2 [&>*]:pointer-events-auto">
                         {quickView && (
                           <button
                             type="button"

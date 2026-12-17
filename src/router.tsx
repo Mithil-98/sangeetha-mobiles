@@ -5,6 +5,7 @@ import { AccountPage } from './pages/AccountPage'
 import { CartPage } from './pages/CartPage'
 import { CheckoutPage } from './pages/CheckoutPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
+import { WishlistPage } from './pages/WishlistPage'
 import { ComparePage } from './pages/ComparePage'
 import { DesignPreviewPage } from './pages/DesignPreviewPage'
 import { HomePage } from './pages/HomePage'
@@ -48,6 +49,7 @@ export const router = createBrowserRouter([
       { path: 'smartphones/:slug', element: <ProductDetailPage /> },
       { path: 'search', element: <SearchResultsPage /> },
       { path: 'compare', element: <ComparePage /> },
+      { path: 'wishlist', element: <WishlistPage /> },
       { path: 'cart', element: <CartPage /> },
       { path: 'checkout', element: <CheckoutPage /> },
       { path: 'order/:orderNumber', element: <OrderConfirmationPage /> },

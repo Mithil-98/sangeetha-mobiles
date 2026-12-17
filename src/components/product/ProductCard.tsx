@@ -7,6 +7,7 @@ import { formatStorage } from '../../utils/catalogueFilters'
 import { formatPrice } from '../../utils/formatPrice'
 import { getColours, getStorageOptionsGb } from '../../utils/product'
 import { allSoldOut, fromPrice, isInStock, soldOutColours, soldOutStorage } from '../../utils/stock'
+import { WishlistButton } from '../wishlist/WishlistButton'
 import { PhoneVisual } from './PhoneVisual'
 
 interface ProductCardProps {
@@ -144,7 +145,16 @@ export function ProductCard({ product, startingPrice, displayColour, storeStock,
           </p>
         )}
       </Link>
-      {action && <div className="absolute top-8 right-8 sm:top-9 sm:right-9">{action}</div>}
+      <WishlistButton
+        phone={{ slug: product.slug, brand: product.brand, name: product.name, colorHex: heroColour }}
+        className="absolute top-8 left-8 sm:top-9 sm:left-9"
+      />
+      {action && (
+        // Leaves room for the heart on the left; wraps onto two lines on narrow cards.
+        <div className="pointer-events-none absolute top-8 right-8 left-[4.75rem] flex justify-end sm:top-9 sm:right-9 sm:left-[5rem] [&>*]:pointer-events-auto">
+          {action}
+        </div>
+      )}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Menu, Search, ShoppingBag, User, X } from 'lucide-react'
+import { Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { NavLink } from 'react-router'
 import { primaryNav } from '../../config/navigation'
@@ -8,6 +8,7 @@ import { useSearch } from '../../context/searchContext'
 import { useSession } from '../../hooks/useAccount'
 import { useCart } from '../../hooks/useCart'
 import { useScrolled } from '../../hooks/useScrolled'
+import { useWishlist } from '../../hooks/useWishlist'
 import { IconButton, IconLink } from '../ui/IconButton'
 import { Container } from './Container'
 import { Logo } from './Logo'
@@ -23,6 +24,7 @@ export function Header() {
   const { openCart } = useCartDrawer()
   const { openSearch } = useSearch()
   const { customer } = useSession()
+  const saved = useWishlist().items.length
 
   return (
     <header
@@ -65,6 +67,25 @@ export function Header() {
           >
             <Search className="size-[20px]" strokeWidth={1.75} />
           </IconButton>
+          <IconLink
+            to="/wishlist"
+            label={saved ? `Wishlist, ${saved} saved` : 'Wishlist'}
+            className="max-sm:hidden"
+          >
+            <Heart className="size-[20px]" strokeWidth={1.75} />
+            {saved > 0 && (
+              <motion.span
+                key={saved}
+                aria-hidden="true"
+                initial={{ scale: 0.5 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 18 }}
+                className="absolute top-[4px] right-[2px] flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-ink px-[4px] text-[10px] font-semibold text-canvas"
+              >
+                {saved > 9 ? '9+' : saved}
+              </motion.span>
+            )}
+          </IconLink>
           <IconLink
             to={customer ? '/account' : '/account/sign-in'}
             label={customer ? `Your account, signed in as ${customer.fullName}` : 'Sign in'}

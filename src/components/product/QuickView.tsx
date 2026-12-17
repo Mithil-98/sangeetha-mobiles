@@ -20,6 +20,7 @@ import { discountPercent, preferredColour, resolveSelection } from '../../utils/
 import { CompareToggle } from '../compare/CompareToggle'
 import { PhoneVisual } from './PhoneVisual'
 import { ColourSelector, StorageSelector } from './VariantSelector'
+import { WishlistButton } from '../wishlist/WishlistButton'
 
 interface QuickViewProps {
   slug: string
@@ -232,10 +233,16 @@ export function QuickView({ slug, colour: wantedColour, onClose, onLeave }: Quic
                   : `${inCart} already in your cart.`}
               </p>
             )}
-            <CompareToggle
-              look="page"
-              item={{ slug: product.slug, brand: product.brand, name: product.name, colorHex: variant.colorHex }}
-            />
+            <div className="grid grid-cols-1 gap-3">
+              <WishlistButton
+                look="page"
+                phone={{ slug: product.slug, brand: product.brand, name: product.name, colorHex: variant.colorHex }}
+              />
+              <CompareToggle
+                look="page"
+                item={{ slug: product.slug, brand: product.brand, name: product.name, colorHex: variant.colorHex }}
+              />
+            </div>
           </div>
 
           <Link

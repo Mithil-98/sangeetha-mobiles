@@ -55,7 +55,7 @@ export function MobileMenu({ id, open, onClose }: MobileMenuProps) {
           transition={{ duration: 0.3, ease: easePremium }}
         >
           <ul className="flex flex-col px-5 pt-6 sm:px-8">
-            {[...primaryNav, accountLink].map((link, index) => (
+            {[...primaryNav, { href: '/wishlist', label: 'Wishlist' }, accountLink].map((link, index) => (
               <motion.li
                 key={link.href}
                 initial={{ opacity: 0, y: 12 }}
