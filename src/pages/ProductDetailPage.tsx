@@ -11,6 +11,8 @@ import { ErrorState } from '../components/ui/ErrorState'
 import { getPlaceholderArt } from '../config/placeholderArt'
 import { useCartDrawer } from '../context/cartDrawerContext'
 import { useCart } from '../hooks/useCart'
+import { useRememberViewed } from '../hooks/useRecentlyViewed'
+import { RecentlyViewed } from '../components/product/RecentlyViewed'
 import { useProduct, useVariantStock } from '../hooks/useCatalogue'
 import { MAX_QUANTITY_PER_ITEM } from '../store/cartStore'
 import { ApiError } from '../services/apiClient'
@@ -41,6 +43,11 @@ export function ProductDetailPage() {
   const stock = useVariantStock(selection?.variant.id)
   const { items: cartItems, addToCart } = useCart()
   const { openCart } = useCartDrawer()
+  useRememberViewed(
+    product && selection
+      ? { slug: product.slug, brand: product.brand, name: product.name, colorHex: selection.colour.hex }
+      : null,
+  )
 
   if (isPending) return <ProductDetailSkeleton />
 
@@ -217,6 +224,8 @@ export function ProductDetailPage() {
           </section>
         </div>
       </div>
+
+      <RecentlyViewed exclude={product.slug} className="mt-20 border-t border-line pt-14 sm:mt-24" />
     </Container>
   )
 }

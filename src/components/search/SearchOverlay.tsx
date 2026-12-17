@@ -7,6 +7,8 @@ import { useSession } from '../../hooks/useAccount'
 import { useStores } from '../../hooks/useCatalogue'
 import { useSearchSuggestions } from '../../hooks/useSearch'
 import { useSearchHistory } from '../../hooks/useSearchHistory'
+import { useRecentlyViewed } from '../../hooks/useRecentlyViewed'
+import type { SavedPhone } from '../../store/savedPhones'
 import { useVisualSearch, type VisualState } from '../../hooks/useVisualSearch'
 import { hasSeenVoiceNote, rememberVoiceNote, useVoiceSearch } from '../../hooks/useVoiceSearch'
 import type { SearchSuggestions } from '../../types/search'
@@ -102,6 +104,7 @@ type Option =
       /** The colour to open on (colour searches) */
       colour?: string
     }
+  | { kind: 'viewed'; id: string; href: string; phone: SavedPhone }
   | { kind: 'brand'; id: string; href: string; name: string; productCount: number }
   | { kind: 'category'; id: string; href: string; name: string; productCount: number }
 
@@ -114,6 +117,16 @@ const TRY_SEARCHING = [
   'Phones between ₹70,000 and ₹1,00,000',
 ]
 
+// Recently viewed phones offered before anything is typed.
+const VIEWED_SHOWN = 3
+
+/** The phone an option can show in quick view, if any. */
+function quickViewOf(option: Option | undefined): { slug: string; colour?: string } | null {
+  if (option?.kind === 'product') return { slug: option.product.slug, colour: option.colour }
+  if (option?.kind === 'viewed') return { slug: option.phone.slug }
+  return null
+}
+
 // Category pages that exist on the site. Others aren't offered as links.
 const CATEGORY_PAGES: Record<string, string> = { smartphones: '/smartphones' }
 
@@ -122,6 +135,7 @@ function toOptions(
   idPrefix: string,
   typed: string,
   recent: string[],
+  viewed: SavedPhone[] = [],
 ): Option[] {
   // Typed something: first, open the full results page for exactly that (Enter).
   // Nothing typed yet: recent searches, then the hand-picked examples.
@@ -130,6 +144,14 @@ function toOptions(
     : [
         ...recent.map((query, index): Option => ({ kind: 'recent', id: `${idPrefix}-recent-${index}`, query })),
         ...(recent.length ? [{ kind: 'clear-history', id: `${idPrefix}-clear-history` } as Option] : []),
+        ...viewed.slice(0, VIEWED_SHOWN).map(
+          (phone): Option => ({
+            kind: 'viewed',
+            id: `${idPrefix}-viewed-${phone.slug}`,
+            href: `/smartphones/${phone.slug}`,
+            phone,
+          }),
+        ),
         ...TRY_SEARCHING.filter((example) => !recent.some((query) => query.toLowerCase() === example.toLowerCase())).map(
           (example, index): Option => ({ kind: 'example', id: `${idPrefix}-try-${index}`, query: example }),
         ),
@@ -222,6 +244,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const [activeId, setActiveId] = useState<string | null>(null)
   const suggestions = useSearchSuggestions(query, true)
   const history = useSearchHistory()
+  const viewed = useRecentlyViewed()
   // Said aloud after removing or clearing recent searches.
   const [historyMessage, setHistoryMessage] = useState('')
 
@@ -302,7 +325,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
 
   const options = visual.active
     ? visualOptions(visual.state, idPrefix, storeLabels(stores.data ?? []))
-    : toOptions(suggestions.data, idPrefix, query.trim(), history.searches)
+    : toOptions(suggestions.data, idPrefix, query.trim(), history.searches, viewed.items)
   // The highlighted option: the one chosen with the arrows or mouse, else the first.
   const activeIndex = Math.max(
     0,
@@ -385,13 +408,13 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
       go(active)
     } else if (
       event.key === 'ArrowRight' &&
-      active?.kind === 'product' &&
+      quickViewOf(active) &&
       // Only at the end of the text, so the arrow still moves the cursor in the box.
       event.currentTarget.selectionStart === event.currentTarget.value.length &&
       event.currentTarget.selectionEnd === event.currentTarget.value.length
     ) {
       event.preventDefault()
-      setQuickView({ slug: active.product.slug, colour: active.colour })
+      setQuickView(quickViewOf(active))
     } else if (event.key === 'Delete' && active?.kind === 'recent') {
       // Delete (or Shift+Delete, as in browser address bars) removes a recent search.
       event.preventDefault()
@@ -406,6 +429,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const examples = options.filter((option) => option.kind === 'example')
   const recents = options.filter((option) => option.kind === 'recent' || option.kind === 'clear-history')
   const products = options.filter((option) => option.kind === 'product')
+  const viewedOptions = options.filter((option) => option.kind === 'viewed')
   const brands = options.filter((option) => option.kind === 'brand')
   const categories = options.filter((option) => option.kind === 'category')
   const busy = suggestions.isFetching || suggestions.isTyping
@@ -481,7 +505,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             <X className="size-4" strokeWidth={2} />
           </button>
         )}
-        {option.kind === 'product' && (
+        {quickViewOf(option) && (
           // For mouse and touch. Keyboard users press the right arrow (said in the option).
           <button
             type="button"
@@ -492,7 +516,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             onMouseDown={(event) => event.preventDefault()}
             onClick={(event) => {
               event.stopPropagation()
-              setQuickView({ slug: option.product.slug, colour: option.colour })
+              setQuickView(quickViewOf(option))
             }}
             className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-ink-muted ring-1 ring-black/10 transition hover:bg-white hover:text-ink ${
               isActive ? 'bg-white/70 opacity-100' : 'opacity-100 sm:opacity-0'
@@ -788,7 +812,8 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             <div id={listboxId} role="listbox" aria-label="Suggestions">
               {seeAll.length > 0 && <div className="pt-2">{seeAll.map((option) => renderOption(option, 0))}</div>}
               {group('recent', 'Recent searches', recents, 0)}
-              {group('try', 'Try searching', examples, recents.length)}
+              {group('viewed', 'Recently viewed', viewedOptions, recents.length)}
+              {group('try', 'Try searching', examples, recents.length + viewedOptions.length)}
               {group('phones', 'Phones', products, seeAll.length)}
               {group(
                 'brands',
@@ -827,7 +852,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             <Kbd>del</Kbd> to remove
           </span>
         )}
-        {active?.kind === 'product' && (
+        {quickViewOf(active) && (
           <span className="flex items-center gap-1.5">
             <Kbd>→</Kbd> quick view
           </span>
@@ -858,6 +883,28 @@ function OptionContent({ option, query }: { option: Option; query: string }) {
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] break-words text-ink">See all phones in these colours</span>
           <span className="mt-0.5 block text-xs break-words text-ink-muted">{option.colours.join(', ')}</span>
+        </span>
+      </>
+    )
+  }
+  if (option.kind === 'viewed') {
+    const colour = option.phone.colorHex ?? '#8e8e95'
+    return (
+      <>
+        <span
+          aria-hidden="true"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+          style={{ backgroundColor: tintedCanvas(colour) }}
+        >
+          <PhoneVisual
+            colorHex={colour}
+            lensCount={getPlaceholderArt(option.phone.slug).lensCount}
+            className="h-[72%] shadow-none"
+          />
+        </span>
+        <span className="min-w-0 flex-1 text-[15px] break-words text-ink">
+          {fullProductName(option.phone.brand, option.phone.name)}
+          <span className="sr-only">. Viewed recently. Press the right arrow for quick view.</span>
         </span>
       </>
     )

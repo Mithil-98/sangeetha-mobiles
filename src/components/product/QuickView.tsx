@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 import { getPlaceholderArt } from '../../config/placeholderArt'
 import { useCartDrawer } from '../../context/cartDrawerContext'
 import { useCart } from '../../hooks/useCart'
+import { useRememberViewed } from '../../hooks/useRecentlyViewed'
 import { useProduct, useVariantStock } from '../../hooks/useCatalogue'
 import { MAX_QUANTITY_PER_ITEM } from '../../store/cartStore'
 import { formatStorage } from '../../utils/catalogueFilters'
@@ -55,6 +56,11 @@ export function QuickView({ slug, colour: wantedColour, onClose, onLeave }: Quic
   const stock = useVariantStock(selection?.variant.id)
   const { items: cartItems, addToCart } = useCart()
   const { openCart } = useCartDrawer()
+  useRememberViewed(
+    product && selection
+      ? { slug: product.slug, brand: product.brand, name: product.name, colorHex: selection.colour.hex }
+      : null,
+  )
   const callbacks = useRef({ onClose })
   useEffect(() => {
     callbacks.current = { onClose }
