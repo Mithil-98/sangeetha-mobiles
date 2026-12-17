@@ -114,6 +114,12 @@ export function removeFromCompare(slug: string) {
   set(items, `Removed ${fullName(removed)} from compare. ${items.length} of ${MAX_COMPARE} chosen.`)
 }
 
+/** Replaces the whole list, e.g. with a budget set or a shared shortlist. */
+export function replaceCompare(items: CompareItem[], message: string) {
+  const unique = items.filter((item, index) => isCompareItem(item) && items.findIndex((other) => other.slug === item.slug) === index)
+  set(unique.slice(0, MAX_COMPARE), message)
+}
+
 export function clearCompare() {
   set(EMPTY, 'Compare list cleared.')
 }

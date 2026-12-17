@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Eye, SlidersHorizontal } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { useStores } from '../../hooks/useCatalogue'
 import type { Product } from '../../types/catalogue'
-import type { CatalogueFilters } from '../../utils/catalogueFilters'
+import type { Facets } from '../../types/search'
+import type { CatalogueFilters, FilteredProduct } from '../../utils/catalogueFilters'
 import {
   applyFilters,
   clearedFilters,
@@ -37,6 +39,16 @@ interface ProductListingProps {
   defaultSortLabel?: string
   /** Adds a Quick view button to each card */
   quickView?: boolean
+  /** Live filter counts from search */
+  facets?: Facets | null
+  /** Draws each card instead of the standard product card */
+  renderCard?: (result: FilteredProduct, index: number, openQuickView: (slug: string, colour?: string) => void) => ReactNode
+  /** Phones hidden for this visit */
+  hiddenSlugs?: Set<string>
+  /** Extra controls beside the sort menu */
+  toolbar?: ReactNode
+  /** Extra help when the filters leave nothing, e.g. one-tap ways out */
+  emptyFiltersHelp?: ReactNode
 }
 
 /**
@@ -52,6 +64,11 @@ export function ProductListing({
   keepParams = [],
   defaultSortLabel,
   quickView = false,
+  facets,
+  renderCard,
+  hiddenSlugs,
+  toolbar,
+  emptyFiltersHelp,
 }: ProductListingProps) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [quickViewOf, setQuickViewOf] = useState<{ slug: string; colour?: string } | null>(null)
@@ -66,7 +83,7 @@ export function ProductListing({
 
   // The URL is the single source of truth for filters and sorting.
   const filters = filtersFromSearchParams(searchParams)
-  const results = applyFilters(products, filters)
+  const results = applyFilters(products, filters).filter((result) => !hiddenSlugs?.has(result.product.slug))
   const activeCount = countActiveFilters(filters)
 
   const updateFilters = (next: CatalogueFilters) => {
@@ -89,6 +106,7 @@ export function ProductListing({
       colourOptions={colourOptions}
       storeOptions={storeOptions}
       onChange={updateFilters}
+      facets={facets}
     />
   )
 
@@ -121,7 +139,8 @@ export function ProductListing({
               ? 'Loading phones…'
               : `${results.length} ${results.length === 1 ? 'phone' : 'phones'}`}
           </p>
-          <div className="flex w-full items-center gap-3 sm:w-auto">
+          <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+            {toolbar}
             <button
               type="button"
               onClick={() => setMobileFiltersOpen((open) => !open)}
@@ -185,7 +204,7 @@ export function ProductListing({
         ) : results.length > 0 ? (
           <motion.ul layout className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
             <AnimatePresence mode="popLayout">
-              {results.map(({ product, matchingVariants, startingPrice }) => (
+              {results.map(({ product, matchingVariants, startingPrice, soldOut }, index) => (
                 <motion.li
                   key={product.id}
                   layout
@@ -194,6 +213,13 @@ export function ProductListing({
                   exit={{ opacity: 0, scale: 0.96 }}
                   transition={{ duration: 0.4, ease: easePremium }}
                 >
+                  {renderCard ? (
+                    renderCard(
+                      { product, matchingVariants, startingPrice, soldOut },
+                      index,
+                      (slug, colour) => setQuickViewOf({ slug, colour }),
+                    )
+                  ) : (
                   <ProductCard
                     product={product}
                     startingPrice={startingPrice}
@@ -238,6 +264,7 @@ export function ProductListing({
                         : undefined
                     }
                   />
+                  )}
                 </motion.li>
               ))}
             </AnimatePresence>
@@ -246,6 +273,7 @@ export function ProductListing({
           <div className="mt-8 rounded-3xl border border-line bg-surface px-6 py-16 text-center">
             <h2 className="text-xl font-semibold tracking-tight">No phones match these filters</h2>
             <p className="mt-2 text-ink-muted">Try removing a filter to see more results.</p>
+            {emptyFiltersHelp}
             <button
               type="button"
               onClick={clearFilters}

@@ -109,7 +109,8 @@ function variantMatches(variant: ProductVariant, filters: CatalogueFilters): boo
   if (filters.storage.length && !filters.storage.includes(variant.storageGb ?? -1)) {
     return false
   }
-  if (filters.colours.length && !filters.colours.includes(variant.colorName ?? '')) {
+  // Colour names are compared without case: ?colour=pink finds "Pink".
+  if (filters.colours.length && !filters.colours.some((c) => c.toLowerCase() === (variant.colorName ?? '').toLowerCase())) {
     return false
   }
   if (filters.price) {
@@ -180,15 +181,17 @@ export function getStorageFilterOptions(products: Product[]): number[] {
 }
 
 export function getColourFilterOptions(products: Product[]): { name: string; hex: string }[] {
-  const colours = new Map<string, string>()
+  const colours = new Map<string, { name: string; hex: string }>()
   for (const product of products) {
     for (const variant of product.variants) {
-      if (variant.colorName && variant.colorHex && !colours.has(variant.colorName)) {
-        colours.set(variant.colorName, variant.colorHex)
+      // One option per colour, whatever the letter case ("Pink" and "pink")
+      const key = variant.colorName?.toLowerCase()
+      if (key && variant.colorHex && !colours.has(key)) {
+        colours.set(key, { name: variant.colorName as string, hex: variant.colorHex })
       }
     }
   }
-  return [...colours].map(([name, hex]) => ({ name, hex }))
+  return [...colours.values()]
 }
 
 export function formatStorage(sizeGb: number): string {

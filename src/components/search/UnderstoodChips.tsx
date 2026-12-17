@@ -1,5 +1,7 @@
 import {
   ArrowUpDown,
+  Layers,
+  Repeat,
   HardDrive,
   IndianRupee,
   Info,
@@ -21,6 +23,8 @@ const ICONS: Record<UnderstoodPart['kind'], LucideIcon> = {
   stock: PackageCheck,
   store: MapPin,
   sort: ArrowUpDown,
+  combo: Layers,
+  exchange: Repeat,
 }
 
 interface UnderstoodChipsProps {
