@@ -14,6 +14,7 @@ import { fullProductName } from '../../utils/productName'
 import { closestAvailable, colourKey, initialVariant, swatchesOf, variantForColour } from '../../utils/searchCard'
 import { describeStock } from '../../utils/stock'
 import { CompareToggle } from '../compare/CompareToggle'
+import { StoreStockLink } from '../stores/StoreStockLink'
 import { PhoneVisual } from '../product/PhoneVisual'
 import { WishlistButton } from '../wishlist/WishlistButton'
 
@@ -191,6 +192,8 @@ export function SearchResultCard({
           <MapPin aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.75} />
           <span className="min-w-0">{stockLine(chosen, storeLabels)}</span>
         </p>
+
+        <StoreStockLink sku={chosen.sku} className="mt-2 text-xs" />
 
         <PriceLine variant={chosen} categorySlug={product.categorySlug} view={priceView} soldOut={soldOut} />
 

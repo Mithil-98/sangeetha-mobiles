@@ -6,11 +6,13 @@ interface FilterChipProps {
   children: ReactNode
   /** How many phones this option would show, with the other filters kept */
   count?: number
+  /** What is being counted, for screen readers: [one, many] */
+  unit?: [string, string]
 }
 
 /** A toggle button for one filter option. aria-pressed tells screen readers its state.
  *  An option that would show no phones is dimmed and can't be chosen (unless already on). */
-export function FilterChip({ selected, onClick, children, count }: FilterChipProps) {
+export function FilterChip({ selected, onClick, children, count, unit = ['phone', 'phones'] }: FilterChipProps) {
   const empty = count === 0 && !selected
   return (
     <button
@@ -30,7 +32,7 @@ export function FilterChip({ selected, onClick, children, count }: FilterChipPro
       {count !== undefined && (
         <span className={selected ? 'text-canvas/70' : 'text-ink-subtle'}>
           ({count}
-          <span className="sr-only"> {count === 1 ? 'phone' : 'phones'}</span>)
+          <span className="sr-only"> {count === 1 ? unit[0] : unit[1]}</span>)
         </span>
       )}
     </button>

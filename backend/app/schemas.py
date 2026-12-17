@@ -56,6 +56,59 @@ class StoreOut(ApiModel):
     state: str
 
 
+class StoreStockLevelOut(ApiModel):
+    units: int  # live units of the chosen phone or option at this store
+    level: str  # "in", "low" (1-3) or "out"
+
+
+class StoreLocatorOut(StoreOut):
+    """A store for the store locator. Every extra field is optional."""
+
+    area: str | None = None
+    address_line1: str | None = None
+    address_line2: str | None = None
+    postal_code: str | None = None
+    phone: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    # Only when the request gave lat/lng; worked out per request, never stored
+    distance_km: float | None = None
+    # Only when the request named a SKU or product
+    stock: StoreStockLevelOut | None = None
+    # Weekly hours, or None when unknown; open_now is None then too
+    hours: dict | None = None
+    open_now: bool | None = None
+    # Fictitious development data (store codes starting "DEV-"): the address,
+    # phone and any hours are samples, not a real store's
+    is_sample: bool = False
+    hours_are_sample: bool = False
+
+
+class StoreVariantStockOut(ApiModel):
+    sku: str
+    color_name: str | None
+    color_hex: str | None
+    storage_gb: int | None
+    price: float
+    units: int
+    level: str
+
+
+class StoreProductStockOut(ApiModel):
+    slug: str
+    brand: str
+    name: str
+    units: int
+    level: str
+    variants: list[StoreVariantStockOut]
+
+
+class StoreDetailOut(StoreLocatorOut):
+    """One store with the live stock of every phone it holds."""
+
+    products: list[StoreProductStockOut] = []
+
+
 class StoreStockOut(ApiModel):
     store: StoreOut
     quantity_available: int

@@ -47,7 +47,7 @@ import { HighlightMatch } from './HighlightMatch'
 import { SmartNote, UnderstoodChips } from './UnderstoodChips'
 import { canUseCamera } from '../../utils/phoneDetector'
 import type { SlashCommand } from '../../utils/spotlight'
-import { ghostCompletion, matchingCommands, readXray, saveXray } from '../../utils/spotlight'
+import { commandHref, ghostCompletion, matchingCommands, readXray, saveXray } from '../../utils/spotlight'
 import { BarcodeScanner } from './BarcodeScanner'
 import { ComboCards, InstantAnswerCards } from './SearchExtras'
 import { SpotlightPreview } from './SpotlightPreview'
@@ -498,7 +498,7 @@ function SearchPanel({ onClose, onWideChange }: { onClose: () => void; onWideCha
         return
       }
       onClose()
-      navigate(option.command.href ?? '/')
+      navigate(commandHref(option.command, query))
       return
     }
     if (option.kind === 'recent' || option.kind === 'popular') {

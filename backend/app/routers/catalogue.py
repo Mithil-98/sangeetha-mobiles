@@ -2,13 +2,14 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models import Category, Inventory, Product, ProductVariant, Store
-from app.schemas import ProductOut, StoreOut, StoreStockOut
+from app import store_locator
+from app.schemas import ProductOut, StoreDetailOut, StoreLocatorOut, StoreStockOut
 
 router = APIRouter(prefix="/api", tags=["Catalogue"])
 
@@ -89,10 +90,80 @@ def get_product(
     return product
 
 
-@router.get("/stores", response_model=list[StoreOut])
-def list_stores(db: DbSession) -> list[Store]:
-    """All active stores."""
-    return list(db.scalars(select(Store).where(Store.is_active).order_by(Store.id)))
+SKU_PATTERN = r"^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
+STORE_KEY_PATTERN = r"^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
+
+
+def _origin(lat: float | None, lng: float | None) -> store_locator.Origin | None:
+    if (lat is None) != (lng is None):
+        raise HTTPException(status_code=422, detail="Give both lat and lng, or neither")
+    return store_locator.Origin(lat, lng) if lat is not None and lng is not None else None
+
+
+def _variants(db: Session, sku: str | None, product_id: int | None) -> list[int] | None:
+    if sku and product_id:
+        raise HTTPException(status_code=422, detail="Give sku or product_id, not both")
+    variant_ids = store_locator.variants_for(db, sku, product_id)
+    if variant_ids == []:
+        raise HTTPException(status_code=404, detail="SKU not found" if sku else "Product not found")
+    return variant_ids
+
+
+@router.get("/stores", response_model=list[StoreLocatorOut])
+def list_stores(
+    db: DbSession,
+    response: Response,
+    q: Annotated[str | None, Query(max_length=100, description="Store name, area, city or PIN code")] = None,
+    city: Annotated[str | None, Query(max_length=100)] = None,
+    state: Annotated[str | None, Query(max_length=100)] = None,
+    sku: Annotated[str | None, Query(max_length=64, pattern=SKU_PATTERN)] = None,
+    product_id: Annotated[int | None, Query(gt=0)] = None,
+    in_stock_only: bool = False,
+    lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
+    lng: Annotated[float | None, Query(ge=-180, le=180)] = None,
+    radius_km: Annotated[float | None, Query(gt=0, le=5000)] = None,
+    sort: Annotated[str | None, Query(pattern="^(distance|name|stock)$")] = None,
+) -> list[dict]:
+    """
+    Active stores. With no parameters, every active store in store order (as before).
+    Optional: search (q, city, state), live stock of one SKU or product
+    (sku / product_id, in_stock_only), distance from a point (lat, lng,
+    radius_km; used for this request only and never stored), and sort.
+    """
+    if in_stock_only and not (sku or product_id):
+        raise HTTPException(status_code=422, detail="in_stock_only needs sku or product_id")
+    origin = _origin(lat, lng)
+    if radius_km is not None and origin is None:
+        raise HTTPException(status_code=422, detail="radius_km needs lat and lng")
+    # Live stock and a shopper's position: never cache
+    response.headers["Cache-Control"] = "no-store"
+    return store_locator.find_stores(
+        db, q=q, city=city, state=state, variant_ids=_variants(db, sku, product_id),
+        in_stock_only=in_stock_only, origin=origin, radius_km=radius_km,
+        sort=sort if sort != "distance" or origin else "name",  # no sort: store order
+    )
+
+
+@router.get("/stores/{store}", response_model=StoreDetailOut)
+def get_store(
+    db: DbSession,
+    response: Response,
+    store: Annotated[str, Path(max_length=40, pattern=STORE_KEY_PATTERN, description="Store id or store code")],
+    sku: Annotated[str | None, Query(max_length=64, pattern=SKU_PATTERN)] = None,
+    product_id: Annotated[int | None, Query(gt=0)] = None,
+    lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
+    lng: Annotated[float | None, Query(ge=-180, le=180)] = None,
+) -> dict:
+    """One active store (by id or code, e.g. DEV-HYD-001) with the live stock of every phone it holds."""
+    found = store_locator.find_stores(
+        db, store_key=store, variant_ids=_variants(db, sku, product_id), origin=_origin(lat, lng)
+    )
+    if not found:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Store not found")
+    response.headers["Cache-Control"] = "no-store"
+    detail = found[0]
+    detail["products"] = store_locator.stock_summary(db, detail["id"])
+    return detail
 
 
 @router.get("/variants/{variant_id}/stock", response_model=list[StoreStockOut])

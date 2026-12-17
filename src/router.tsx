@@ -16,6 +16,7 @@ import { RegisterPage } from './pages/RegisterPage'
 import { RouteErrorPage } from './pages/RouteErrorPage'
 import { SearchResultsPage } from './pages/SearchResultsPage'
 import { SearchInsightsPage } from './pages/SearchInsightsPage'
+import { StoresPage } from './pages/StoresPage'
 import { SignInPage } from './pages/SignInPage'
 import { SmartphonesPage } from './pages/SmartphonesPage'
 
@@ -25,7 +26,6 @@ const upcomingPages = [
   { path: 'accessories', title: 'Accessories', description: 'Cases, chargers, audio and more for your devices.' },
   { path: 'offers', title: 'Offers', description: 'Current deals and bank offers in one place.' },
   { path: 'new', title: 'New arrivals', description: 'The latest launches, as soon as they land.' },
-  { path: 'stores', title: 'Stores', description: 'Find a store near you and check live stock before you visit.' },
   { path: 'orders', title: 'Track an order', description: 'Follow your order from confirmation to delivery.' },
   { path: 'returns', title: 'Returns', description: 'How returns and replacements work.' },
   { path: 'contact', title: 'Contact', description: 'Ways to get in touch with the team.' },
@@ -51,6 +51,7 @@ export const router = createBrowserRouter([
       { path: 'search', element: <SearchResultsPage /> },
       // Development only (shows the 404 page unless VITE_SEARCH_DEV_TOOLS=true)
       { path: 'dev/search-insights', element: <SearchInsightsPage /> },
+      { path: 'stores', element: <StoresPage /> },
       { path: 'compare', element: <ComparePage /> },
       { path: 'wishlist', element: <WishlistPage /> },
       { path: 'cart', element: <CartPage /> },

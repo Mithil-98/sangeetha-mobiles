@@ -22,6 +22,7 @@ import { CompareToggle } from '../compare/CompareToggle'
 import { PhoneVisual } from './PhoneVisual'
 import { ColourSelector, StorageSelector } from './VariantSelector'
 import { WishlistButton } from '../wishlist/WishlistButton'
+import { StoreStockLink } from '../stores/StoreStockLink'
 
 interface QuickViewProps {
   slug: string
@@ -251,6 +252,7 @@ export function QuickView({ slug, colour: wantedColour, onClose, onLeave }: Quic
             </div>
           </div>
 
+          <StoreStockLink sku={variant.sku} onClick={leave} className="self-start" />
           <Link
             to={detailsHref}
             onClick={leave}

@@ -4,14 +4,15 @@
 import { searchDevTools } from '../config/devTools'
 
 export interface SlashCommand {
-  id: 'compare' | 'wishlist' | 'xray'
+  id: 'compare' | 'wishlist' | 'xray' | 'store'
   label: string
   description: string
   href?: string
 }
 
-/** Typed after "/" in the search box. No "/store": there is no store locator. */
+/** Typed after "/" in the search box. "/store hyderabad" searches the stores for "hyderabad". */
 export const SLASH_COMMANDS: SlashCommand[] = [
+  { id: 'store', label: '/store', description: 'Find a store and check live stock', href: '/stores' },
   { id: 'compare', label: '/compare', description: 'Open the phones you chose to compare', href: '/compare' },
   { id: 'wishlist', label: '/wishlist', description: 'Open your wishlist', href: '/wishlist' },
   ...(searchDevTools
@@ -19,10 +20,23 @@ export const SLASH_COMMANDS: SlashCommand[] = [
     : []),
 ]
 
+// Other spellings that run a command
+const ALIASES: Record<string, SlashCommand['id']> = { '/stores': 'store' }
+
 export function matchingCommands(typed: string): SlashCommand[] {
   const text = typed.trim().toLowerCase()
   if (!text.startsWith('/')) return []
-  return SLASH_COMMANDS.filter((command) => command.label.startsWith(text.split(/\s/)[0]))
+  const word = text.split(/\s/)[0]
+  const alias = ALIASES[word]
+  if (alias) return SLASH_COMMANDS.filter((command) => command.id === alias)
+  return SLASH_COMMANDS.filter((command) => command.label.startsWith(word))
+}
+
+/** Where a command goes, with any words after it: "/store hyderabad" -> "/stores?q=hyderabad". */
+export function commandHref(command: SlashCommand, typed: string): string {
+  const rest = typed.trim().split(/\s+/).slice(1).join(' ').slice(0, 100)
+  if (command.id === 'store' && rest) return `/stores?q=${encodeURIComponent(rest)}`
+  return command.href ?? '/'
 }
 
 /**

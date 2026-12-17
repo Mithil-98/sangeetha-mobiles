@@ -5,6 +5,7 @@ import { Container } from '../components/layout/Container'
 import { ProductGallery } from '../components/product/ProductGallery'
 import { CompareToggle } from '../components/compare/CompareToggle'
 import { StoreAvailability } from '../components/product/StoreAvailability'
+import { StoreStockLink } from '../components/stores/StoreStockLink'
 import { ColourSelector, StorageSelector } from '../components/product/VariantSelector'
 import { Breadcrumbs } from '../components/ui/Breadcrumbs'
 import { ErrorState } from '../components/ui/ErrorState'
@@ -202,6 +203,7 @@ export function ProductDetailPage() {
             isPending={stock.isPending}
             isError={stock.isError}
           />
+          <StoreStockLink sku={variant.sku} />
 
           <section aria-labelledby="details-heading">
             <h2 id="details-heading" className="font-semibold">
