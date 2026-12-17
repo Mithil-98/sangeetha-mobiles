@@ -1,0 +1,4 @@
+# Development-only tools. Install with: pip install -r requirements-dev.txt
+# (The website itself only needs requirements.txt.)
+-r requirements.txt
+pytest

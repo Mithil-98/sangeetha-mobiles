@@ -364,7 +364,16 @@ def combos_for(db: Session, catalogue, reading: Reading) -> tuple[list[ComboOut]
     note = None
     if combo.asked > combo.size:
         note = f"Showing sets of {combo.size} phones: the most that can be compared side by side."
-    return solve_combos(cheapest, products, combo.size, budget), budget, note
+    found = solve_combos(cheapest, products, combo.size, budget)
+    if not found and len(cheapest) >= combo.size:
+        lowest = round(sum(sorted(item.price for item in cheapest)[: combo.size]), 2)
+        note = (
+            f"No set of {combo.size} phones fits {format_inr(budget)}. "
+            f"The cheapest {combo.size} matching phones cost {format_inr(lowest)} together."
+        )
+    elif not found:
+        note = f"Fewer than {combo.size} phones match this search, so there is no set to show."
+    return found, budget, note
 
 
 # ---------------------------------------------------------------------------
