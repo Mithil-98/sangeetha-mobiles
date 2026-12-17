@@ -14,6 +14,7 @@ import { tintedCanvas } from '../../utils/pageTint'
 import { fullProductName } from '../../utils/productName'
 import { PhoneVisual } from '../product/PhoneVisual'
 import { HighlightMatch } from './HighlightMatch'
+import { SmartNote, UnderstoodChips } from './UnderstoodChips'
 
 interface SearchOverlayProps {
   open: boolean
@@ -80,9 +81,19 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
 
 type Option =
   | { kind: 'all'; id: string; href: string; query: string }
+  | { kind: 'example'; id: string; query: string }
   | { kind: 'product'; id: string; href: string; product: SearchSuggestions['products'][number] }
   | { kind: 'brand'; id: string; href: string; name: string; productCount: number }
   | { kind: 'category'; id: string; href: string; name: string; productCount: number }
+
+// Hand-picked examples of smart search, shown before anything is typed.
+// Each one finds real phones in the catalogue. Not a "popular" list.
+const TRY_SEARCHING = [
+  'Samsung under ₹1,30,000',
+  '256GB iPhone in stock',
+  'Cheapest black phone',
+  'Phones between ₹70,000 and ₹1,00,000',
+]
 
 // Category pages that exist on the site. Others aren't offered as links.
 const CATEGORY_PAGES: Record<string, string> = { smartphones: '/smartphones' }
@@ -91,7 +102,7 @@ function toOptions(data: SearchSuggestions | undefined, idPrefix: string, typed:
   // First: open the full results page for exactly what was typed (Enter).
   const all: Option[] = typed
     ? [{ kind: 'all', id: `${idPrefix}-all`, href: `/search?q=${encodeURIComponent(typed)}`, query: typed }]
-    : []
+    : TRY_SEARCHING.map((example, index) => ({ kind: 'example', id: `${idPrefix}-try-${index}`, query: example }))
   if (!data) return all
   return [
     ...all,
@@ -164,8 +175,19 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     document.getElementById(active.id)?.scrollIntoView({ block: 'nearest' })
   }, [active])
 
+  // Put new text in the search box, e.g. an example or a search with a chip removed.
+  const searchFor = (text: string) => {
+    setQuery(text)
+    setActiveId(null)
+    inputRef.current?.focus()
+  }
+
   const go = (option: Option | undefined) => {
     if (!option) return
+    if (option.kind === 'example') {
+      searchFor(option.query)
+      return
+    }
     onClose()
     navigate(option.href)
   }
@@ -182,7 +204,11 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     }
   }
 
+  const understood = suggestions.data?.understood ?? []
+  const note = suggestions.data?.note ?? null
+  const isSmart = understood.length > 0 || Boolean(note)
   const seeAll = options.filter((option) => option.kind === 'all')
+  const examples = options.filter((option) => option.kind === 'example')
   const products = options.filter((option) => option.kind === 'product')
   const brands = options.filter((option) => option.kind === 'brand')
   const categories = options.filter((option) => option.kind === 'category')
@@ -193,8 +219,10 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     : !suggestions.data || suggestions.isTyping
       ? ''
       : hasQuery && options.length <= 1
-        ? `No matches for ${shownQuery}.`
+        ? `${understood.length ? 'No phones match all of that.' : `No matches for ${shownQuery}.`}${note ? ` ${note}` : ''}`
         : `${correctedQuery ? `Showing results for ${correctedQuery}. ` : ''}${
+            understood.length ? `Understood: ${understood.map((part) => part.label).join(', ')}. ` : ''
+          }${note ? `${note} ` : ''}${
             options.length - (hasQuery ? 1 : 0)
           } ${options.length - (hasQuery ? 1 : 0) === 1 ? 'suggestion' : 'suggestions'}. Use the up and down arrows to choose.`
 
@@ -330,6 +358,13 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
 
       {/* Suggestions */}
       <div className="flex-1 overflow-y-auto overscroll-contain px-2 pb-2 sm:px-3">
+        {/* What smart search understood, e.g. "Samsung" · "Under ₹1,30,000" */}
+        {hasQuery && isSmart && !suggestions.isError && (
+          <div className="px-3 pt-1 pb-2">
+            <UnderstoodChips parts={understood} onRemove={searchFor} tone="glass" />
+            <SmartNote note={note} className={understood.length ? 'mt-3' : ''} />
+          </div>
+        )}
         {suggestions.isError ? (
           <div className="px-4 py-12 text-center">
             <p className="font-medium">Search isn't available right now</p>
@@ -343,8 +378,14 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           </div>
         ) : hasQuery && options.length === seeAll.length && !busy ? (
           <div className="px-4 py-12 text-center">
-            <p className="font-medium break-words">No matches for “{shownQuery}”</p>
-            <p className="mt-1 text-sm text-ink-muted">Try a brand or model name, like Galaxy or iPhone.</p>
+            <p className="font-medium break-words">
+              {understood.length ? 'No phones match all of that' : <>No matches for “{shownQuery}”</>}
+            </p>
+            <p className="mt-1 text-sm text-ink-muted">
+              {understood.length
+                ? 'Try removing one of the parts above.'
+                : 'Try a brand or model name, like Galaxy or iPhone.'}
+            </p>
             <button
               type="button"
               onClick={() => {
@@ -369,13 +410,19 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             )}
             <div id={listboxId} role="listbox" aria-label="Suggestions">
               {seeAll.length > 0 && <div className="pt-2">{seeAll.map((option) => renderOption(option, 0))}</div>}
+              {group('try', 'Try searching', examples, 0)}
               {group('phones', 'Phones', products, seeAll.length)}
-              {group('brands', hasQuery ? 'Brands' : 'Browse by brand', brands, seeAll.length + products.length)}
+              {group(
+                'brands',
+                hasQuery ? 'Brands' : 'Browse by brand',
+                brands,
+                seeAll.length + examples.length + products.length,
+              )}
               {group(
                 'categories',
                 'Categories',
                 categories,
-                seeAll.length + products.length + brands.length,
+                seeAll.length + examples.length + products.length + brands.length,
               )}
             </div>
           </>
@@ -411,6 +458,19 @@ function Kbd({ children }: { children: string }) {
 }
 
 function OptionContent({ option, query }: { option: Option; query: string }) {
+  if (option.kind === 'example') {
+    return (
+      <>
+        <span
+          aria-hidden="true"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/70 text-ink ring-1 ring-black/5"
+        >
+          <Sparkles className="size-4" strokeWidth={1.75} />
+        </span>
+        <span className="min-w-0 flex-1 text-[15px] break-words text-ink">{option.query}</span>
+      </>
+    )
+  }
   if (option.kind === 'all') {
     return (
       <>

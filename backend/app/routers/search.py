@@ -3,6 +3,9 @@ Search endpoints: live suggestions while typing, and the full results page.
 
 Reads only active products, variants and categories. Every price, colour,
 storage size and stock figure comes straight from the database.
+
+Both understand smart searches ("Samsung under ₹1,30,000 in stock"): see
+app/smart_query.py. Plain searches ("galaxy") work exactly as before.
 """
 
 from collections import Counter
@@ -14,16 +17,19 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
-from app.models import Category, Product
+from app.models import Category, Product, ProductVariant
 from app.routers.catalogue import attach_availability
 from app.schemas import (
     BrandSuggestion,
     CategorySuggestion,
+    ProductOut,
     ProductSuggestion,
     SearchResultsOut,
     SearchSuggestionsOut,
+    UnderstoodOut,
 )
 from app.search import Searchable, correct_query, rank, vocabulary_of, words
+from app.smart_query import SmartQuery, parse_query, without
 
 router = APIRouter(prefix="/api", tags=["Search"])
 
@@ -58,6 +64,8 @@ class Catalogue:
     brand_counts: Counter
     category_counts: Counter
     category_names: dict[str, str]
+    colours: list[str]  # every colour on sale
+    product_words: set[str]  # every word of every product and brand name
 
     @classmethod
     def load(cls, db: Session) -> "Catalogue":
@@ -77,6 +85,20 @@ class Catalogue:
             brand_counts=brand_counts,
             category_counts=Counter(product.category.slug for product in products),
             category_names=category_names,
+            colours=sorted(
+                {variant.color_name for product in products for variant in product.variants if variant.color_name}
+            ),
+            product_words={
+                word for product in products for word in words(f"{product.brand} {product.name}")
+            },
+        )
+
+    def understand(self, query: str) -> SmartQuery:
+        return parse_query(
+            query,
+            brands=list(self.brand_counts),
+            colours=self.colours,
+            product_words=self.product_words,
         )
 
     def match(self, text: str, limits: tuple[int, int, int]):
@@ -108,8 +130,72 @@ class Catalogue:
         return found, None
 
 
-def _product_suggestion(product: Product) -> ProductSuggestion:
-    variants = product.variants
+@dataclass
+class SmartMatches:
+    """Products for a smart search, each with the variants that match."""
+
+    matches: list[tuple[Product, list[ProductVariant]]]
+    corrected: str | None
+    price_hint: float | None
+
+
+def smart_search(db: Session, catalogue: Catalogue, smart: SmartQuery) -> SmartMatches:
+    """
+    Products whose name matches the words left over (or every product when
+    there are none), keeping only the variants that match the price,
+    storage, colour and stock asked for.
+    """
+    corrected = None
+    if smart.text:
+        (found, _brands, _categories), corrected = catalogue.search(smart.text, (MAX_RESULTS, 0, 0))
+        candidates = [item.key for item in found]
+    elif smart.is_empty:
+        candidates = []
+    else:
+        candidates = [item.key for item in catalogue.products]
+
+    if smart.brands:
+        candidates = [product for product in candidates if product.brand in smart.brands]
+    attach_availability(db, candidates)
+
+    matches = []
+    for product in candidates:
+        variants = [variant for variant in product.variants if smart.accepts(variant)]
+        if variants:
+            matches.append((product, variants))
+
+    def from_price(match: tuple[Product, list[ProductVariant]]) -> float:
+        return min(float(variant.price) for variant in match[1])
+
+    if smart.sort == "price-asc":
+        matches.sort(key=from_price)
+    elif smart.sort == "price-desc":
+        matches.sort(key=from_price, reverse=True)
+
+    # Nothing under the price asked for? Say what the cheapest match costs.
+    price_hint = None
+    if not matches and smart.max_price is not None:
+        prices = [
+            float(variant.price)
+            for product in candidates
+            for variant in product.variants
+            if smart.accepts(variant, ignore_price=True)
+        ]
+        price_hint = min(prices, default=None)
+
+    return SmartMatches(matches=matches[:MAX_RESULTS], corrected=corrected, price_hint=price_hint)
+
+
+def _understood_out(query: str, smart: SmartQuery) -> list[UnderstoodOut]:
+    return [
+        UnderstoodOut(kind=item.kind, label=item.label, without=without(query, item))
+        for item in smart.understood
+    ]
+
+
+def _product_suggestion(product: Product, variants: list[ProductVariant] | None = None) -> ProductSuggestion:
+    """A suggestion built from the given variants (all on sale by default)."""
+    variants = variants or product.variants
     cheapest = min(variants, key=lambda variant: (variant.price, variant.id))
     colours: list[str] = []
     for variant in variants:
@@ -161,9 +247,34 @@ def search_suggestions(db: DbSession, response: Response, q: SearchText = "") ->
             categories=categories_out(catalogue.categories),
         )
 
+    smart = catalogue.understand(query)
+    if smart.is_smart:
+        result = smart_search(db, catalogue, smart)
+        return SearchSuggestionsOut(
+            query=query,
+            corrected_query=result.corrected,
+            understood=_understood_out(query, smart),
+            note=smart.note,
+            products=[_product_suggestion(p, v) for p, v in result.matches[:MAX_PRODUCTS]],
+            brands=[],
+            categories=[],
+        )
+
     (products, brands, categories), corrected = catalogue.search(
         query, (MAX_PRODUCTS, MAX_BRANDS, MAX_CATEGORIES)
     )
+    if not (products or brands or categories):
+        # "show me samsung phones": no name matches the whole thing, but
+        # without the everyday words it does.
+        result = smart_search(db, catalogue, smart)
+        return SearchSuggestionsOut(
+            query=query,
+            corrected_query=result.corrected,
+            understood=_understood_out(query, smart),
+            products=[_product_suggestion(p, v) for p, v in result.matches[:MAX_PRODUCTS]],
+            brands=[],
+            categories=[],
+        )
     return SearchSuggestionsOut(
         query=query,
         corrected_query=corrected,
@@ -185,16 +296,36 @@ def search_results(db: DbSession, q: SearchText = "") -> SearchResultsOut:
         return SearchResultsOut(query=query, products=[])
 
     catalogue = Catalogue.load(db)
-    (products, _brands, categories), corrected = catalogue.search(
-        query, (MAX_RESULTS, 0, MAX_CATEGORIES)
-    )
-    found = [item.key for item in products]
-    if not found and categories:
-        slugs = {item.key for item in categories}
-        found = [item.key for item in catalogue.products if item.key.category.slug in slugs]
+    smart = catalogue.understand(query)
+    if not smart.is_smart:
+        (products, _brands, categories), corrected = catalogue.search(
+            query, (MAX_RESULTS, 0, MAX_CATEGORIES)
+        )
+        found = [item.key for item in products]
+        if not found and categories:
+            slugs = {item.key for item in categories}
+            found = [item.key for item in catalogue.products if item.key.category.slug in slugs]
+        if found:
+            return SearchResultsOut(
+                query=query,
+                corrected_query=corrected,
+                products=attach_availability(db, found[:MAX_RESULTS]),
+            )
+
+    result = smart_search(db, catalogue, smart)
+    products_out = []
+    for product, variants in result.matches:
+        out = ProductOut.model_validate(product)
+        # Only the variants that match, so "From" prices respect the search.
+        keep = {variant.id for variant in variants}
+        out.variants = [variant for variant in out.variants if variant.id in keep]
+        products_out.append(out)
 
     return SearchResultsOut(
         query=query,
-        corrected_query=corrected,
-        products=attach_availability(db, found[:MAX_RESULTS]),
+        corrected_query=result.corrected,
+        understood=_understood_out(query, smart),
+        note=smart.note,
+        price_hint=result.price_hint,
+        products=products_out,
     )

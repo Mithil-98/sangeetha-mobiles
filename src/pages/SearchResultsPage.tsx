@@ -1,11 +1,13 @@
 import { Search, Sparkles } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { PageTitle } from '../components/PageTitle'
+import { SmartNote, UnderstoodChips } from '../components/search/UnderstoodChips'
 import { ProductListing } from '../components/catalogue/ProductListing'
 import { Container } from '../components/layout/Container'
 import { ButtonLink } from '../components/ui/ButtonLink'
 import { useSearch } from '../context/searchContext'
 import { useSearchResults } from '../hooks/useSearch'
+import { formatPrice } from '../utils/formatPrice'
 
 export function SearchResultsPage() {
   const [searchParams] = useSearchParams()
@@ -15,7 +17,20 @@ export function SearchResultsPage() {
 
   const corrected = results.data?.correctedQuery ?? null
   const products = results.data?.products ?? []
+  const understood = results.data?.understood ?? []
+  const priceHint = results.data?.priceHint ?? null
   const nothingFound = !results.isPending && !results.isError && products.length === 0
+  // "Cheapest black phone" comes back cheapest first: name the order that way.
+  const sortLabel = understood.find((part) => part.kind === 'sort')?.label ?? 'Best match'
+
+  // Taking a chip out keeps any filters chosen on this page.
+  const searchWithout = (text: string) => {
+    const params = new URLSearchParams(searchParams)
+    if (text) params.set('q', text)
+    else params.delete('q')
+    const rest = params.toString()
+    return rest ? `/search?${rest}` : '/search'
+  }
 
   return (
     <Container className="py-12 sm:py-16">
@@ -34,6 +49,13 @@ export function SearchResultsPage() {
             </span>
           </p>
         )}
+        {understood.length > 0 && (
+          <div className="mt-5">
+            <p className="sr-only">Understood from your search:</p>
+            <UnderstoodChips parts={understood} linkTo={searchWithout} />
+          </div>
+        )}
+        <SmartNote note={results.data?.note} className="mt-4 max-w-xl text-base" />
         <button
           type="button"
           onClick={openSearch}
@@ -46,8 +68,16 @@ export function SearchResultsPage() {
 
       {!query ? null : nothingFound ? (
         <div className="mt-12 rounded-3xl border border-line bg-surface px-6 py-16 text-center">
-          <h2 className="text-xl font-semibold tracking-tight break-words">No phones match “{query}”</h2>
-          <p className="mt-2 text-ink-muted">Try a brand or model name, like Galaxy or iPhone.</p>
+          <h2 className="text-xl font-semibold tracking-tight break-words">
+            {understood.length ? 'No phones match all of that' : <>No phones match “{query}”</>}
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-ink-muted">
+            {priceHint !== null
+              ? `Nothing is that low right now. The lowest price for the rest of your search is ${formatPrice(priceHint)}.`
+              : understood.length
+                ? 'Try removing one of the parts above.'
+                : 'Try a brand or model name, like Galaxy or iPhone.'}
+          </p>
           <ButtonLink to="/smartphones" className="mt-6">
             Browse all smartphones
           </ButtonLink>
@@ -59,7 +89,7 @@ export function SearchResultsPage() {
           isError={results.isError}
           onRetry={() => results.refetch()}
           keepParams={['q']}
-          defaultSortLabel="Best match"
+          defaultSortLabel={sortLabel}
         />
       )}
     </Container>

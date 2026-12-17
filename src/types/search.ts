@@ -27,7 +27,22 @@ export interface CategorySuggestion {
   productCount: number
 }
 
-export interface SearchSuggestions {
+/** One part of a smart search the store understood, shown as a chip:
+ *  "Samsung", "Under ₹1,30,000", "256 GB", "Black", "In stock"... */
+export interface UnderstoodPart {
+  kind: 'brand' | 'price' | 'storage' | 'colour' | 'stock' | 'sort'
+  label: string
+  /** The search with this part taken out, to undo it. */
+  without: string
+}
+
+interface SmartSearchFields {
+  understood?: UnderstoodPart[]
+  /** What search can't do yet, e.g. "Camera ranking isn't available yet." */
+  note?: string | null
+}
+
+export interface SearchSuggestions extends SmartSearchFields {
   query: string
   /** Set when nothing matched as typed and these results are for a spelling
    *  correction instead, e.g. "Samsung" for "samsng". */
@@ -38,8 +53,10 @@ export interface SearchSuggestions {
 }
 
 /** The full results page: every matching product, best match first. */
-export interface SearchResults {
+export interface SearchResults extends SmartSearchFields {
   query: string
   correctedQuery?: string | null
+  /** When a price limit left nothing: the lowest price that matches the rest. */
+  priceHint?: number | null
   products: Product[]
 }

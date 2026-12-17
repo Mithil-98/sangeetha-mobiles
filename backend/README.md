@@ -98,6 +98,16 @@ which avoids PowerShell's script-permission errors with `Activate.ps1`.
 | GET | `/api/search/suggestions?q=gal` | Live search: matching products, brands and categories (empty `q` lists brands and categories). If nothing matches, tries a spelling correction ("samsng" → "Samsung") and returns it as `correctedQuery` |
 | GET | `/api/search?q=pro` | Search results: full product details (with each variant's `available` units across active stores) for every matching phone, with the same spelling correction |
 
+**Smart search.** Both search endpoints understand everyday searches such as
+"Samsung under ₹1,30,000", "256GB iPhone in stock", "cheapest black phone" or
+"phones between 70k and 1 lakh" (`app/smart_query.py`). They return what was
+understood as `understood` chips (each with `without`, the search minus that
+part) and filter by the real brand, price, storage, colour and stock data.
+Words about things the catalogue doesn't record (camera, battery, display,
+RAM...) are never guessed at: the response carries a plain `note` instead,
+e.g. "Camera ranking isn't available yet." When a price limit leaves nothing,
+`priceHint` gives the lowest price that matches the rest of the search.
+
 Requests that change something (POST) are refused with 403 when the browser
 says they come from a website not listed in `CORS_ORIGINS`.
 

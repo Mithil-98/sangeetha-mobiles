@@ -269,11 +269,26 @@ class CategorySuggestion(ApiModel):
     product_count: int
 
 
+class UnderstoodOut(ApiModel):
+    """One part of a smart search, e.g. "Under ₹1,30,000", shown as a chip."""
+
+    kind: str  # brand, price, storage, colour, stock or sort
+    label: str
+    # The search without this part, so the customer can undo it.
+    without: str
+
+
 class SearchResultsOut(ApiModel):
     """The full search results page: every matching product, best first."""
 
     query: str
     corrected_query: str | None = None
+    understood: list[UnderstoodOut] = []
+    # Plain words about what search can't do yet ("Camera ranking isn't...").
+    note: str | None = None
+    # When a price limit left nothing: the lowest price that matches
+    # everything else, so the customer knows how far off they are.
+    price_hint: float | None = None
     products: list[ProductOut]
 
 
@@ -282,6 +297,8 @@ class SearchSuggestionsOut(ApiModel):
     # Set when nothing matched as typed and these are the results for a
     # spelling correction instead, e.g. "samsung" for "samsng".
     corrected_query: str | None = None
+    understood: list[UnderstoodOut] = []
+    note: str | None = None
     products: list[ProductSuggestion]
     brands: list[BrandSuggestion]
     categories: list[CategorySuggestion]
