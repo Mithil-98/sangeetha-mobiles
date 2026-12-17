@@ -1,8 +1,12 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
+  Activity,
   ArrowLeftRight,
   ArrowRight,
+  Barcode,
+  Flame,
+  Terminal,
   Check,
   Clock,
   CornerDownLeft,
@@ -21,7 +25,8 @@ import { useNavigate } from 'react-router'
 import { getPlaceholderArt } from '../../config/placeholderArt'
 import { useSession } from '../../hooks/useAccount'
 import { useStores } from '../../hooks/useCatalogue'
-import { useSearchSuggestions } from '../../hooks/useSearch'
+import { markSpotlightSearch, usePopularSearches, useSearchSuggestions } from '../../hooks/useSearch'
+import { useBarcodeSupport } from '../../hooks/useBarcodeSupport'
 import { useSearchHistory } from '../../hooks/useSearchHistory'
 import { useCompare } from '../../hooks/useCompare'
 import type { CompareItem } from '../../store/compareStore'
@@ -41,6 +46,11 @@ import { QuickView } from '../product/QuickView'
 import { HighlightMatch } from './HighlightMatch'
 import { SmartNote, UnderstoodChips } from './UnderstoodChips'
 import { canUseCamera } from '../../utils/phoneDetector'
+import type { SlashCommand } from '../../utils/spotlight'
+import { ghostCompletion, matchingCommands, readXray, saveXray } from '../../utils/spotlight'
+import { BarcodeScanner } from './BarcodeScanner'
+import { ComboCards, InstantAnswerCards } from './SearchExtras'
+import { SpotlightPreview } from './SpotlightPreview'
 import { LensScanner } from './LensScanner'
 import { PhotoButton, PhotoCard, ScanButton } from './VisualSearch'
 import { ListeningBar, MicButton, VoiceNote } from './VoiceSearch'
@@ -53,13 +63,20 @@ interface SearchOverlayProps {
 /** The Spotlight-style search: a dialog with a search box and live suggestions. */
 export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const panelRef = useRef<HTMLDivElement>(null)
+  // Desktop: wider, with a preview column, while a phone is highlighted.
+  const [wide, setWide] = useState(false)
 
   useEffect(() => {
     if (!open) return
-    const previouslyFocused = document.activeElement as HTMLElement | null
+    // What had focus before search opened (never something inside search
+    // itself, which can happen when the effect runs again).
+    const focused = document.activeElement as HTMLElement | null
+    const previouslyFocused = focused && !panelRef.current?.contains(focused) ? focused : null
     document.body.style.overflow = 'hidden'
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      // Already handled inside, e.g. Tab accepting a typeahead completion
+      if (event.defaultPrevented) return
       if (event.key === 'Escape') onClose()
       else if (event.key === 'Tab' && panelRef.current) trapFocus(event, panelRef.current)
     }
@@ -67,7 +84,13 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     return () => {
       document.body.style.overflow = ''
       window.removeEventListener('keydown', handleKeyDown)
-      if (previouslyFocused?.isConnected) previouslyFocused.focus()
+      // Back to where the customer was: the button that opened search, or the
+      // header's search button when it was opened with Ctrl+K or "/".
+      const target =
+        previouslyFocused?.isConnected && previouslyFocused !== document.body
+          ? previouslyFocused
+          : document.querySelector<HTMLElement>('[data-search-trigger]')
+      target?.focus()
     }
   }, [open, onClose])
 
@@ -93,13 +116,15 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
               role="dialog"
               aria-modal="true"
               aria-label="Search"
-              className="glass-panel pointer-events-auto flex size-full flex-col overflow-hidden font-ui sm:h-auto sm:max-h-[min(42rem,82vh)] sm:max-w-2xl sm:rounded-[2rem]"
+              className={`glass-panel pointer-events-auto flex size-full flex-col overflow-hidden font-ui transition-[max-width] duration-300 ease-premium sm:h-auto sm:max-h-[min(42rem,82vh)] sm:max-w-2xl sm:rounded-[2rem] ${
+                wide ? 'lg:max-w-4xl' : ''
+              }`}
               initial={{ opacity: 0, y: -12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.98 }}
               transition={{ duration: 0.28, ease: easePremium }}
             >
-              <SearchPanel onClose={onClose} />
+              <SearchPanel onClose={onClose} onWideChange={setWide} />
             </motion.div>
           </div>
         </>
@@ -128,6 +153,8 @@ type Option =
   | { kind: 'compare'; id: string; href: string; chosen: CompareItem[] }
   | { kind: 'brand'; id: string; href: string; name: string; productCount: number }
   | { kind: 'category'; id: string; href: string; name: string; productCount: number }
+  | { kind: 'command'; id: string; command: SlashCommand }
+  | { kind: 'popular'; id: string; query: string }
 
 // Hand-picked examples of smart search, shown before anything is typed.
 // Each one finds real phones in the catalogue. Not a "popular" list.
@@ -163,7 +190,12 @@ function toOptions(
   recent: string[],
   viewed: SavedPhone[] = [],
   chosen: CompareItem[] = [],
+  popular: string[] = [],
 ): Option[] {
+  // "/compare", "/wishlist" (and "/xray" for developers): commands only.
+  if (typed.startsWith('/')) {
+    return matchingCommands(typed).map((command): Option => ({ kind: 'command', id: `${idPrefix}-cmd-${command.id}`, command }))
+  }
   const compare: Option = { kind: 'compare', id: `${idPrefix}-compare`, href: '/compare', chosen }
   // Typed something: first, open the full results page for exactly that (Enter).
   // Nothing typed yet: recent searches, then the hand-picked examples.
@@ -177,6 +209,11 @@ function toOptions(
         ...recent.map((query, index): Option => ({ kind: 'recent', id: `${idPrefix}-recent-${index}`, query })),
         ...(recent.length ? [{ kind: 'clear-history', id: `${idPrefix}-clear-history` } as Option] : []),
         ...(chosen.length ? [compare] : []),
+        // Real popular searches from the anonymous logs (none until there are enough)
+        ...popular
+          .filter((query) => !recent.some((item) => item.toLowerCase() === query.toLowerCase()))
+          .slice(0, 4)
+          .map((query, index): Option => ({ kind: 'popular', id: `${idPrefix}-popular-${index}`, query })),
         ...viewed.slice(0, VIEWED_SHOWN).map(
           (phone): Option => ({
             kind: 'viewed',
@@ -274,7 +311,7 @@ function visualOptions(state: VisualState, idPrefix: string, labels: Map<number,
 const phones = (count: number) => `${count} ${count === 1 ? 'phone' : 'phones'}`
 
 /** The search box and the suggestions. Mounted fresh each time search opens. */
-function SearchPanel({ onClose }: { onClose: () => void }) {
+function SearchPanel({ onClose, onWideChange }: { onClose: () => void; onWideChange: (wide: boolean) => void }) {
   const navigate = useNavigate()
   const idPrefix = useId().replace(/:/g, '')
   const listboxId = `${idPrefix}-listbox`
@@ -288,6 +325,13 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const history = useSearchHistory()
   const viewed = useRecentlyViewed()
   const compare = useCompare()
+  const popular = usePopularSearches(true)
+  const popularQueries = (popular.data ?? []).map((item) => item.query)
+  // Dev only: X-ray shows how results are ranked (turned on with /xray)
+  const [xray, setXray] = useState(readXray)
+  // Barcode and QR scanning, only where the browser can do it on the device
+  const barcodeFormats = useBarcodeSupport()
+  const [barcodeOpen, setBarcodeOpen] = useState(false)
   // Said aloud after removing or clearing recent searches.
   const [historyMessage, setHistoryMessage] = useState('')
 
@@ -372,7 +416,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
 
   const options = visual.active
     ? visualOptions(visual.state, idPrefix, storeLabels(stores.data ?? []))
-    : toOptions(suggestions.data, idPrefix, query.trim(), history.searches, viewed.items, compare.items)
+    : toOptions(suggestions.data, idPrefix, query.trim(), history.searches, viewed.items, compare.items, popularQueries)
   // The highlighted option: the one chosen with the arrows or mouse, else the first.
   const activeIndex = Math.max(
     0,
@@ -388,6 +432,29 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     inputRef.current?.focus()
   }, [])
+
+  // The highlighted phone; on "See all results", the best match.
+  const firstProduct = options.find((option): option is Extract<Option, { kind: 'product' }> => option.kind === 'product')
+  const previewed = active?.kind === 'product' ? active : active?.kind === 'all' ? (firstProduct ?? null) : null
+  useEffect(() => {
+    onWideChange(Boolean(previewed))
+  }, [previewed, onWideChange])
+  useEffect(() => () => onWideChange(false), [onWideChange])
+
+  // Ghost typeahead: the rest of a likely search, accepted with → (or Tab).
+  const ghost = visual.active
+    ? null
+    : ghostCompletion(query, [
+        ...history.searches,
+        ...popularQueries,
+        ...(suggestions.data && suggestions.settledQuery === query.trim()
+          ? [
+              ...suggestions.data.products.map((product) => fullProductName(product.brand, product.name)),
+              ...suggestions.data.products.map((product) => product.name),
+              ...suggestions.data.brands.map((brand) => brand.name),
+            ]
+          : []),
+      ])
 
   // Keep the highlighted option in view when moving with the arrow keys.
   useEffect(() => {
@@ -420,10 +487,32 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
       inputRef.current?.focus()
       return
     }
-    if (option.kind === 'recent') {
-      history.remember(option.query) // moves it to the top
+    if (option.kind === 'command') {
+      if (option.command.id === 'xray') {
+        saveXray(!xray)
+        setXray(!xray)
+        setQuery('')
+        setActiveId(null)
+        setHistoryMessage(xray ? 'X-ray off.' : 'X-ray on: results will show how they are ranked.')
+        inputRef.current?.focus()
+        return
+      }
       onClose()
-      navigate(`/search?q=${encodeURIComponent(option.query)}`)
+      navigate(option.command.href ?? '/')
+      return
+    }
+    if (option.kind === 'recent' || option.kind === 'popular') {
+      history.remember(option.query) // moves it to the top
+      markSpotlightSearch(option.query)
+      onClose()
+      navigate(`/search?q=${encodeURIComponent(option.query)}${xray ? '&xray=1' : ''}`)
+      return
+    }
+    if (option.kind === 'all') {
+      history.remember(query)
+      markSpotlightSearch(option.query)
+      onClose()
+      navigate(`${option.href}${xray ? '&xray=1' : ''}`)
       return
     }
     // Remember what was typed, whether it led to the results page or a phone.
@@ -445,6 +534,17 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   }
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    const atEnd =
+      event.currentTarget.selectionStart === event.currentTarget.value.length &&
+      event.currentTarget.selectionEnd === event.currentTarget.value.length
+    // → (or Tab) at the end of the text takes the ghost completion. Without
+    // one, Tab moves focus as usual and stays inside the search panel.
+    if (ghost && atEnd && (event.key === 'ArrowRight' || (event.key === 'Tab' && !event.shiftKey))) {
+      event.preventDefault()
+      setQuery(ghost)
+      setActiveId(null)
+      return
+    }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       if (options.length === 0) return
@@ -481,11 +581,16 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   // The first letters typed, before any suggestions for them have arrived.
   const firstLoad = query.trim() !== '' && !hasQuery && !suggestions.isError
   // Typed something and nothing matched (phones may still be recommended).
-  const noMatches = hasQuery && seeAll.length + recommended.length === options.length
+  const instantAnswers = suggestions.data?.instantAnswers ?? []
+  const combos = suggestions.data?.combos ?? []
+  const noMatches =
+    hasQuery && seeAll.length + recommended.length === options.length && !combos.length && !instantAnswers.length
   const viewedOptions = options.filter((option) => option.kind === 'viewed')
   const compareOptions = options.filter((option) => option.kind === 'compare')
   const brands = options.filter((option) => option.kind === 'brand')
   const categories = options.filter((option) => option.kind === 'category')
+  const commands = options.filter((option) => option.kind === 'command')
+  const popularOptions = options.filter((option) => option.kind === 'popular')
   const busy = suggestions.isFetching || suggestions.isTyping
 
   // What screen readers hear after each change, most important first.
@@ -672,10 +777,23 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           ) : (
             <Search aria-hidden="true" className="size-5 shrink-0 text-ink-muted" strokeWidth={1.75} />
           )}
+          <div className="relative flex min-w-0 flex-1 items-center">
+          {ghost && (
+            // The completion, drawn behind the text box: the typed part is
+            // invisible (the box shows it), the rest is pale.
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 flex items-center overflow-hidden text-[17px] whitespace-pre sm:text-lg"
+            >
+              <span className="invisible">{query}</span>
+              <span className="text-ink-subtle">{ghost.slice(query.length)}</span>
+            </div>
+          )}
           <input
             ref={inputRef}
             type="text"
             role="combobox"
+            aria-describedby={ghost ? `${idPrefix}-ghost` : undefined}
             aria-label="Search phones, brands and categories"
             aria-expanded={options.length > 0}
             aria-controls={listboxId}
@@ -707,8 +825,14 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             autoCapitalize="none"
             spellCheck={false}
             maxLength={100}
-            className="min-w-0 flex-1 bg-transparent text-[17px] text-ink outline-none placeholder:text-ink-muted sm:text-lg"
+            className="relative w-full min-w-0 bg-transparent text-[17px] text-ink outline-none placeholder:text-ink-muted sm:text-lg"
           />
+          {ghost && (
+            <span id={`${idPrefix}-ghost`} className="sr-only">
+              Suggestion: {ghost}. Press the right arrow to accept.
+            </span>
+          )}
+          </div>
           {query && (
             <button
               type="button"
@@ -728,6 +852,17 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           {/* On phones these sit under the box, with words, to leave room for typing. */}
           <div className="flex items-center gap-2.5 max-sm:hidden">
             {cameraAvailable && <ScanButton onClick={openLens} />}
+            {barcodeFormats && barcodeFormats.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setBarcodeOpen(true)}
+                aria-label="Scan a barcode or QR code"
+                title="Scan a barcode or QR code"
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-black/[0.06] hover:text-ink"
+              >
+                <Barcode className="size-[18px]" strokeWidth={1.75} />
+              </button>
+            )}
             <PhotoButton onClick={() => fileRef.current?.click()} />
           </div>
           <input
@@ -784,6 +919,12 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             <ImagePlus aria-hidden="true" className="size-4" strokeWidth={1.75} />
             Photo
           </button>
+          {barcodeFormats && barcodeFormats.length > 0 && (
+            <button type="button" onClick={() => setBarcodeOpen(true)} aria-label="Scan a barcode or QR code" className={QUICK_ACTION}>
+              <Barcode aria-hidden="true" className="size-4" strokeWidth={1.75} />
+              Code
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -827,6 +968,21 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           }}
         />
       )}
+      {barcodeOpen && barcodeFormats && (
+        <BarcodeScanner
+          formats={barcodeFormats}
+          onClose={() => {
+            setBarcodeOpen(false)
+            inputRef.current?.focus()
+          }}
+          onDetect={(value) => {
+            setBarcodeOpen(false)
+            setQuery(value)
+            setActiveId(null)
+            inputRef.current?.focus()
+          }}
+        />
+      )}
       {showVoiceNote && (
         <VoiceNote
           onAccept={() => {
@@ -847,12 +1003,18 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
         </p>
       )}
 
+      {xray && (
+        <p className="mx-5 mb-2 inline-flex items-center gap-1.5 self-start rounded-full bg-black/[0.06] px-3 py-1 font-mono text-xs text-ink-muted sm:mx-6">
+          <Activity aria-hidden="true" className="size-3.5" /> X-ray on · type /xray to turn off
+        </p>
+      )}
       <p aria-live="polite" className="sr-only">
         {announcement}
       </p>
 
+      <div className="flex min-h-0 flex-1">
       {/* Suggestions */}
-      <div className="flex-1 overflow-y-auto overscroll-contain px-2 pb-2 sm:px-3">
+      <div className="min-w-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2 sm:px-3">
         {visual.state.status !== 'idle' && (
           <div className="px-1 pt-1">
             <PhotoCard
@@ -887,6 +1049,24 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           <div className="px-3 pt-1 pb-2">
             <UnderstoodChips parts={understood} onRemove={searchFor} tone="glass" />
             <SmartNote note={note} className={understood.length ? 'mt-3' : ''} />
+          </div>
+        )}
+        {!visual.active && hasQuery && !busy && (instantAnswers.length > 0 || combos.length > 0) && (
+          <div className="space-y-3 px-1 pt-1 pb-2">
+            <InstantAnswerCards answers={instantAnswers.slice(0, 2)} tone="glass" onNavigate={onClose} />
+            {combos.length > 0 && (
+              <>
+                <p className="px-2 text-xs font-medium tracking-wide text-ink-muted uppercase">
+                  Sets of {suggestions.data?.comboSize} within {formatPrice(suggestions.data?.comboBudget ?? 0)}
+                </p>
+                <ComboCards
+                  combos={combos.slice(0, 2)}
+                  budget={suggestions.data?.comboBudget ?? null}
+                  compact
+                  onNavigate={onClose}
+                />
+              </>
+            )}
           </div>
         )}
         {visual.active ? null : firstLoad ? (
@@ -963,16 +1143,41 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
               <p className="flex items-center gap-2 px-3 pt-2 text-sm text-ink-muted">
                 <Sparkles aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
                 <span className="min-w-0 break-words">
-                  Showing results for <span className="font-semibold text-ink">{correctedQuery}</span>
+                  Showing results for <span className="font-semibold text-ink">{correctedQuery}</span>.{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose()
+                      navigate(`/search?q=${encodeURIComponent(shownQuery)}&mode=strict`)
+                    }}
+                    className="underline underline-offset-4 hover:text-ink"
+                  >
+                    Search instead for “{shownQuery}”
+                  </button>
+                </span>
+              </p>
+            )}
+            {!correctedQuery && suggestions.data?.normalizedQuery && (
+              <p className="flex items-center gap-2 px-3 pt-2 text-sm text-ink-muted">
+                <Sparkles aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
+                <span className="min-w-0 break-words">
+                  Read as <span className="font-semibold text-ink">“{suggestions.data.normalizedQuery}”</span>
                 </span>
               </p>
             )}
             <div id={listboxId} role="listbox" aria-label="Suggestions">
               {seeAll.length > 0 && <div className="pt-2">{seeAll.map((option) => renderOption(option, 0))}</div>}
+              {group('commands', 'Commands', commands, 0)}
               {group('recent', 'Recent searches', recents, 0)}
+              {group('popular', 'Popular', popularOptions, recents.length)}
               {group('compare', 'Compare', compareOptions, recents.length)}
               {group('viewed', 'Recently viewed', viewedOptions, recents.length)}
               {group('try', 'Try searching', examples, recents.length + viewedOptions.length)}
+              {!hasQuery && !query && barcodeFormats !== null && barcodeFormats.length === 0 && (
+                <p className="px-3 pt-1 pb-3 text-xs text-ink-subtle">
+                  Barcode and QR scanning appears here in browsers that can read codes on the device.
+                </p>
+              )}
               {group('phones', 'Phones', products, seeAll.length)}
               {group(
                 'brands',
@@ -989,6 +1194,18 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             </div>
           </>
         )}
+      </div>
+
+      {/* Desktop: the highlighted phone in detail */}
+      {previewed && (
+        <div className="w-80 shrink-0 overflow-y-auto border-l border-black/[0.06] p-5 max-lg:hidden">
+          <SpotlightPreview
+            product={previewed.product}
+            onOpen={() => go(previewed)}
+            onQuickView={() => setQuickView(quickViewOf(previewed))}
+          />
+        </div>
+      )}
       </div>
 
       {/* Keyboard hints, for keyboard and mouse users on larger screens */}
@@ -1011,11 +1228,20 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             <Kbd>del</Kbd> to remove
           </span>
         )}
-        {quickViewOf(active) && (
+        {ghost ? (
           <span className="flex items-center gap-1.5">
-            <Kbd>→</Kbd> quick view
+            <Kbd>→</Kbd> complete
           </span>
+        ) : (
+          quickViewOf(active) && (
+            <span className="flex items-center gap-1.5">
+              <Kbd>→</Kbd> quick view
+            </span>
+          )
         )}
+        <span className="flex items-center gap-1.5">
+          <Kbd>/</Kbd> commands
+        </span>
       </div>
     </>
   )
@@ -1123,6 +1349,35 @@ function OptionContent({ option, query }: { option: Option; query: string }) {
         <span className="min-w-0 flex-1 text-[15px] break-words text-ink">
           {option.query}
           <span className="sr-only">. Press Delete to remove.</span>
+        </span>
+      </>
+    )
+  }
+  if (option.kind === 'popular') {
+    return (
+      <>
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center text-ink-muted">
+          <Flame className="size-[18px]" strokeWidth={1.75} />
+        </span>
+        <span className="min-w-0 flex-1 text-[15px] break-words text-ink">
+          {option.query}
+          <span className="sr-only">. Popular search.</span>
+        </span>
+      </>
+    )
+  }
+  if (option.kind === 'command') {
+    return (
+      <>
+        <span
+          aria-hidden="true"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/70 text-ink ring-1 ring-black/5"
+        >
+          <Terminal className="size-4" strokeWidth={1.75} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-mono text-[15px] text-ink">{option.command.label}</span>
+          <span className="block text-sm text-ink-muted">{option.command.description}</span>
         </span>
       </>
     )

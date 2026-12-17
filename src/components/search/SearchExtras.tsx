@@ -11,7 +11,15 @@ import { fullProductName } from '../../utils/productName'
 import { relaxationLabel } from '../../utils/searchUrl'
 
 /** Short answers for questions that aren't about a phone (warranty, returns…). */
-export function InstantAnswerCards({ answers, tone = 'solid' }: { answers: InstantAnswer[]; tone?: 'solid' | 'glass' }) {
+export function InstantAnswerCards({
+  answers,
+  tone = 'solid',
+  onNavigate,
+}: {
+  answers: InstantAnswer[]
+  tone?: 'solid' | 'glass'
+  onNavigate?: () => void
+}) {
   if (!answers.length) return null
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
@@ -29,7 +37,7 @@ export function InstantAnswerCards({ answers, tone = 'solid' }: { answers: Insta
           {answer.links.length > 0 && (
             <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
               {answer.links.map((link) => (
-                <Link key={link.href} to={link.href} className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline">
+                <Link key={link.href} to={link.href} onClick={onNavigate} className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline">
                   {link.label} <ArrowRight aria-hidden="true" className="size-3.5" />
                 </Link>
               ))}
@@ -71,7 +79,18 @@ export function BreakerChips({ relaxations, hrefFor }: { relaxations: Relaxation
 }
 
 /** Sets of different phones whose real prices add up to within the budget. */
-export function ComboCards({ combos, budget, compact = false }: { combos: Combo[]; budget: number | null; compact?: boolean }) {
+export function ComboCards({
+  combos,
+  budget,
+  compact = false,
+  onNavigate,
+}: {
+  combos: Combo[]
+  budget: number | null
+  compact?: boolean
+  /** Called before leaving the page, e.g. to close the search panel */
+  onNavigate?: () => void
+}) {
   const compareCombo = useCompareCombo()
   if (!combos.length) return null
   return (
@@ -93,7 +112,11 @@ export function ComboCards({ combos, budget, compact = false }: { combos: Combo[
                   className="size-3.5 shrink-0 rounded-full ring-1 ring-black/15"
                   style={{ backgroundColor: item.colorHex ?? '#8E8E95' }}
                 />
-                <Link to={`/smartphones/${item.slug}${item.colorName ? `?colour=${encodeURIComponent(item.colorName)}` : ''}`} className="min-w-0 flex-1 hover:underline">
+                <Link
+                  to={`/smartphones/${item.slug}${item.colorName ? `?colour=${encodeURIComponent(item.colorName)}` : ''}`}
+                  onClick={onNavigate}
+                  className="min-w-0 flex-1 hover:underline"
+                >
                   <span className="font-medium">{fullProductName(item.brand, item.name)}</span>
                   <span className="text-ink-muted">
                     {' '}
@@ -112,7 +135,10 @@ export function ComboCards({ combos, budget, compact = false }: { combos: Combo[
             </p>
             <button
               type="button"
-              onClick={() => compareCombo(combo)}
+              onClick={() => {
+                onNavigate?.()
+                compareCombo(combo)
+              }}
               className="rounded-full bg-ink px-4 py-2 text-xs font-medium text-canvas transition duration-300 ease-premium hover:bg-ink/85"
             >
               Compare set

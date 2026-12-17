@@ -124,6 +124,13 @@ def test_exact_sku_shows_real_stock(db, pink):
     assert (len(variant.in_stock_at) > 0) == (pink.stock > 0)
 
 
+def test_sku_in_suggestions(db, pink):
+    """A typed or scanned SKU suggests that phone, with that option's real stock."""
+    result = suggest(db, PINK_SKU.lower())
+    assert [p.slug for p in result.products] == [pink.slug]
+    assert bool(result.products[0].store_cities) == (pink.stock > 0)
+
+
 def test_other_skus_find_their_phone(db, rows):
     seen: set[int] = set()
     for row in rows:

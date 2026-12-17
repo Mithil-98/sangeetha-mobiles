@@ -337,6 +337,19 @@ def search_suggestions(db: DbSession, response: Response, q: SearchText = "") ->
             effective_price_rules=pricing_samples.rules(),
         )
 
+    # An exact SKU (typed or scanned from a barcode): that phone, in that option.
+    sku_hit = search_sql.find_sku(db, typed)
+    if sku_hit:
+        product = next((item.key for item in catalogue.products if item.key.id == sku_hit[0]), None)
+        if product:
+            attach_availability(db, [product])  # live stock, for the store cities
+            variant = [v for v in product.variants if v.id == sku_hit[1]]
+            return SearchSuggestionsOut(
+                query=typed, brands=[], categories=[],
+                note=f"Exact SKU match: {sku_hit[2]}",
+                products=[_product_suggestion(product, catalogue.store_cities, variant or None)],
+            )
+
     # Search v2: normalise first (Hinglish, spoken numbers, short forms),
     # and handle upgrade and multi-phone searches.
     reading = engine.read_query(catalogue, typed, smart_mode=True)

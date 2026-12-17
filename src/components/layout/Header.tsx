@@ -57,6 +57,7 @@ export function Header() {
         <div className="flex items-center gap-[4px]">
           <IconButton
             label="Search"
+            data-search-trigger=""
             aria-haspopup="dialog"
             aria-keyshortcuts="Control+K Meta+K /"
             title="Search (Ctrl+K)"
