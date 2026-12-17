@@ -63,7 +63,7 @@ export function slerp(a: Vec3, b: Vec3, t: number): Vec3 {
  * ends are, so it never dips into the Earth.
  */
 export function arcPoints(a: Vec3, b: Vec3, segments = 64, surface = 1.004): Vec3[] {
-  const lift = Math.min(0.45, 0.08 + angleBetween(a, b) * 0.35)
+  const lift = Math.min(0.6, 0.1 + angleBetween(a, b) * 0.5)
   return Array.from({ length: segments + 1 }, (_, i) => {
     const t = i / segments
     const radius = surface + lift * 4 * t * (1 - t)
@@ -73,6 +73,9 @@ export function arcPoints(a: Vec3, b: Vec3, segments = 64, surface = 1.004): Vec
 }
 
 export const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+/** Slow start, long glide, slow landing: for the big space-to-store moves. */
+export const easeInOutQuint = (t: number) => (t < 0.5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2)
+export const easeOutCubic = (t: number) => 1 - (1 - t) ** 3
 
 export interface ClusterInput {
   key: string
