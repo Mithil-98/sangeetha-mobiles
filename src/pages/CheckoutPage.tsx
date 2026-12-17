@@ -26,6 +26,10 @@ import {
 import { formatPrice } from '../utils/formatPrice'
 import { saveLastOrder } from '../utils/lastOrder'
 
+// Names, streets and towns are often not dictionary words, so the browser's
+// red spelling underline and phone auto-correct are switched off for them.
+const NO_SPELLCHECK = { spellCheck: false, autoCorrect: 'off' } as const
+
 // Order of the fields on the page, used to focus the first mistake.
 const FIELD_ORDER: (keyof CheckoutForm)[] = [
   'fullName',
@@ -155,7 +159,13 @@ export function CheckoutPage() {
             <legend className="text-lg font-semibold">Contact</legend>
             <div className="mt-5 grid gap-5 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <TextField {...field('fullName')} label="Full name" autoComplete="name" />
+                <TextField
+                  {...field('fullName')}
+                  {...NO_SPELLCHECK}
+                  label="Full name"
+                  autoComplete="name"
+                  autoCapitalize="words"
+                />
               </div>
               <TextField
                 {...field('phone')}
@@ -170,6 +180,7 @@ export function CheckoutPage() {
                 label="Email"
                 optional
                 type="email"
+                spellCheck={false}
                 autoComplete="email"
                 hint="For the order confirmation"
               />
@@ -182,6 +193,8 @@ export function CheckoutPage() {
               <div className="sm:col-span-2">
                 <TextField
                   {...field('addressLine1')}
+                  {...NO_SPELLCHECK}
+                  autoCapitalize="words"
                   label="House number and street"
                   autoComplete="address-line1"
                 />
@@ -189,12 +202,20 @@ export function CheckoutPage() {
               <div className="sm:col-span-2">
                 <TextField
                   {...field('addressLine2')}
+                  {...NO_SPELLCHECK}
+                  autoCapitalize="words"
                   label="Area, landmark"
                   optional
                   autoComplete="address-line2"
                 />
               </div>
-              <TextField {...field('city')} label="Town or city" autoComplete="address-level2" />
+              <TextField
+                {...field('city')}
+                {...NO_SPELLCHECK}
+                autoCapitalize="words"
+                label="Town or city"
+                autoComplete="address-level2"
+              />
               <TextField
                 {...field('postalCode')}
                 label="PIN code"
