@@ -9,6 +9,7 @@ import { Container } from '../components/layout/Container'
 import { PhoneVisual } from '../components/product/PhoneVisual'
 import { ButtonLink } from '../components/ui/ButtonLink'
 import { ProductTint } from '../components/ui/ProductTint'
+import { getCitiesForState } from '../config/indianCities'
 import { indianStates } from '../config/indianStates'
 import { getPlaceholderArt } from '../config/placeholderArt'
 import { useCart } from '../hooks/useCart'
@@ -32,6 +33,9 @@ import { pickThemeColours } from '../utils/pageTint'
 // red spelling underline and phone auto-correct are switched off for them.
 const NO_SPELLCHECK = { spellCheck: false, autoCorrect: 'off' } as const
 
+// Value of the last choice in the city list, which opens a text box instead.
+const OTHER_CITY = '__other__'
+
 // Order of the fields on the page, used to focus the first mistake.
 const FIELD_ORDER: (keyof CheckoutForm)[] = [
   'fullName',
@@ -39,8 +43,8 @@ const FIELD_ORDER: (keyof CheckoutForm)[] = [
   'email',
   'addressLine1',
   'addressLine2',
-  'city',
   'state',
+  'city',
   'postalCode',
 ]
 
@@ -49,6 +53,8 @@ export function CheckoutPage() {
   const { items, itemCount, mrpTotal, savings, subtotal, clearCart } = useCart()
   const [form, setForm] = useState<CheckoutForm>(emptyCheckoutForm)
   const [submitted, setSubmitted] = useState(false)
+  // What is picked in the city list: a city, OTHER_CITY, or '' for nothing yet.
+  const [cityChoice, setCityChoice] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const noticeRef = useRef<HTMLDivElement>(null)
@@ -118,11 +124,31 @@ export function CheckoutPage() {
     const found = validateCheckout(form)
     const firstInvalid = FIELD_ORDER.find((field) => found[field])
     if (firstInvalid) {
-      formRef.current?.querySelector<HTMLElement>(`#${firstInvalid}`)?.focus()
+      const id = firstInvalid === 'city' && cityChoice === OTHER_CITY ? 'cityOther' : firstInvalid
+      formRef.current?.querySelector<HTMLElement>(`#${id}`)?.focus()
       return
     }
     order.mutate(toOrderRequest(form, items))
   }
+
+  // A new state has different cities, so the city choice starts again.
+  const changeState = (event: ChangeEvent<HTMLSelectElement>) => {
+    const state = event.target.value
+    setForm((current) => ({ ...current, state, city: '' }))
+    setCityChoice('')
+  }
+
+  const changeCityChoice = (event: ChangeEvent<HTMLSelectElement>) => {
+    const choice = event.target.value
+    setCityChoice(choice)
+    setForm((current) => ({ ...current, city: choice === OTHER_CITY ? '' : choice }))
+  }
+
+  const cityOptions = [
+    ...getCitiesForState(form.state),
+    { value: OTHER_CITY, label: 'Other town or city…' },
+  ]
+  const typingCity = cityChoice === OTHER_CITY
 
   const field = (name: keyof CheckoutForm) => ({
     id: name,
@@ -219,13 +245,39 @@ export function CheckoutPage() {
                   autoComplete="address-line2"
                 />
               </div>
-              <TextField
-                {...field('city')}
-                {...NO_SPELLCHECK}
-                autoCapitalize="words"
-                label="Town or city"
-                autoComplete="address-level2"
-              />
+              <div className="sm:col-span-2">
+                <SelectField
+                  {...field('state')}
+                  onChange={changeState}
+                  label="State or union territory"
+                  autoComplete="address-level1"
+                  placeholder="Choose…"
+                  options={indianStates}
+                />
+              </div>
+              <div className="grid content-start gap-5">
+                <SelectField
+                  id="city"
+                  value={cityChoice}
+                  onChange={changeCityChoice}
+                  error={typingCity ? undefined : errors.city && 'Choose your town or city.'}
+                  label="Town or city"
+                  disabled={!form.state}
+                  placeholder={form.state ? 'Choose…' : 'Choose a state first'}
+                  options={form.state ? cityOptions : []}
+                />
+                {typingCity && (
+                  <TextField
+                    {...field('city')}
+                    {...NO_SPELLCHECK}
+                    id="cityOther"
+                    autoCapitalize="words"
+                    label="Your town or city"
+                    autoComplete="address-level2"
+                    autoFocus
+                  />
+                )}
+              </div>
               <TextField
                 {...field('postalCode')}
                 label="PIN code"
@@ -233,15 +285,6 @@ export function CheckoutPage() {
                 autoComplete="postal-code"
                 maxLength={6}
               />
-              <div className="sm:col-span-2">
-                <SelectField
-                  {...field('state')}
-                  label="State or union territory"
-                  autoComplete="address-level1"
-                  placeholder="Choose…"
-                  options={indianStates}
-                />
-              </div>
             </div>
           </fieldset>
 

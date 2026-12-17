@@ -1,7 +1,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react'
 
 const controlClasses =
-  'mt-2 block w-full rounded-2xl border bg-surface px-4 py-3 text-base text-ink transition duration-300 ease-premium placeholder:text-ink-subtle focus:border-ink focus:outline-none focus-visible:outline-none aria-[invalid=true]:border-accent'
+  'mt-2 block w-full rounded-2xl border bg-surface px-4 py-3 text-base text-ink transition duration-300 ease-premium placeholder:text-ink-subtle focus:border-ink focus:outline-none focus-visible:outline-none aria-[invalid=true]:border-accent disabled:cursor-not-allowed disabled:text-ink-subtle'
 
 interface FieldShellProps {
   id: string
@@ -68,7 +68,13 @@ interface SelectFieldProps extends Omit<ComponentPropsWithoutRef<'select'>, 'id'
   label: string
   error?: string
   placeholder: string
-  options: readonly string[]
+  /** Plain strings, or { value, label } when the two differ. */
+  options: readonly (string | SelectOption)[]
+}
+
+export interface SelectOption {
+  value: string
+  label: string
 }
 
 export function SelectField({ id, label, error, placeholder, options, ...rest }: SelectFieldProps) {
@@ -85,11 +91,14 @@ export function SelectField({ id, label, error, placeholder, options, ...rest }:
         <option value="" disabled>
           {placeholder}
         </option>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
+        {options.map((option) => {
+          const { value, label } = typeof option === 'string' ? { value: option, label: option } : option
+          return (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          )
+        })}
       </select>
     </FieldShell>
   )
