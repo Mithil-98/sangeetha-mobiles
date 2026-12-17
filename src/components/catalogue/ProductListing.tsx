@@ -18,6 +18,7 @@ import {
   storesWithStock,
 } from '../../utils/catalogueFilters'
 import { easePremium } from '../../utils/motion'
+import { CompareToggle } from '../compare/CompareToggle'
 import { ProductCard } from '../product/ProductCard'
 import { ProductCardSkeleton } from '../product/ProductCardSkeleton'
 import { ErrorState } from '../ui/ErrorState'
@@ -191,6 +192,16 @@ export function ProductListing({
                   <ProductCard
                     product={product}
                     startingPrice={startingPrice}
+                    action={
+                      <CompareToggle
+                        item={{
+                          slug: product.slug,
+                          brand: product.brand,
+                          name: product.name,
+                          colorHex: matchingVariants[0]?.colorHex ?? product.variants[0]?.colorHex ?? null,
+                        }}
+                      />
+                    }
                     storeStock={
                       storeOptions.size
                         ? { stores: storesWithStock(matchingVariants, storeOptions), total: storeOptions.size }

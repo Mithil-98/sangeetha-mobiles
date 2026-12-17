@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from 'react-router'
 import { PageTitle } from '../components/PageTitle'
 import { Container } from '../components/layout/Container'
 import { ProductGallery } from '../components/product/ProductGallery'
+import { CompareToggle } from '../components/compare/CompareToggle'
 import { StoreAvailability } from '../components/product/StoreAvailability'
 import { ColourSelector, StorageSelector } from '../components/product/VariantSelector'
 import { Breadcrumbs } from '../components/ui/Breadcrumbs'
@@ -171,6 +172,11 @@ export function ProductDetailPage() {
                     : 'Sample store: nothing is charged.'}
             </p>
           </div>
+
+          <CompareToggle
+            look="page"
+            item={{ slug: product.slug, brand: product.brand, name: product.name, colorHex: variant.colorHex }}
+          />
 
           <StoreAvailability
             stores={stock.data}
