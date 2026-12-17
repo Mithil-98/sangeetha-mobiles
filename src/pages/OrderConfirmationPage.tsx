@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { CheckCircle2 } from 'lucide-react'
 import { useLocation, useParams } from 'react-router'
 import { PageTitle } from '../components/PageTitle'
@@ -86,13 +87,36 @@ export function OrderConfirmationPage() {
                     {item.brand} {item.productName}
                   </p>
                   <p className="text-ink-muted">
-                    {[item.colorName, item.storageGb !== null ? formatStorage(item.storageGb) : null]
-                      .filter(Boolean)
-                      .join(' · ')}{' '}
-                    · Qty {item.quantity}
+                    {/* Each part stays on one line, e.g. "256 GB" and "Qty 2" never split */}
+                    {[
+                      item.colorName,
+                      item.storageGb !== null ? formatStorage(item.storageGb) : null,
+                      `Qty ${item.quantity}`,
+                    ]
+                      .filter((part): part is string => Boolean(part))
+                      .map((part, index) => (
+                        <Fragment key={part}>
+                          {/* The separator sits outside, so the line can wrap there */}
+                          {index > 0 && ' · '}
+                          <span className="whitespace-nowrap">{part}</span>
+                        </Fragment>
+                      ))}
                   </p>
                 </div>
-                <p className="shrink-0 font-medium">{formatPrice(item.lineTotal)}</p>
+                <div className="shrink-0 text-right">
+                  <p className="flex flex-col items-end sm:flex-row sm:items-baseline sm:gap-x-2">
+                    {item.unitMrp > item.unitPrice && (
+                      <del className="text-xs text-ink-subtle">
+                        <span className="sr-only">MRP </span>
+                        {formatPrice(item.unitMrp * item.quantity)}
+                      </del>
+                    )}
+                    <span className="font-medium">{formatPrice(item.lineTotal)}</span>
+                  </p>
+                  {item.quantity > 1 && (
+                    <p className="text-xs text-ink-subtle">{formatPrice(item.unitPrice)} each</p>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

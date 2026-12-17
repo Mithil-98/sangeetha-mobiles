@@ -27,7 +27,7 @@ export function CartPage() {
           </ButtonLink>
         </div>
       ) : (
-        <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
+        <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16 [&>*]:min-w-0">
           <section aria-label="Items in your cart">
             <ul className="divide-y divide-line border-y border-line">
               {items.map((item) => (

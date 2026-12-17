@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { getPlaceholderArt } from '../../config/placeholderArt'
@@ -52,10 +53,11 @@ export function CartLineItem({ item, onNavigate }: CartLineItemProps) {
             <p className="mt-0.5 text-sm text-ink-muted">
               {/* Each option stays on one line, e.g. "256 GB" never splits */}
               {options.map((option, index) => (
-                <span key={option} className="whitespace-nowrap">
+                <Fragment key={option}>
+                  {/* The separator sits outside, so the line can wrap there */}
                   {index > 0 && ' · '}
-                  {option}
-                </span>
+                  <span className="whitespace-nowrap">{option}</span>
+                </Fragment>
               ))}
             </p>
           </div>
@@ -69,14 +71,15 @@ export function CartLineItem({ item, onNavigate }: CartLineItemProps) {
           </button>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-3">
+        {/* The price moves under the quantity when there isn't room beside it */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <QuantityStepper
             itemName={item.name}
             quantity={item.quantity}
             max={MAX_QUANTITY_PER_ITEM}
             onChange={(quantity) => setCartQuantity(item.variantId, quantity)}
           />
-          <div className="text-right">
+          <div className="ml-auto text-right">
             <p className="font-semibold">{formatPrice(item.price * item.quantity)}</p>
             {item.quantity > 1 && (
               <p className="text-xs text-ink-subtle">{formatPrice(item.price)} each</p>

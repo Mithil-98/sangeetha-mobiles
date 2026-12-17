@@ -141,7 +141,7 @@ export function CheckoutPage() {
         </p>
       </div>
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-16">
+      <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-16 [&>*]:min-w-0">
         <form ref={formRef} noValidate onSubmit={handleSubmit} aria-describedby="checkout-demo-note">
           {notice && (
             <div
@@ -155,7 +155,7 @@ export function CheckoutPage() {
             </div>
           )}
 
-          <fieldset>
+          <fieldset className="min-w-0">
             <legend className="text-lg font-semibold">Contact</legend>
             <div className="mt-5 grid gap-5 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -187,7 +187,7 @@ export function CheckoutPage() {
             </div>
           </fieldset>
 
-          <fieldset className="mt-10">
+          <fieldset className="mt-10 min-w-0">
             <legend className="text-lg font-semibold">Delivery address</legend>
             <div className="mt-5 grid gap-5 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -235,7 +235,7 @@ export function CheckoutPage() {
             </div>
           </fieldset>
 
-          <fieldset className="mt-10">
+          <fieldset className="mt-10 min-w-0">
             <legend className="text-lg font-semibold">Payment</legend>
             <div className="mt-5 rounded-2xl border border-ink bg-surface p-4">
               <p className="font-medium">Pay on delivery</p>
