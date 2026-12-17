@@ -6,6 +6,7 @@ import { getPlaceholderArt } from '../../config/placeholderArt'
 import { useSession } from '../../hooks/useAccount'
 import { useSearchSuggestions } from '../../hooks/useSearch'
 import { useSearchHistory } from '../../hooks/useSearchHistory'
+import { hasSeenVoiceNote, rememberVoiceNote, useVoiceSearch } from '../../hooks/useVoiceSearch'
 import type { SearchSuggestions } from '../../types/search'
 import { formatStorage } from '../../utils/catalogueFilters'
 import { trapFocus } from '../../utils/focusTrap'
@@ -16,6 +17,7 @@ import { fullProductName } from '../../utils/productName'
 import { PhoneVisual } from '../product/PhoneVisual'
 import { HighlightMatch } from './HighlightMatch'
 import { SmartNote, UnderstoodChips } from './UnderstoodChips'
+import { ListeningBar, MicButton, VoiceNote } from './VoiceSearch'
 
 interface SearchOverlayProps {
   open: boolean
@@ -170,6 +172,48 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   // Said aloud after removing or clearing recent searches.
   const [historyMessage, setHistoryMessage] = useState('')
 
+  // Voice search. The words heard so far fill the box as they arrive; if
+  // nothing is heard, the box goes back to what was there before.
+  const queryBeforeVoice = useRef('')
+  const [showVoiceNote, setShowVoiceNote] = useState(false)
+  const voice = useVoiceSearch({
+    onInterim: (text) => {
+      setQuery(text)
+      setActiveId(null)
+    },
+    onFinal: (text) => {
+      setQuery(text || queryBeforeVoice.current)
+      setActiveId(null)
+      inputRef.current?.focus()
+    },
+  })
+  const startListening = () => {
+    queryBeforeVoice.current = query
+    setHistoryMessage('')
+    voice.start()
+    inputRef.current?.focus()
+  }
+  const toggleVoice = () => {
+    if (voice.listening) voice.stop()
+    else if (hasSeenVoiceNote()) startListening()
+    else setShowVoiceNote(true)
+  }
+
+  // Esc stops listening (or closes the voice note) before it closes search.
+  const listening = voice.listening
+  useEffect(() => {
+    if (!listening && !showVoiceNote) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      if (listening) voice.stop()
+      setShowVoiceNote(false)
+      inputRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [listening, showVoiceNote, voice])
+
   const options = toOptions(suggestions.data, idPrefix, query.trim(), history.searches)
   // The highlighted option: the one chosen with the arrows or mouse, else the first.
   const activeIndex = Math.max(
@@ -264,19 +308,28 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const categories = options.filter((option) => option.kind === 'category')
   const busy = suggestions.isFetching || suggestions.isTyping
 
-  const announcement = historyMessage
-    ? historyMessage
-    : suggestions.isError
-    ? "Search isn't available right now."
-    : !suggestions.data || suggestions.isTyping
-      ? ''
-      : hasQuery && options.length <= 1
-        ? `${understood.length ? 'No phones match all of that.' : `No matches for ${shownQuery}.`}${note ? ` ${note}` : ''}`
-        : `${correctedQuery ? `Showing results for ${correctedQuery}. ` : ''}${
-            understood.length ? `Understood: ${understood.map((part) => part.label).join(', ')}. ` : ''
-          }${note ? `${note} ` : ''}${
-            options.length - (hasQuery ? 1 : 0)
-          } ${options.length - (hasQuery ? 1 : 0) === 1 ? 'suggestion' : 'suggestions'}. Use the up and down arrows to choose.`
+  // What screen readers hear after each change, most important first.
+  const announce = (): string => {
+    if (voice.listening) return 'Listening. Speak now.'
+    if (voice.error) return voice.error
+    if (historyMessage) return historyMessage
+    if (suggestions.isError) return "Search isn't available right now."
+    if (!suggestions.data || suggestions.isTyping) return ''
+    if (hasQuery && options.length <= 1) {
+      const noMatch = understood.length ? 'No phones match all of that.' : `No matches for ${shownQuery}.`
+      return note ? `${noMatch} ${note}` : noMatch
+    }
+    const count = options.length - (hasQuery ? 1 : 0)
+    return [
+      correctedQuery && `Showing results for ${correctedQuery}.`,
+      understood.length > 0 && `Understood: ${understood.map((part) => part.label).join(', ')}.`,
+      note,
+      `${count} ${count === 1 ? 'suggestion' : 'suggestions'}. Use the up and down arrows to choose.`,
+    ]
+      .filter(Boolean)
+      .join(' ')
+  }
+  const announcement = announce()
 
   const renderOption = (option: Option, index: number) => {
     const isActive = option.id === active?.id
@@ -380,7 +433,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
               setHistoryMessage('')
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Search phones, brands…"
+            placeholder={voice.listening ? 'Listening…' : 'Search phones, brands…'}
             inputMode="search"
             enterKeyHint="go"
             autoComplete="off"
@@ -404,6 +457,8 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
               <X className="size-3.5" strokeWidth={2.5} />
             </button>
           )}
+          {/* Only in browsers that can turn speech into text */}
+          {voice.supported && <MicButton listening={voice.listening} onClick={toggleVoice} />}
         </div>
         <button
           type="button"
@@ -421,6 +476,26 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           esc
         </button>
       </div>
+
+      {showVoiceNote && (
+        <VoiceNote
+          onAccept={() => {
+            rememberVoiceNote()
+            setShowVoiceNote(false)
+            startListening()
+          }}
+          onDecline={() => {
+            setShowVoiceNote(false)
+            inputRef.current?.focus()
+          }}
+        />
+      )}
+      {voice.listening && <ListeningBar />}
+      {voice.status === 'error' && voice.error && (
+        <p className="mx-5 mb-3 rounded-xl bg-white/55 px-3 py-2 text-sm text-ink ring-1 ring-black/[0.06] sm:mx-6">
+          {voice.error}
+        </p>
+      )}
 
       <p aria-live="polite" className="sr-only">
         {announcement}

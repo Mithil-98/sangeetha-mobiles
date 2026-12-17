@@ -21,11 +21,20 @@ from app.search import compact, normalise, words
 # ---------------------------------------------------------------------------
 
 _NUM = r"\d+(?:,\d+)*(?:\.\d+)?"
-_CURRENCY = r"(?:₹|rs\.?|inr)"
+_CURRENCY = r"(?:₹|rs\.?|inr|rupees)"
 _UNIT = r"(?:k|thousand|lakhs?|lacs?|l)"
-_AMOUNT = rf"(?:{_CURRENCY}\s*)?{_NUM}(?:\s*{_UNIT}\b)?(?:\s*(?:rupees|rs\b\.?|/-))?"
+# The thousands after a lakh, as speech services write them: "1 lakh 30
+# thousand", "1 lakh 30k", "1 lakh 30,000". A small bare number after a lakh
+# ("1 lakh 13") isn't taken, as it is more likely a model number.
+_EXTRA = r"(?:\d{1,3}(?:,\d{3})+|\d{4,}|\d+(?:\.\d+)?\s*(?:k|thousand)\b)"
+_AMOUNT = (
+    rf"(?:{_CURRENCY}\s*)?{_NUM}(?:\s*{_UNIT}\b(?:\s*(?:and\s+)?{_EXTRA})?)?"
+    r"(?:\s*(?:rupees|rs\b\.?|/-))?"
+)
 _AMOUNT_PARTS = re.compile(
-    rf"\s*(?P<currency>{_CURRENCY})?\s*(?P<number>{_NUM})\s*(?P<unit>{_UNIT})?\s*(?P<rupees>rupees|rs\.?|/-)?\s*",
+    rf"\s*(?P<currency>{_CURRENCY})?\s*(?P<number>{_NUM})\s*(?P<unit>{_UNIT})?"
+    rf"(?:\s*(?:and\s+)?(?P<extra>\d[\d,]*(?:\.\d+)?)\s*(?P<extra_unit>k|thousand)?)?"
+    r"\s*(?P<rupees>rupees|rs\.?|/-)?\s*",
     re.IGNORECASE,
 )
 _MULTIPLIER = {"k": 1_000, "thousand": 1_000}  # everything else is a lakh
@@ -45,8 +54,13 @@ def parse_amount(text: str) -> tuple[int, bool] | None:
         return None
     number = float(match["number"].replace(",", ""))
     unit = (match["unit"] or "").lower()
+    if match["extra"] and not unit:
+        return None  # two numbers with no unit between them isn't one amount
     if unit:
         number *= _MULTIPLIER.get(unit, 100_000)
+    if match["extra"]:
+        extra = float(match["extra"].replace(",", ""))
+        number += extra * (1_000 if match["extra_unit"] else 1)
     marked = bool(match["currency"] or unit or match["rupees"])
     return round(number), marked
 

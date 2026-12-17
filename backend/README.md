@@ -100,7 +100,9 @@ which avoids PowerShell's script-permission errors with `Activate.ps1`.
 
 **Smart search.** Both search endpoints understand everyday searches such as
 "Samsung under ₹1,30,000", "256GB iPhone in stock", "cheapest black phone" or
-"phones between 70k and 1 lakh" (`app/smart_query.py`). They return what was
+"phones between 70k and 1 lakh" (`app/smart_query.py`). Prices can also be
+written the way speech services write them ("1 lakh 30 thousand",
+"rupees 80,000"), so voice search on the website works with the same rules. They return what was
 understood as `understood` chips (each with `without`, the search minus that
 part) and filter by the real brand, price, storage, colour and stock data.
 Words about things the catalogue doesn't record (camera, battery, display,
