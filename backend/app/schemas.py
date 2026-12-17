@@ -238,3 +238,38 @@ class SessionOut(ApiModel):
     """Who is signed in on this browser; customer is null when nobody is."""
 
     customer: CustomerOut | None
+
+
+# ---------------------------------------------------------------------------
+# Search
+# ---------------------------------------------------------------------------
+
+
+class ProductSuggestion(ApiModel):
+    slug: str
+    brand: str
+    name: str
+    category_slug: str
+    from_price: float  # lowest price of the variants on sale
+    from_mrp: float  # MRP of that same variant
+    colours: list[str]  # colour hex codes, at most 5
+    colour_count: int
+    storage_options: list[int]
+
+
+class BrandSuggestion(ApiModel):
+    name: str
+    product_count: int
+
+
+class CategorySuggestion(ApiModel):
+    slug: str
+    name: str
+    product_count: int
+
+
+class SearchSuggestionsOut(ApiModel):
+    query: str
+    products: list[ProductSuggestion]
+    brands: list[BrandSuggestion]
+    categories: list[CategorySuggestion]

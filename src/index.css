@@ -5,15 +5,19 @@
  * utility classes. For example:
  *   --color-ink      ->  text-ink, bg-ink, border-ink
  *   --font-sans      ->  font-sans
+ *   --font-ui        ->  font-ui
  *   --ease-premium   ->  ease-premium
  * Change a value here and every page that uses it updates.
  */
 @import 'tailwindcss';
 
 @theme {
-  /* Typography: one self-hosted variable font for the whole site */
+  /* Typography: self-hosted variable fonts. Manrope for the site; Inter,
+     made for small text and numbers on screens, for the search interface. */
   --font-sans:
     'Manrope Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-ui:
+    'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
 
   /* Colours: warm neutrals, near-black ink and a single accent */
   --color-canvas: #f7f7f5; /* page background */

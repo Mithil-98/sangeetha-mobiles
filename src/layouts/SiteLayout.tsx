@@ -2,6 +2,7 @@ import { Outlet, ScrollRestoration } from 'react-router'
 import { CartDrawerProvider } from '../components/cart/CartDrawerProvider'
 import { Footer } from '../components/layout/Footer'
 import { Header } from '../components/layout/Header'
+import { SearchProvider } from '../components/search/SearchProvider'
 
 /**
  * The frame shared by every page: header on top, footer at the bottom.
@@ -10,15 +11,17 @@ import { Header } from '../components/layout/Header'
 export function SiteLayout() {
   return (
     <CartDrawerProvider>
-      <div className="flex min-h-svh flex-col">
-        <Header />
-        <main className="flex-1">
-          <Outlet />
-        </main>
-        <Footer />
-        {/* Starts each new page at the top, and restores the position on Back */}
-        <ScrollRestoration />
-      </div>
+      <SearchProvider>
+        <div className="flex min-h-svh flex-col">
+          <Header />
+          <main className="flex-1">
+            <Outlet />
+          </main>
+          <Footer />
+          {/* Starts each new page at the top, and restores the position on Back */}
+          <ScrollRestoration />
+        </div>
+      </SearchProvider>
     </CartDrawerProvider>
   )
 }

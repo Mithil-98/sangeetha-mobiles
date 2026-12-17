@@ -12,10 +12,11 @@ backend/
 │   ├── auth.py        Who is signed in (session cookie)
 │   ├── security.py    Password hashing, sign-in tokens, attempt limits
 │   ├── pincodes.py    Which state a PIN code belongs to
+│   ├── search.py      Search matching (words, no-space searches like "s25ultra")
 │   ├── database.py    PostgreSQL connection (SQLAlchemy)
 │   ├── models.py      Python classes mapped to the database tables
 │   ├── schemas.py     Shape of the JSON sent and received, with validation
-│   └── routers/       One file per group of endpoints (health, catalogue, orders, auth, account)
+│   └── routers/       One file per group of endpoints (health, catalogue, orders, auth, account, search)
 ├── .env.example       Template for your private .env file
 └── requirements.txt   Python packages
 ```
@@ -94,6 +95,7 @@ which avoids PowerShell's script-permission errors with `Activate.ps1`.
 | GET | `/api/auth/me` | Who is signed in (`customer` is null if nobody) |
 | GET | `/api/account/orders` | The signed-in customer's orders, newest first |
 | GET | `/api/account/orders/{orderNumber}` | One of the signed-in customer's orders |
+| GET | `/api/search/suggestions?q=gal` | Live search: matching products, brands and categories (empty `q` lists brands and categories) |
 
 Requests that change something (POST) are refused with 403 when the browser
 says they come from a website not listed in `CORS_ORIGINS`.

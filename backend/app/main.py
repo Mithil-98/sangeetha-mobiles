@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.routers import account, auth, catalogue, health, orders
+from app.routers import account, auth, catalogue, health, orders, search
 
 app = FastAPI(
     title="Sangeetha Mobiles API",
@@ -57,3 +57,4 @@ app.include_router(catalogue.router)
 app.include_router(orders.router)
 app.include_router(auth.router)
 app.include_router(account.router)
+app.include_router(search.router)

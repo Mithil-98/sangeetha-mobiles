@@ -1,0 +1,424 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { ArrowRight, CornerDownLeft, LayoutGrid, Loader2, Search, X } from 'lucide-react'
+import { useNavigate } from 'react-router'
+import { getPlaceholderArt } from '../../config/placeholderArt'
+import { useSearchSuggestions } from '../../hooks/useSearch'
+import type { SearchSuggestions } from '../../types/search'
+import { formatStorage } from '../../utils/catalogueFilters'
+import { trapFocus } from '../../utils/focusTrap'
+import { formatPrice } from '../../utils/formatPrice'
+import { easePremium } from '../../utils/motion'
+import { tintedCanvas } from '../../utils/pageTint'
+import { fullProductName } from '../../utils/productName'
+import { PhoneVisual } from '../product/PhoneVisual'
+import { HighlightMatch } from './HighlightMatch'
+
+interface SearchOverlayProps {
+  open: boolean
+  onClose: () => void
+}
+
+/** The Spotlight-style search: a dialog with a search box and live suggestions. */
+export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const previouslyFocused = document.activeElement as HTMLElement | null
+    document.body.style.overflow = 'hidden'
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+      else if (event.key === 'Tab' && panelRef.current) trapFocus(event, panelRef.current)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', handleKeyDown)
+      if (previouslyFocused?.isConnected) previouslyFocused.focus()
+    }
+  }, [open, onClose])
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div
+            key="search-backdrop"
+            aria-hidden="true"
+            className="fixed inset-0 z-[60] bg-ink/30 backdrop-blur-[2px]"
+            onClick={onClose}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          />
+          {/* Phones: full screen. Larger screens: a panel near the top, like Spotlight. */}
+          <div className="pointer-events-none fixed inset-0 z-[60] flex justify-center sm:items-start sm:px-6 sm:pt-[10vh]">
+            <motion.div
+              key="search-panel"
+              ref={panelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Search"
+              className="pointer-events-auto flex size-full flex-col overflow-hidden bg-surface font-ui shadow-2xl sm:h-auto sm:max-h-[min(40rem,80vh)] sm:max-w-2xl sm:rounded-3xl sm:ring-1 sm:ring-black/5"
+              initial={{ opacity: 0, y: -12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.98 }}
+              transition={{ duration: 0.28, ease: easePremium }}
+            >
+              <SearchPanel onClose={onClose} />
+            </motion.div>
+          </div>
+        </>
+      )}
+    </AnimatePresence>
+  )
+}
+
+type Option =
+  | { kind: 'product'; id: string; href: string; product: SearchSuggestions['products'][number] }
+  | { kind: 'brand'; id: string; href: string; name: string; productCount: number }
+  | { kind: 'category'; id: string; href: string; name: string; productCount: number }
+
+// Category pages that exist on the site. Others aren't offered as links.
+const CATEGORY_PAGES: Record<string, string> = { smartphones: '/smartphones' }
+
+function toOptions(data: SearchSuggestions | undefined, idPrefix: string): Option[] {
+  if (!data) return []
+  return [
+    ...data.products.map(
+      (product): Option => ({
+        kind: 'product',
+        id: `${idPrefix}-product-${product.slug}`,
+        href: `/smartphones/${product.slug}`,
+        product,
+      }),
+    ),
+    ...data.brands.map(
+      (brand): Option => ({
+        kind: 'brand',
+        id: `${idPrefix}-brand-${brand.name.toLowerCase()}`,
+        href: `/smartphones?brand=${encodeURIComponent(brand.name)}`,
+        name: brand.name,
+        productCount: brand.productCount,
+      }),
+    ),
+    ...data.categories
+      .filter((category) => CATEGORY_PAGES[category.slug])
+      .map(
+        (category): Option => ({
+          kind: 'category',
+          id: `${idPrefix}-category-${category.slug}`,
+          href: CATEGORY_PAGES[category.slug],
+          name: category.name,
+          productCount: category.productCount,
+        }),
+      ),
+  ]
+}
+
+const phones = (count: number) => `${count} ${count === 1 ? 'phone' : 'phones'}`
+
+/** The search box and the suggestions. Mounted fresh each time search opens. */
+function SearchPanel({ onClose }: { onClose: () => void }) {
+  const navigate = useNavigate()
+  const idPrefix = useId().replace(/:/g, '')
+  const listboxId = `${idPrefix}-listbox`
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const [query, setQuery] = useState('')
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const suggestions = useSearchSuggestions(query, true)
+
+  const options = toOptions(suggestions.data, idPrefix)
+  // The highlighted option: the one chosen with the arrows or mouse, else the first.
+  const activeIndex = Math.max(
+    0,
+    options.findIndex((option) => option.id === activeId),
+  )
+  const active = options[activeIndex]
+  const shownQuery = suggestions.data?.query ?? ''
+  const hasQuery = shownQuery.length > 0
+
+  useEffect(() => {
+    inputRef.current?.focus()
+  }, [])
+
+  // Keep the highlighted option in view when moving with the arrow keys.
+  useEffect(() => {
+    if (!active) return
+    document.getElementById(active.id)?.scrollIntoView({ block: 'nearest' })
+  }, [active])
+
+  const go = (option: Option | undefined) => {
+    if (!option) return
+    onClose()
+    navigate(option.href)
+  }
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      if (options.length === 0) return
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      setActiveId(options[(activeIndex + step + options.length) % options.length].id)
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      go(active)
+    }
+  }
+
+  const products = options.filter((option) => option.kind === 'product')
+  const brands = options.filter((option) => option.kind === 'brand')
+  const categories = options.filter((option) => option.kind === 'category')
+  const busy = suggestions.isFetching || suggestions.isTyping
+
+  const announcement = suggestions.isError
+    ? "Search isn't available right now."
+    : !suggestions.data || suggestions.isTyping
+      ? ''
+      : hasQuery && options.length === 0
+        ? `No matches for ${shownQuery}.`
+        : `${options.length} ${options.length === 1 ? 'suggestion' : 'suggestions'}. Use the up and down arrows to choose.`
+
+  const renderOption = (option: Option, index: number) => {
+    const isActive = option.id === active?.id
+    return (
+      <motion.div
+        key={option.id}
+        id={option.id}
+        role="option"
+        aria-selected={isActive}
+        onMouseMove={() => option.id !== activeId && setActiveId(option.id)}
+        onClick={() => go(option)}
+        initial={{ opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: easePremium, delay: Math.min(index, 8) * 0.02 }}
+        className={`flex cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors duration-150 ${
+          isActive ? 'bg-ink/[0.05]' : ''
+        }`}
+      >
+        <OptionContent option={option} query={shownQuery} />
+        <CornerDownLeft
+          aria-hidden="true"
+          className={`size-4 shrink-0 text-ink-subtle max-sm:hidden ${isActive ? 'opacity-100' : 'opacity-0'}`}
+          strokeWidth={1.75}
+        />
+      </motion.div>
+    )
+  }
+
+  const group = (key: string, label: string, items: Option[], offset: number) =>
+    items.length > 0 && (
+      <div role="group" aria-labelledby={`${idPrefix}-group-${key}`} className="py-2">
+        <p
+          id={`${idPrefix}-group-${key}`}
+          role="presentation"
+          className="px-3 pt-1 pb-2 text-xs font-medium tracking-wide text-ink-muted uppercase"
+        >
+          {label}
+        </p>
+        {items.map((option, index) => renderOption(option, offset + index))}
+      </div>
+    )
+
+  return (
+    <>
+      {/* Search box */}
+      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-line px-4 sm:h-[4.5rem] sm:px-5">
+        {busy && hasQuery ? (
+          <Loader2 aria-hidden="true" className="size-5 shrink-0 animate-spin text-ink-subtle" />
+        ) : (
+          <Search aria-hidden="true" className="size-5 shrink-0 text-ink-muted" strokeWidth={1.75} />
+        )}
+        <input
+          ref={inputRef}
+          type="text"
+          role="combobox"
+          aria-label="Search phones, brands and categories"
+          aria-expanded={options.length > 0}
+          aria-controls={listboxId}
+          aria-activedescendant={active?.id}
+          aria-autocomplete="list"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setActiveId(null)
+          }}
+          onKeyDown={handleKeyDown}
+          placeholder="Search phones, brands…"
+          inputMode="search"
+          enterKeyHint="go"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={100}
+          className="min-w-0 flex-1 bg-transparent text-lg text-ink outline-none placeholder:text-ink-subtle sm:text-xl"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('')
+              setActiveId(null)
+              inputRef.current?.focus()
+            }}
+            aria-label="Clear search"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-ink/5 hover:text-ink"
+          >
+            <X className="size-4" strokeWidth={2} />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onClose}
+          className="shrink-0 text-sm font-medium text-ink-muted transition hover:text-ink sm:hidden"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close search"
+          className="shrink-0 rounded-lg border border-line px-2 py-1 text-xs font-medium text-ink-muted transition hover:border-ink hover:text-ink max-sm:hidden"
+        >
+          esc
+        </button>
+      </div>
+
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+
+      {/* Suggestions */}
+      <div className="flex-1 overflow-y-auto overscroll-contain px-2 pb-2 sm:px-3">
+        {suggestions.isError ? (
+          <div className="px-4 py-12 text-center">
+            <p className="font-medium">Search isn't available right now</p>
+            <button
+              type="button"
+              onClick={() => suggestions.refetch()}
+              className="mt-3 text-sm text-ink-muted underline underline-offset-4 hover:text-ink"
+            >
+              Try again
+            </button>
+          </div>
+        ) : hasQuery && options.length === 0 && !busy ? (
+          <div className="px-4 py-12 text-center">
+            <p className="font-medium break-words">No matches for “{shownQuery}”</p>
+            <p className="mt-1 text-sm text-ink-muted">Try a brand or model name, like Galaxy or iPhone.</p>
+            <button
+              type="button"
+              onClick={() => {
+                onClose()
+                navigate('/smartphones')
+              }}
+              className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink underline underline-offset-4"
+            >
+              Browse all smartphones
+              <ArrowRight className="size-4" />
+            </button>
+          </div>
+        ) : (
+          <div id={listboxId} role="listbox" aria-label="Suggestions">
+            {group('phones', 'Phones', products, 0)}
+            {group('brands', hasQuery ? 'Brands' : 'Browse by brand', brands, products.length)}
+            {group('categories', 'Categories', categories, products.length + brands.length)}
+          </div>
+        )}
+      </div>
+
+      {/* Keyboard hints, for keyboard and mouse users on larger screens */}
+      <div
+        aria-hidden="true"
+        className="flex shrink-0 items-center gap-4 border-t border-line px-5 py-3 text-xs text-ink-muted max-sm:hidden"
+      >
+        <span className="flex items-center gap-1.5">
+          <Kbd>↑</Kbd>
+          <Kbd>↓</Kbd> to choose
+        </span>
+        <span className="flex items-center gap-1.5">
+          <Kbd>↵</Kbd> to open
+        </span>
+        <span className="flex items-center gap-1.5">
+          <Kbd>esc</Kbd> to close
+        </span>
+      </div>
+    </>
+  )
+}
+
+function Kbd({ children }: { children: string }) {
+  return (
+    <kbd className="inline-flex min-w-5 items-center justify-center rounded-md border border-line px-1 py-0.5 font-ui text-[11px] text-ink-muted">
+      {children}
+    </kbd>
+  )
+}
+
+function OptionContent({ option, query }: { option: Option; query: string }) {
+  if (option.kind === 'product') {
+    const { product } = option
+    const colour = product.colours[0] ?? '#8e8e95'
+    const details = [
+      ...product.storageOptions.map(formatStorage),
+      product.colourCount > 1 ? `${product.colourCount} colours` : null,
+    ].filter((part): part is string => Boolean(part))
+    return (
+      <>
+        <span
+          aria-hidden="true"
+          className="flex h-12 w-10 shrink-0 items-center justify-center rounded-xl"
+          style={{ backgroundColor: tintedCanvas(colour) }}
+        >
+          <PhoneVisual
+            colorHex={colour}
+            lensCount={getPlaceholderArt(product.slug).lensCount}
+            className="h-[74%] shadow-none"
+          />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] break-words text-ink">
+            <HighlightMatch text={fullProductName(product.brand, product.name)} query={query} />
+          </span>
+          <span className="mt-0.5 block text-xs text-ink-muted">
+            {details.map((part, index) => (
+              // Each part stays whole ("256 GB"); lines break between parts
+              <span key={part}>
+                {index > 0 && ' · '}
+                <span className="whitespace-nowrap">{part}</span>
+              </span>
+            ))}
+          </span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="block text-[11px] text-ink-muted">From</span>
+          <span className="block text-sm font-medium text-ink tabular-nums">{formatPrice(product.fromPrice)}</span>
+        </span>
+      </>
+    )
+  }
+
+  const isBrand = option.kind === 'brand'
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="flex h-12 w-10 shrink-0 items-center justify-center rounded-xl bg-canvas text-sm font-semibold text-ink"
+      >
+        {isBrand ? option.name.charAt(0) : <LayoutGrid className="size-4" strokeWidth={1.75} />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] break-words text-ink">
+          <HighlightMatch text={option.name} query={query} />
+        </span>
+        <span className="mt-0.5 block text-xs text-ink-muted">
+          {isBrand ? 'Brand' : 'Category'} · {phones(option.productCount)}
+        </span>
+      </span>
+    </>
+  )
+}

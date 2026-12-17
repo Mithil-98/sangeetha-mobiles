@@ -5,34 +5,13 @@ import { Link } from 'react-router'
 import { useCart } from '../../hooks/useCart'
 import { formatPrice } from '../../utils/formatPrice'
 import { pickThemeColours, tintGlowLayers, tintedCanvas } from '../../utils/pageTint'
+import { trapFocus } from '../../utils/focusTrap'
 import { easePremium } from '../../utils/motion'
 import { CartLineItem } from './CartLineItem'
 
 interface CartDrawerProps {
   open: boolean
   onClose: () => void
-}
-
-const FOCUSABLE = 'a[href], button:not([disabled]), input, select, [tabindex]:not([tabindex="-1"])'
-
-/** Keeps Tab and Shift+Tab inside the open drawer, as a modal dialog should. */
-function trapFocus(event: KeyboardEvent, container: HTMLElement) {
-  const focusable = [...container.querySelectorAll<HTMLElement>(FOCUSABLE)]
-  if (focusable.length === 0) return
-  const first = focusable[0]
-  const last = focusable[focusable.length - 1]
-  const active = document.activeElement
-
-  if (!container.contains(active)) {
-    event.preventDefault()
-    first.focus()
-  } else if (event.shiftKey && active === first) {
-    event.preventDefault()
-    last.focus()
-  } else if (!event.shiftKey && active === last) {
-    event.preventDefault()
-    first.focus()
-  }
 }
 
 /** The cart, sliding in from the right as a modal dialog. */

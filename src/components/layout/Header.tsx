@@ -4,6 +4,7 @@ import { motion } from 'motion/react'
 import { NavLink } from 'react-router'
 import { primaryNav } from '../../config/navigation'
 import { useCartDrawer } from '../../context/cartDrawerContext'
+import { useSearch } from '../../context/searchContext'
 import { useSession } from '../../hooks/useAccount'
 import { useCart } from '../../hooks/useCart'
 import { useScrolled } from '../../hooks/useScrolled'
@@ -20,6 +21,7 @@ export function Header() {
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const { itemCount } = useCart()
   const { openCart } = useCartDrawer()
+  const { openSearch } = useSearch()
   const { customer } = useSession()
 
   return (
@@ -51,7 +53,16 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-[4px]">
-          <IconButton label="Search">
+          <IconButton
+            label="Search"
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Control+K Meta+K /"
+            title="Search (Ctrl+K)"
+            onClick={() => {
+              setMenuOpen(false)
+              openSearch()
+            }}
+          >
             <Search className="size-[20px]" strokeWidth={1.75} />
           </IconButton>
           <IconLink
