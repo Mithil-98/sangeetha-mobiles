@@ -18,7 +18,6 @@ function AccountOverview({ customer }: { customer: Customer }) {
   const orders = useMyOrders(true)
   const signOut = useSignOut()
 
-  const firstName = customer.fullName.split(/\s+/)[0]
   const memberSince = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(
     new Date(customer.createdAt),
   )
@@ -29,7 +28,9 @@ function AccountOverview({ customer }: { customer: Customer }) {
 
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div className="min-w-0">
-          <h1 className="text-4xl font-semibold tracking-tight break-words sm:text-5xl">Hello, {firstName}</h1>
+          <h1 className="text-4xl font-semibold tracking-tight text-balance break-words hyphens-auto max-[22rem]:text-3xl sm:text-5xl">
+            Hello, {customer.fullName}
+          </h1>
           <p className="mt-3 text-ink-muted [overflow-wrap:anywhere]">{customer.email}</p>
           <p className="mt-1 text-sm text-ink-muted">Member since {memberSince}</p>
         </div>

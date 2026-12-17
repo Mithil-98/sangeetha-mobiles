@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { getPlaceholderArt } from '../../config/placeholderArt'
 import type { PlacedOrder } from '../../types/order'
 import { formatPrice } from '../../utils/formatPrice'
+import { pickThemeColours, tintGlow, tintedCanvas } from '../../utils/pageTint'
 import { fullProductName } from '../../utils/productName'
 import { PhoneVisual } from '../product/PhoneVisual'
 
@@ -19,6 +20,20 @@ export function OrderSummaryCard({ order }: { order: PlacedOrder }) {
   const placedOn = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(new Date(order.createdAt))
   const [first, ...rest] = order.items
   const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0)
+  // The picture tile takes the colour of the phone this order spent most on,
+  // like the checkout and order pages.
+  const [main, second] = pickThemeColours(
+    order.items.map((item) => ({ colorHex: item.colorHex ?? null, total: item.lineTotal })),
+  )
+  const tileStyle = main
+    ? {
+        backgroundColor: tintedCanvas(main),
+        backgroundImage: [
+          `radial-gradient(70% 55% at 50% 40%, ${tintGlow(main, 0.15)}, transparent 75%)`,
+          ...(second ? [`radial-gradient(60% 50% at 100% 100%, ${tintGlow(second)}, transparent 75%)`] : []),
+        ].join(', '),
+      }
+    : undefined
   const title = first ? `${fullProductName(first.brand, first.productName)}${rest.length ? ` + ${rest.length} more` : ''}` : 'Order'
 
   return (
@@ -26,7 +41,11 @@ export function OrderSummaryCard({ order }: { order: PlacedOrder }) {
       to={`/account/orders/${encodeURIComponent(order.orderNumber)}`}
       className="group flex items-center gap-3 rounded-3xl border border-line bg-surface p-4 transition duration-300 ease-premium hover:border-ink sm:gap-6 sm:p-5"
     >
-      <span aria-hidden="true" className="flex h-16 w-12 shrink-0 items-center justify-center gap-0.5 rounded-xl bg-canvas sm:h-20 sm:w-16 sm:gap-1 sm:rounded-2xl">
+      <span
+        aria-hidden="true"
+        style={tileStyle}
+        className="flex h-16 w-12 shrink-0 items-center justify-center gap-0.5 rounded-xl bg-canvas sm:h-20 sm:w-16 sm:gap-1 sm:rounded-2xl"
+      >
         {order.items.slice(0, 2).map((item) => (
           <PhoneVisual
             key={item.sku}
