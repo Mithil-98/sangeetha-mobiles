@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
 import { Mic, MicOff } from 'lucide-react'
 import { easePremium } from '../../utils/motion'
+import { VOICE_LANGUAGES, isVoiceLanguage, voiceLanguageName, type VoiceLanguage } from '../../utils/voiceLanguage'
 
 /** The short, honest explanation of where the voice goes. */
 export const VOICE_PRIVACY_TEXT =
@@ -34,8 +35,56 @@ export function MicButton({ listening, onClick }: { listening: boolean; onClick:
   )
 }
 
-/** Shown under the field while listening: a small sound-wave and the privacy line. */
-export function ListeningBar() {
+/**
+ * The language voice search listens in: a compact chip beside the mic.
+ * A real <select> sits over it (invisible), so keyboards and screen
+ * readers get a native control with the full language names.
+ */
+export function VoiceLanguageChip({
+  value,
+  onChange,
+  className = '',
+}: {
+  value: VoiceLanguage
+  onChange: (language: VoiceLanguage) => void
+  className?: string
+}) {
+  const current = VOICE_LANGUAGES.find((language) => language.code === value) ?? VOICE_LANGUAGES[0]
+  return (
+    <span
+      title={`Voice language: ${current.name}`}
+      className={`relative inline-flex h-7 shrink-0 items-center rounded-full px-2 text-xs font-medium text-ink-muted ring-1 ring-black/10 transition focus-within:ring-2 focus-within:ring-ink hover:text-ink ${className}`}
+    >
+      <span aria-hidden="true" lang={current.code}>
+        {current.short}
+      </span>
+      <select
+        aria-label="Voice search language"
+        value={value}
+        onChange={(event) => {
+          if (isVoiceLanguage(event.target.value)) onChange(event.target.value)
+        }}
+        className="absolute inset-0 cursor-pointer opacity-0"
+      >
+        {VOICE_LANGUAGES.map((language) => (
+          <option key={language.code} value={language.code} lang={language.code}>
+            {language.name}
+          </option>
+        ))}
+      </select>
+    </span>
+  )
+}
+
+/** Shown under the field while listening: a small sound-wave, how to finish, and the privacy line. */
+export function ListeningBar({
+  language,
+  onLanguage,
+}: {
+  language: VoiceLanguage
+  /** On phones the language chip lives here, not in the crowded search box. */
+  onLanguage: (language: VoiceLanguage) => void
+}) {
   return (
     <div className="px-5 pb-3 sm:px-6">
       <p className="flex items-center gap-3 text-sm font-medium text-ink">
@@ -49,8 +98,10 @@ export function ListeningBar() {
             />
           ))}
         </span>
-        Listening… speak now
+        Listening in {voiceLanguageName(language)}…
+        <VoiceLanguageChip value={language} onChange={onLanguage} className="ml-auto sm:hidden" />
       </p>
+      <p className="mt-1 text-xs text-ink-muted">Take your time: short pauses are fine. Tap the mic when you're done.</p>
       <p className="mt-1.5 text-xs text-ink-muted">{VOICE_PRIVACY_TEXT}</p>
     </div>
   )

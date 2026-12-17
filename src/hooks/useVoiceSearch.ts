@@ -53,89 +53,220 @@ const ERROR_MESSAGES: Record<string, string> = {
   'service-not-allowed': "Your browser's speech service isn't available here. Try typing instead.",
   'audio-capture': 'No microphone was found.',
   network: "Voice search needs an internet connection, because your browser's speech service works online.",
-  'no-speech': "Didn't catch that. Tap the microphone and try again.",
-  'language-not-supported': "Your browser's speech service doesn't support this language.",
+  'language-not-supported': "Your browser's speech service doesn't support this language yet. Try English, or type instead.",
 }
+
+/** Not errors: nothing was heard, so say so gently. */
+const NOTHING_HEARD = "Didn't hear anything. Tap the microphone and try again."
+
+// How patient listening is. Browsers end a recognition session after a
+// short pause; this hook quietly starts a new one, so a 1–2 second pause
+// mid-sentence never cuts the shopper off.
+export const SILENCE_AFTER_SPEECH_MS = 2500 // stop this long after the last words
+export const WAIT_FOR_SPEECH_MS = 8000 // give up if nothing is said at all
+export const MAX_LISTEN_MS = 20000 // a hard stop, however long it goes on
+const MAX_RESTARTS = 8
 
 export type VoiceStatus = 'idle' | 'listening' | 'error'
 
 interface VoiceSearchOptions {
+  /** The language to listen for, e.g. "hi-IN" */
+  lang: string
   /** Called with the words heard so far, while speaking. */
   onInterim: (text: string) => void
-  /** Called once with the final words. */
+  /** Called once with the final words ("" if nothing was heard). */
   onFinal: (text: string) => void
 }
 
-/** Starts and stops listening, and reports what was heard. */
-export function useVoiceSearch({ onInterim, onFinal }: VoiceSearchOptions) {
+const tidy = (text: string) => text.replace(/\s+/g, ' ').replace(/[.?!।]+$/, '').trim()
+
+/**
+ * Starts and stops listening, and reports what was heard. Listening goes on
+ * through short pauses and ends when the shopper taps stop, after a
+ * longer silence once they've spoken, or on a real error.
+ */
+export function useVoiceSearch({ lang, onInterim, onFinal }: VoiceSearchOptions) {
   const [supported] = useState(() => getRecognition() !== null)
   const [status, setStatus] = useState<VoiceStatus>('idle')
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const recognitionRef = useRef<Recognition | null>(null)
+  const sessionRef = useRef<{ stop: () => void; cancel: () => void } | null>(null)
   // Always call the latest callbacks, without restarting recognition.
   const callbacks = useRef({ onInterim, onFinal })
   useEffect(() => {
     callbacks.current = { onInterim, onFinal }
   })
 
+  /** Finish now, keeping the words heard so far (the mic button). */
   const stop = useCallback(() => {
-    recognitionRef.current?.stop()
+    sessionRef.current?.stop()
+  }, [])
+  /** Stop and forget what was heard (Esc): the box goes back to what it had. */
+  const cancel = useCallback(() => {
+    sessionRef.current?.cancel()
   }, [])
 
-  const start = useCallback(() => {
-    const Recognition = getRecognition()
-    if (!Recognition || recognitionRef.current) return
-    const recognition = new Recognition()
-    recognition.lang = 'en-IN'
-    recognition.interimResults = true
-    recognition.continuous = false
-    recognition.maxAlternatives = 1
-    let heardFinal = false
+  const start = useCallback(
+    (language: string = lang) => {
+      const Recognition = getRecognition()
+      if (!Recognition || sessionRef.current) return
+      const startedAt = Date.now()
+      let kept = '' // final words from earlier sessions
+      let sessionFinal = ''
+      let interim = ''
+      let stopping = false
+      let failed = false
+      let cancelled = false
+      let ended = false
+      let restarts = 0
+      const timers: { silence?: ReturnType<typeof setTimeout>; max?: ReturnType<typeof setTimeout> } = {}
 
-    recognition.onresult = (event) => {
-      let text = ''
-      let final = false
-      for (let index = 0; index < event.results.length; index++) {
-        const result = event.results[index]
-        text += result[0]?.transcript ?? ''
-        if (result.isFinal) final = true
+      const words = () => tidy(`${kept} ${sessionFinal} ${interim}`)
+      const clearTimers = () => {
+        clearTimeout(timers.silence)
+        clearTimeout(timers.max)
       }
-      // Speech services sometimes add a full stop or question mark.
-      text = text.replace(/[.?!]+$/, '').trim()
-      if (final) {
-        heardFinal = true
+      const finish = () => {
+        if (stopping) return
+        stopping = true
+        clearTimers()
+        try {
+          recognitionRef.current?.stop()
+        } catch {
+          end()
+        }
+      }
+      const waitFor = (ms: number) => {
+        clearTimeout(timers.silence)
+        timers.silence = setTimeout(finish, ms)
+      }
+      // Called once, when listening is really over.
+      const end = () => {
+        if (ended) return
+        ended = true
+        clearTimers()
+        recognitionRef.current = null
+        sessionRef.current = null
+        const text = cancelled ? '' : words()
+        if (failed) setStatus('error')
+        else {
+          setStatus('idle')
+          if (!text && !cancelled) setNotice(NOTHING_HEARD)
+        }
         callbacks.current.onFinal(text)
-      } else {
-        callbacks.current.onInterim(text)
       }
-    }
-    recognition.onerror = (event) => {
-      if (event.error === 'aborted') return // stopped on purpose
-      setError(ERROR_MESSAGES[event.error] ?? "Voice search didn't work this time. Try again, or type instead.")
-      setStatus('error')
-    }
-    recognition.onend = () => {
-      recognitionRef.current = null
-      setStatus((current) => (current === 'error' ? 'error' : 'idle'))
-      if (!heardFinal) callbacks.current.onFinal('')
-    }
 
-    recognitionRef.current = recognition
-    setError(null)
-    setStatus('listening')
-    try {
-      recognition.start()
-    } catch {
-      recognitionRef.current = null
-      setError("Voice search didn't start. Try again, or type instead.")
-      setStatus('error')
-    }
-  }, [])
+      const listen = () => {
+        const recognition = new Recognition()
+        recognition.lang = language
+        recognition.interimResults = true
+        recognition.continuous = true
+        recognition.maxAlternatives = 1
+        sessionFinal = ''
+        interim = ''
+
+        recognition.onresult = (event) => {
+          let finalText = ''
+          let interimText = ''
+          for (let index = 0; index < event.results.length; index++) {
+            const result = event.results[index]
+            // Speech services end each phrase with a full stop: drop it, so
+            // phrases joined across a pause read as one search.
+            const transcript = tidy(result[0]?.transcript ?? '')
+            if (result.isFinal) finalText += ` ${transcript}`
+            else interimText += ` ${transcript}`
+          }
+          sessionFinal = finalText
+          interim = interimText
+          const text = words()
+          if (text) {
+            callbacks.current.onInterim(text)
+            waitFor(SILENCE_AFTER_SPEECH_MS) // each new word resets the pause
+          }
+        }
+        recognition.onerror = (event) => {
+          // A pause or nothing said yet: not a failure, keep listening.
+          if (event.error === 'no-speech' || event.error === 'aborted') return
+          failed = true
+          setError(ERROR_MESSAGES[event.error] ?? "Voice search didn't work this time. Try again, or type instead.")
+          finish()
+        }
+        recognition.onend = () => {
+          // The browser ended the session on a pause: start another one,
+          // keeping the words heard so far.
+          const timeLeft = MAX_LISTEN_MS - (Date.now() - startedAt)
+          if (!stopping && !failed && timeLeft > 500 && restarts < MAX_RESTARTS) {
+            kept = tidy(`${kept} ${sessionFinal} ${interim}`)
+            restarts += 1
+            try {
+              listen()
+              return
+            } catch {
+              // fall through and end
+            }
+          }
+          end()
+        }
+        recognitionRef.current = recognition
+        recognition.start()
+      }
+
+      sessionRef.current = {
+        stop: finish,
+        cancel: () => {
+          stopping = true
+          cancelled = true
+          const recognition = recognitionRef.current
+          if (recognition) {
+            recognition.onresult = recognition.onerror = recognition.onend = null
+            recognition.abort()
+          }
+          end()
+        },
+      }
+      setError(null)
+      setNotice(null)
+      setStatus('listening')
+      waitFor(WAIT_FOR_SPEECH_MS)
+      timers.max = setTimeout(finish, MAX_LISTEN_MS)
+      try {
+        listen()
+      } catch {
+        clearTimers()
+        recognitionRef.current = null
+        sessionRef.current = null
+        setError("Voice search didn't start. Try again, or type instead.")
+        setStatus('error')
+      }
+    },
+    [lang],
+  )
 
   // Stop listening when search closes.
-  useEffect(() => () => recognitionRef.current?.abort(), [])
+  useEffect(
+    () => () => {
+      const recognition = recognitionRef.current
+      if (recognition) {
+        recognition.onresult = recognition.onerror = recognition.onend = null
+        recognition.abort()
+      }
+      sessionRef.current = null
+    },
+    [],
+  )
 
-  return { supported, status, listening: status === 'listening', error, start, stop }
+  return {
+    supported,
+    status,
+    listening: status === 'listening',
+    error,
+    notice,
+    start,
+    stop,
+    cancel,
+    dismissNotice: () => setNotice(null),
+  }
 }
 
 // ---------------------------------------------------------------------------

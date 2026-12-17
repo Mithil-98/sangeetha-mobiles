@@ -10,7 +10,7 @@ interface SwatchPickerProps {
   alternative?: ProductVariant
   onColour: (key: string) => void
   onVariant: (variant: ProductVariant) => void
-  /** Storage chips for the chosen colour (left out when there's only one size, or not wanted) */
+  /** Storage chips for the chosen colour (sold-out sizes crossed out); left out when not wanted */
   storageOptions?: StorageOption[]
   onStorage?: (size: number) => void
 }
@@ -66,7 +66,7 @@ export function SwatchPicker({
         </div>
       )}
 
-      {onStorage && storageOptions.length > 1 && (
+      {onStorage && storageOptions.length > 0 && (
         <div role="radiogroup" aria-label={`Storage of ${name} in ${chosen.colorName ?? 'this colour'}`} className="mt-3 flex flex-wrap gap-1.5">
           {storageOptions.map((option) => {
             const selected = option.size === chosen.storageGb
@@ -80,9 +80,9 @@ export function SwatchPicker({
                 onClick={() => onStorage(option.size)}
                 className={`rounded-full border px-3 py-1 text-xs transition duration-300 ease-premium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
                   selected ? 'border-ink bg-ink text-canvas' : 'border-line text-ink-muted hover:border-ink hover:text-ink'
-                } ${option.inStock ? '' : 'line-through decoration-1'}`}
+                }`}
               >
-                {formatStorage(option.size)}
+                {option.inStock ? formatStorage(option.size) : <s>{formatStorage(option.size)}</s>}
               </button>
             )
           })}

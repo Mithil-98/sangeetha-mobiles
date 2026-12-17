@@ -53,7 +53,8 @@ import { ComboCards, InstantAnswerCards } from './SearchExtras'
 import { SpotlightPreview } from './SpotlightPreview'
 import { LensScanner } from './LensScanner'
 import { PhotoButton, PhotoCard, ScanButton } from './VisualSearch'
-import { ListeningBar, MicButton, VoiceNote } from './VoiceSearch'
+import { ListeningBar, MicButton, VoiceLanguageChip, VoiceNote } from './VoiceSearch'
+import { loadVoiceLanguage, saveVoiceLanguage, type VoiceLanguage } from '../../utils/voiceLanguage'
 
 interface SearchOverlayProps {
   open: boolean
@@ -339,23 +340,40 @@ function SearchPanel({ onClose, onWideChange }: { onClose: () => void; onWideCha
   // nothing is heard, the box goes back to what was there before.
   const queryBeforeVoice = useRef('')
   const [showVoiceNote, setShowVoiceNote] = useState(false)
+  // The language to listen in (English, Hindi or Telugu), kept on this device.
+  const [voiceLanguage, setVoiceLanguage] = useState<VoiceLanguage>(loadVoiceLanguage)
+  // The exact words heard, shown with how search read them.
+  const [heard, setHeard] = useState<string | null>(null)
   const voice = useVoiceSearch({
+    lang: voiceLanguage,
     onInterim: (text) => {
       setQuery(text)
       setActiveId(null)
     },
     onFinal: (text) => {
       setQuery(text || queryBeforeVoice.current)
+      setHeard(text || null)
       setActiveId(null)
       inputRef.current?.focus()
     },
   })
-  const startListening = () => {
+  const changeVoiceLanguage = (language: VoiceLanguage) => {
+    setVoiceLanguage(language)
+    saveVoiceLanguage(language)
+    // Switching while listening starts again in the new language.
+    if (voice.listening) {
+      voice.stop()
+      window.setTimeout(() => startListeningIn(language), 250)
+    }
+  }
+  const startListeningIn = (language: VoiceLanguage) => {
     queryBeforeVoice.current = query
     setHistoryMessage('')
-    voice.start()
+    setHeard(null)
+    voice.start(language)
     inputRef.current?.focus()
   }
+  const startListening = () => startListeningIn(voiceLanguage)
   const toggleVoice = () => {
     if (voice.listening) voice.stop()
     else if (hasSeenVoiceNote()) startListening()
@@ -369,7 +387,7 @@ function SearchPanel({ onClose, onWideChange }: { onClose: () => void; onWideCha
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       event.stopPropagation()
-      if (listening) voice.stop()
+      if (listening) voice.cancel()
       setShowVoiceNote(false)
       inputRef.current?.focus()
     }
@@ -813,6 +831,7 @@ function SearchPanel({ onClose, onWideChange }: { onClose: () => void; onWideCha
               }
             }}
             onChange={(event) => {
+              voice.dismissNotice()
               if (visual.active) visual.clear()
               setQuery(event.target.value)
               setActiveId(null)
@@ -850,6 +869,9 @@ function SearchPanel({ onClose, onWideChange }: { onClose: () => void; onWideCha
             </button>
           )}
           {/* Only in browsers that can turn speech into text */}
+          {voice.supported && (
+            <VoiceLanguageChip value={voiceLanguage} onChange={changeVoiceLanguage} className="max-sm:hidden" />
+          )}
           {voice.supported && <MicButton listening={voice.listening} onClick={toggleVoice} />}
           {/* On phones these sit under the box, with words, to leave room for typing. */}
           <div className="flex items-center gap-2.5 max-sm:hidden">
@@ -998,10 +1020,15 @@ function SearchPanel({ onClose, onWideChange }: { onClose: () => void; onWideCha
           }}
         />
       )}
-      {voice.listening && <ListeningBar />}
+      {voice.listening && <ListeningBar language={voiceLanguage} onLanguage={changeVoiceLanguage} />}
       {voice.status === 'error' && voice.error && (
-        <p className="mx-5 mb-3 rounded-xl bg-white/55 px-3 py-2 text-sm text-ink ring-1 ring-black/[0.06] sm:mx-6">
+        <p role="alert" className="mx-5 mb-3 rounded-xl bg-white/55 px-3 py-2 text-sm text-ink ring-1 ring-black/[0.06] sm:mx-6">
           {voice.error}
+        </p>
+      )}
+      {voice.status === 'idle' && voice.notice && (
+        <p role="status" className="mx-5 mb-3 text-sm text-ink-muted sm:mx-6">
+          {voice.notice}
         </p>
       )}
 
@@ -1163,6 +1190,11 @@ function SearchPanel({ onClose, onWideChange }: { onClose: () => void; onWideCha
               <p className="flex items-center gap-2 px-3 pt-2 text-sm text-ink-muted">
                 <Sparkles aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
                 <span className="min-w-0 break-words">
+                  {heard === query && (
+                    <>
+                      Heard <span lang={voiceLanguage}>“{heard}”</span> ·{' '}
+                    </>
+                  )}
                   Read as <span className="font-semibold text-ink">“{suggestions.data.normalizedQuery}”</span>
                 </span>
               </p>
