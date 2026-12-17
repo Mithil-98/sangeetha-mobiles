@@ -27,6 +27,9 @@ export interface CategorySuggestion {
 
 export interface SearchSuggestions {
   query: string
+  /** Set when nothing matched as typed and these results are for a spelling
+   *  correction instead, e.g. "Samsung" for "samsng". */
+  correctedQuery?: string | null
   products: ProductSuggestion[]
   brands: BrandSuggestion[]
   categories: CategorySuggestion[]

@@ -20,7 +20,7 @@ from app.schemas import (
     ProductSuggestion,
     SearchSuggestionsOut,
 )
-from app.search import Searchable, rank, words
+from app.search import Searchable, correct_query, rank, vocabulary_of, words
 
 router = APIRouter(prefix="/api", tags=["Search"])
 
@@ -105,17 +105,36 @@ def search_suggestions(
         for product in products
     ]
 
-    return SearchSuggestionsOut(
-        query=query,
-        products=[_product_suggestion(item.key) for item in rank(query, product_items, MAX_PRODUCTS)],
-        brands=[
-            BrandSuggestion(name=item.key, product_count=brand_counts[item.key])
-            for item in rank(query, brand_items, MAX_BRANDS)
-        ],
-        categories=[
-            CategorySuggestion(
-                slug=item.key, name=category_names[item.key], product_count=category_counts[item.key]
-            )
-            for item in rank(query, category_items, MAX_CATEGORIES)
-        ],
+    def matches(text: str) -> SearchSuggestionsOut:
+        return SearchSuggestionsOut(
+            query=query,
+            products=[_product_suggestion(item.key) for item in rank(text, product_items, MAX_PRODUCTS)],
+            brands=[
+                BrandSuggestion(name=item.key, product_count=brand_counts[item.key])
+                for item in rank(text, brand_items, MAX_BRANDS)
+            ],
+            categories=[
+                CategorySuggestion(
+                    slug=item.key, name=category_names[item.key], product_count=category_counts[item.key]
+                )
+                for item in rank(text, category_items, MAX_CATEGORIES)
+            ],
+        )
+
+    result = matches(query)
+    if result.products or result.brands or result.categories:
+        return result
+
+    # Nothing matched: maybe a spelling mistake. Try again with the closest
+    # catalogue words ("samsng" -> "samsung"), and say so in the reply.
+    vocabulary = vocabulary_of(
+        [name for item in product_items + brand_items + category_items for name in item.names]
+        + ["phones mobiles"]
     )
+    corrected = correct_query(query, vocabulary)
+    if corrected:
+        fixed = matches(corrected)
+        if fixed.products or fixed.brands or fixed.categories:
+            fixed.corrected_query = corrected
+            return fixed
+    return result

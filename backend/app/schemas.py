@@ -270,6 +270,9 @@ class CategorySuggestion(ApiModel):
 
 class SearchSuggestionsOut(ApiModel):
     query: str
+    # Set when nothing matched as typed and these are the results for a
+    # spelling correction instead, e.g. "samsung" for "samsng".
+    corrected_query: str | None = None
     products: list[ProductSuggestion]
     brands: list[BrandSuggestion]
     categories: list[CategorySuggestion]

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, CornerDownLeft, LayoutGrid, Loader2, Search, X } from 'lucide-react'
+import { ArrowRight, CornerDownLeft, LayoutGrid, Loader2, Search, Sparkles, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { getPlaceholderArt } from '../../config/placeholderArt'
 import { useSearchSuggestions } from '../../hooks/useSearch'
@@ -47,7 +47,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
           <motion.div
             key="search-backdrop"
             aria-hidden="true"
-            className="fixed inset-0 z-[60] bg-ink/30 backdrop-blur-[2px]"
+            className="fixed inset-0 z-[60] bg-ink/20"
             onClick={onClose}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -62,7 +62,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
               role="dialog"
               aria-modal="true"
               aria-label="Search"
-              className="pointer-events-auto flex size-full flex-col overflow-hidden bg-surface font-ui shadow-2xl sm:h-auto sm:max-h-[min(40rem,80vh)] sm:max-w-2xl sm:rounded-3xl sm:ring-1 sm:ring-black/5"
+              className="glass-panel pointer-events-auto flex size-full flex-col overflow-hidden font-ui shadow-[0_24px_80px_-12px_rgba(0,0,0,0.35)] sm:h-auto sm:max-h-[min(42rem,82vh)] sm:max-w-2xl sm:rounded-[2rem] sm:ring-1 sm:ring-white/60"
               initial={{ opacity: 0, y: -12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.98 }}
@@ -141,6 +141,9 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const active = options[activeIndex]
   const shownQuery = suggestions.data?.query ?? ''
   const hasQuery = shownQuery.length > 0
+  // "samsng" -> results for "Samsung": highlight and announce the correction.
+  const correctedQuery = suggestions.data?.correctedQuery ?? null
+  const matchedQuery = correctedQuery ?? shownQuery
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -181,7 +184,9 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
       ? ''
       : hasQuery && options.length === 0
         ? `No matches for ${shownQuery}.`
-        : `${options.length} ${options.length === 1 ? 'suggestion' : 'suggestions'}. Use the up and down arrows to choose.`
+        : `${correctedQuery ? `Showing results for ${correctedQuery}. ` : ''}${options.length} ${
+            options.length === 1 ? 'suggestion' : 'suggestions'
+          }. Use the up and down arrows to choose.`
 
   const renderOption = (option: Option, index: number) => {
     const isActive = option.id === active?.id
@@ -197,10 +202,10 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, ease: easePremium, delay: Math.min(index, 8) * 0.02 }}
         className={`flex cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors duration-150 ${
-          isActive ? 'bg-ink/[0.05]' : ''
+          isActive ? 'bg-black/[0.06]' : ''
         }`}
       >
-        <OptionContent option={option} query={shownQuery} />
+        <OptionContent option={option} query={matchedQuery} />
         <CornerDownLeft
           aria-hidden="true"
           className={`size-4 shrink-0 text-ink-subtle max-sm:hidden ${isActive ? 'opacity-100' : 'opacity-0'}`}
@@ -226,56 +231,76 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      {/* Search box */}
-      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-line px-4 sm:h-[4.5rem] sm:px-5">
-        {busy && hasQuery ? (
-          <Loader2 aria-hidden="true" className="size-5 shrink-0 animate-spin text-ink-subtle" />
-        ) : (
-          <Search aria-hidden="true" className="size-5 shrink-0 text-ink-muted" strokeWidth={1.75} />
-        )}
-        <input
-          ref={inputRef}
-          type="text"
-          role="combobox"
-          aria-label="Search phones, brands and categories"
-          aria-expanded={options.length > 0}
-          aria-controls={listboxId}
-          aria-activedescendant={active?.id}
-          aria-autocomplete="list"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value)
-            setActiveId(null)
-          }}
-          onKeyDown={handleKeyDown}
-          placeholder="Search phones, brands…"
-          inputMode="search"
-          enterKeyHint="go"
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          maxLength={100}
-          className="min-w-0 flex-1 bg-transparent text-lg text-ink outline-none placeholder:text-ink-subtle sm:text-xl"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => {
-              setQuery('')
-              setActiveId(null)
-              inputRef.current?.focus()
-            }}
-            aria-label="Clear search"
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-ink/5 hover:text-ink"
+      {/* Heading, shown until the customer starts typing */}
+      <AnimatePresence initial={false}>
+        {!query && (
+          <motion.div
+            key="search-heading"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.3, ease: easePremium }}
+            className="shrink-0 overflow-hidden"
           >
-            <X className="size-4" strokeWidth={2} />
-          </button>
+            <h2 className="px-5 pt-6 font-sans text-2xl font-semibold tracking-tight text-ink sm:px-6 sm:pt-7 sm:text-3xl">
+              What are you looking for?
+            </h2>
+          </motion.div>
         )}
+      </AnimatePresence>
+
+      {/* Search field */}
+      <div className="flex shrink-0 items-center gap-3 px-4 pt-4 pb-3 sm:px-5">
+        <div className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-2xl bg-black/[0.06] px-3.5 sm:h-14 sm:px-4">
+          {busy && hasQuery ? (
+            <Loader2 aria-hidden="true" className="size-5 shrink-0 animate-spin text-ink-muted" />
+          ) : (
+            <Search aria-hidden="true" className="size-5 shrink-0 text-ink-muted" strokeWidth={1.75} />
+          )}
+          <input
+            ref={inputRef}
+            type="text"
+            role="combobox"
+            aria-label="Search phones, brands and categories"
+            aria-expanded={options.length > 0}
+            aria-controls={listboxId}
+            aria-activedescendant={active?.id}
+            aria-autocomplete="list"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setActiveId(null)
+            }}
+            onKeyDown={handleKeyDown}
+            placeholder="Search phones, brands…"
+            inputMode="search"
+            enterKeyHint="go"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={100}
+            className="min-w-0 flex-1 bg-transparent text-[17px] text-ink outline-none placeholder:text-ink-muted sm:text-lg"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('')
+                setActiveId(null)
+                inputRef.current?.focus()
+              }}
+              aria-label="Clear search"
+              className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-ink/25 text-white transition hover:bg-ink/40"
+            >
+              <X className="size-3.5" strokeWidth={2.5} />
+            </button>
+          )}
+        </div>
         <button
           type="button"
           onClick={onClose}
-          className="shrink-0 text-sm font-medium text-ink-muted transition hover:text-ink sm:hidden"
+          className="shrink-0 text-[15px] font-medium text-ink transition hover:text-ink-muted sm:hidden"
         >
           Cancel
         </button>
@@ -283,7 +308,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           type="button"
           onClick={onClose}
           aria-label="Close search"
-          className="shrink-0 rounded-lg border border-line px-2 py-1 text-xs font-medium text-ink-muted transition hover:border-ink hover:text-ink max-sm:hidden"
+          className="shrink-0 rounded-lg border border-black/10 px-2 py-1 text-xs font-medium text-ink-muted transition hover:border-ink hover:text-ink max-sm:hidden"
         >
           esc
         </button>
@@ -323,18 +348,28 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             </button>
           </div>
         ) : (
-          <div id={listboxId} role="listbox" aria-label="Suggestions">
-            {group('phones', 'Phones', products, 0)}
-            {group('brands', hasQuery ? 'Brands' : 'Browse by brand', brands, products.length)}
-            {group('categories', 'Categories', categories, products.length + brands.length)}
-          </div>
+          <>
+            {correctedQuery && (
+              <p className="flex items-center gap-2 px-3 pt-2 text-sm text-ink-muted">
+                <Sparkles aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
+                <span className="min-w-0 break-words">
+                  Showing results for <span className="font-semibold text-ink">{correctedQuery}</span>
+                </span>
+              </p>
+            )}
+            <div id={listboxId} role="listbox" aria-label="Suggestions">
+              {group('phones', 'Phones', products, 0)}
+              {group('brands', hasQuery ? 'Brands' : 'Browse by brand', brands, products.length)}
+              {group('categories', 'Categories', categories, products.length + brands.length)}
+            </div>
+          </>
         )}
       </div>
 
       {/* Keyboard hints, for keyboard and mouse users on larger screens */}
       <div
         aria-hidden="true"
-        className="flex shrink-0 items-center gap-4 border-t border-line px-5 py-3 text-xs text-ink-muted max-sm:hidden"
+        className="flex shrink-0 items-center gap-4 border-t border-black/[0.06] px-6 py-3 text-xs text-ink-muted max-sm:hidden"
       >
         <span className="flex items-center gap-1.5">
           <Kbd>↑</Kbd>
@@ -353,7 +388,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
 
 function Kbd({ children }: { children: string }) {
   return (
-    <kbd className="inline-flex min-w-5 items-center justify-center rounded-md border border-line px-1 py-0.5 font-ui text-[11px] text-ink-muted">
+    <kbd className="inline-flex min-w-5 items-center justify-center rounded-md border border-black/10 bg-white/50 px-1 py-0.5 font-ui text-[11px] text-ink-muted">
       {children}
     </kbd>
   )
@@ -407,7 +442,7 @@ function OptionContent({ option, query }: { option: Option; query: string }) {
     <>
       <span
         aria-hidden="true"
-        className="flex h-12 w-10 shrink-0 items-center justify-center rounded-xl bg-canvas text-sm font-semibold text-ink"
+        className="flex h-12 w-10 shrink-0 items-center justify-center rounded-xl bg-white/70 text-sm font-semibold text-ink ring-1 ring-black/5"
       >
         {isBrand ? option.name.charAt(0) : <LayoutGrid className="size-4" strokeWidth={1.75} />}
       </span>
