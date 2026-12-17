@@ -11,8 +11,10 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 from pydantic.alias_generators import to_camel
+
+from app.pincodes import states_for_pin
 
 
 class ApiModel(BaseModel):
@@ -114,6 +116,16 @@ class CustomerIn(InputModel):
         if value not in INDIAN_STATES:
             raise ValueError("Choose a state or union territory of India")
         return value
+
+    @model_validator(mode="after")
+    def pin_matches_state(self) -> "CustomerIn":
+        """A PIN code from another state means the address is wrong."""
+        states = states_for_pin(self.postal_code)
+        if not states:
+            raise ValueError("postalCode: not a PIN code in a state or union territory")
+        if self.state not in states:
+            raise ValueError(f"postalCode: this PIN code is in {' or '.join(states)}, not {self.state}")
+        return self
 
 
 class OrderItemIn(InputModel):

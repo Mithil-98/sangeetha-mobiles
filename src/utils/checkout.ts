@@ -3,6 +3,7 @@
 // everything again: the browser's checks are for convenience, not security.
 
 import { indianStates } from '../config/indianStates'
+import { getStatesForPin } from '../config/pinPrefixes'
 import type { CartItem } from '../types/cart'
 import type { CheckoutForm, OrderConflict, OrderRequest } from '../types/order'
 import { ApiError } from '../services/apiClient'
@@ -60,8 +61,17 @@ export function validateCheckout(form: CheckoutForm): CheckoutErrors {
     errors.state = 'Choose your state or union territory.'
   }
 
-  if (!/^[1-9]\d{5}$/.test(form.postalCode.trim())) {
+  const pin = form.postalCode.trim()
+  if (!/^[1-9]\d{5}$/.test(pin)) {
     errors.postalCode = 'Enter a 6-digit PIN code.'
+  } else {
+    // The first digits of a PIN code say which state it is in.
+    const pinStates = getStatesForPin(pin)
+    if (pinStates.length === 0) {
+      errors.postalCode = "This isn't a PIN code in India. Please check it."
+    } else if (!errors.state && !(pinStates as string[]).includes(form.state)) {
+      errors.postalCode = `This PIN code is in ${pinStates.join(' or ')}, not ${form.state}.`
+    }
   }
 
   return errors
