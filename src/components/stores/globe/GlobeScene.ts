@@ -66,7 +66,7 @@ export interface GlobeCallbacks {
 const BRAND_RED = 0xb3261e
 const LEVEL_COLOURS: Record<'in' | 'low' | 'out', number> = { in: 0x208356, low: 0xa86400, out: 0x8a8f98 }
 const INDIA: Vec3 = latLngToVector(20.5, 79)
-const ORBIT_DISTANCE = 3.1
+const ORBIT_DISTANCE = 3.75
 const REGION_DISTANCE = 1.95
 const STORE_DISTANCE = 1.42
 const MIN_RADIUS = 1.12 // the camera never gets closer than this to the centre
@@ -129,6 +129,7 @@ export class GlobeScene {
   private flight: Flight | null = null
   private data: GlobeBeacon[] = []
   private selectedKey: string | null = null
+  private flownTo: string | null = null // the store the camera last flew to
   private clusterLevel = -1
   private hoveredKey: string | null = null
   private location: { lat: number; lng: number } | null = null
@@ -270,6 +271,12 @@ export class GlobeScene {
     this.stockMode = stockMode
     this.clusterLevel = -1 // rebuild on the next frame
     this.updateLocationArc()
+    // A store chosen before the list arrived (a shared link): fly there now.
+    if (this.selectedKey && this.flownTo !== this.selectedKey) {
+      const key = this.selectedKey
+      this.selectedKey = null
+      this.select(key)
+    }
   }
 
   setLocation(location: { lat: number; lng: number } | null) {
@@ -280,15 +287,23 @@ export class GlobeScene {
 
   /** Fly to a store (diving in from orbit, or hopping in a high arc from another store), or back to orbit. */
   select(key: string | null) {
-    const previous = this.selectedKey ? this.data.find((b) => b.key === this.selectedKey) : null
+    // Nothing to do (e.g. the first render, with no store chosen): don't
+    // interrupt the opening turn toward India.
+    if (key === this.selectedKey && (key === null || key === this.flownTo)) return
+    const previous = this.flownTo ? this.data.find((b) => b.key === this.flownTo) : null
     this.selectedKey = key
     this.clusterLevel = -1
     const store = key ? this.data.find((b) => b.key === key) : null
     this.updateLocationArc()
     if (!store) {
-      if (!key) this.orbit()
+      // A store not loaded yet waits for setStores; no store means orbit.
+      if (!key) {
+        this.flownTo = null
+        this.orbit()
+      }
       return
     }
+    this.flownTo = store.key
     const to = this.storePose(store)
     if (previous && previous.key !== store.key && this.isNear(previous)) {
       const a = latLngToVector(previous.lat, previous.lng)
@@ -552,6 +567,10 @@ export class GlobeScene {
 
   private animateBeacons(time: number) {
     for (const beacon of this.beacons) {
+      // Pins keep about the same size on screen: full size from orbit,
+      // much smaller up close, so a store view isn't filled by its own pin.
+      const distance = this.camera.position.distanceTo(beacon.surface)
+      beacon.group.scale.setScalar(Math.min(1, Math.max(0.16, distance / 2.6)))
       const material = beacon.ring.material as MeshBasicMaterial
       if (this.reducedMotion) {
         beacon.ring.scale.setScalar(1.8)
