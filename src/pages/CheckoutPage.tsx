@@ -8,6 +8,7 @@ import { SelectField, TextField } from '../components/checkout/FormField'
 import { Container } from '../components/layout/Container'
 import { PhoneVisual } from '../components/product/PhoneVisual'
 import { ButtonLink } from '../components/ui/ButtonLink'
+import { ProductTint } from '../components/ui/ProductTint'
 import { indianStates } from '../config/indianStates'
 import { getPlaceholderArt } from '../config/placeholderArt'
 import { useCart } from '../hooks/useCart'
@@ -25,6 +26,7 @@ import {
 } from '../utils/checkout'
 import { formatPrice } from '../utils/formatPrice'
 import { saveLastOrder } from '../utils/lastOrder'
+import { pickThemeColours } from '../utils/pageTint'
 
 // Names, streets and towns are often not dictionary words, so the browser's
 // red spelling underline and phone auto-correct are switched off for them.
@@ -54,11 +56,18 @@ export function CheckoutPage() {
   // Before the first "Place order", stay quiet; afterwards, re-check as they type.
   const errors: CheckoutErrors = submitted ? validateCheckout(form) : {}
 
+  // The page takes on the colour of the phone the customer spends most on.
+  const themeColours = pickThemeColours(
+    items.map((item) => ({ colorHex: item.colorHex, total: item.price * item.quantity })),
+  )
+
   const order = useMutation({
     mutationFn: placeOrder,
     onSuccess: (placed) => {
-      saveLastOrder(placed)
-      navigate(`/order/${placed.orderNumber}`, { replace: true, state: { order: placed } })
+      // Keep the same colours on the confirmation page (the cart empties next).
+      const saved = { order: placed, themeColours }
+      saveLastOrder(saved)
+      navigate(`/order/${placed.orderNumber}`, { replace: true, state: saved })
       clearCart()
     },
     onError: (error) => {
@@ -125,6 +134,7 @@ export function CheckoutPage() {
   return (
     <Container className="py-12 sm:py-16">
       <PageTitle title="Checkout" />
+      <ProductTint colours={themeColours} />
 
       <nav aria-label="Breadcrumb" className="text-sm text-ink-muted">
         <Link to="/cart" className="underline-offset-4 hover:text-ink hover:underline">

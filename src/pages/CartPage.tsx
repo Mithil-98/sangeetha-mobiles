@@ -4,14 +4,21 @@ import { CartLineItem } from '../components/cart/CartLineItem'
 import { CartSummary } from '../components/cart/CartSummary'
 import { Container } from '../components/layout/Container'
 import { ButtonLink } from '../components/ui/ButtonLink'
+import { ProductTint } from '../components/ui/ProductTint'
 import { useCart } from '../hooks/useCart'
+import { pickThemeColours } from '../utils/pageTint'
 
 export function CartPage() {
   const { items, itemCount, mrpTotal, savings, subtotal } = useCart()
+  // Same colour theme as checkout; follows the cart live as it changes.
+  const themeColours = pickThemeColours(
+    items.map((item) => ({ colorHex: item.colorHex, total: item.price * item.quantity })),
+  )
 
   return (
     <Container className="py-12 sm:py-16">
       <PageTitle title="Cart" />
+      <ProductTint colours={themeColours} />
 
       <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Your cart</h1>
 

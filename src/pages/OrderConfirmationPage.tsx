@@ -5,19 +5,20 @@ import { PageTitle } from '../components/PageTitle'
 import { FreeDelivery } from '../components/cart/FreeDelivery'
 import { Container } from '../components/layout/Container'
 import { ButtonLink } from '../components/ui/ButtonLink'
-import type { PlacedOrder } from '../types/order'
+import { ProductTint } from '../components/ui/ProductTint'
 import { formatStorage } from '../utils/catalogueFilters'
 import { formatPrice } from '../utils/formatPrice'
-import { loadLastOrder } from '../utils/lastOrder'
+import { loadLastOrder, type SavedOrder } from '../utils/lastOrder'
 
 export function OrderConfirmationPage() {
   const { orderNumber = '' } = useParams()
   const location = useLocation()
   // Straight after checkout the order arrives with the navigation; after a
   // refresh it comes from this tab's sessionStorage.
-  const fromNavigation = (location.state as { order?: PlacedOrder } | null)?.order
-  const order =
-    fromNavigation?.orderNumber === orderNumber ? fromNavigation : loadLastOrder(orderNumber)
+  const fromNavigation = location.state as SavedOrder | null
+  const saved =
+    fromNavigation?.order?.orderNumber === orderNumber ? fromNavigation : loadLastOrder(orderNumber)
+  const order = saved?.order
 
   if (!order) {
     return (
@@ -45,6 +46,7 @@ export function OrderConfirmationPage() {
   return (
     <Container className="py-12 sm:py-16">
       <PageTitle title="Order placed" />
+      <ProductTint colours={saved?.themeColours ?? []} />
 
       <div className="mx-auto max-w-2xl">
         <div className="text-center">

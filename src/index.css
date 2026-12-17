@@ -39,6 +39,8 @@
 
   body {
     @apply bg-canvas font-sans text-ink;
+    /* Smooth change when a page tints the background (see ProductTint) */
+    transition: background-color 700ms var(--ease-premium);
   }
 
   ::selection {
