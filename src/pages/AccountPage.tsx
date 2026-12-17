@@ -59,7 +59,7 @@ function AccountOverview({ customer }: { customer: Customer }) {
           {orders.isPending ? (
             <ul aria-label="Loading orders" className="space-y-4">
               {[0, 1].map((key) => (
-                <li key={key} className="h-28 animate-pulse rounded-3xl bg-line/60" />
+                <li key={key} className="h-28 skeleton rounded-3xl bg-line/60" />
               ))}
             </ul>
           ) : orders.isError ? (

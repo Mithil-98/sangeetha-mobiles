@@ -242,7 +242,7 @@ export function ComparePage() {
                       {summary ? (
                         row.render(summary, lowestOverall)
                       ) : result?.isPending ? (
-                        <span aria-hidden="true" className="block h-5 w-3/4 animate-pulse rounded-full bg-line" />
+                        <span aria-hidden="true" className="block h-5 w-3/4 skeleton rounded-full bg-line" />
                       ) : (
                         <span className="text-ink-subtle">—</span>
                       )}

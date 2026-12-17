@@ -30,7 +30,7 @@ function SavedOrder() {
     return (
       <Container className="py-12 sm:py-16">
         {backLink}
-        <div aria-hidden="true" className="mx-auto mt-10 h-96 max-w-2xl animate-pulse rounded-3xl bg-line/60" />
+        <div aria-hidden="true" className="mx-auto mt-10 h-96 max-w-2xl skeleton rounded-3xl bg-line/60" />
       </Container>
     )
   }

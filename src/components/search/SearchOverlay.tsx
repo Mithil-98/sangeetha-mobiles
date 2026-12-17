@@ -1,12 +1,30 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Clock, CornerDownLeft, Eye, LayoutGrid, Loader2, Search, Sparkles, Trash2, X } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  Check,
+  Clock,
+  CornerDownLeft,
+  Eye,
+  ImagePlus,
+  LayoutGrid,
+  Loader2,
+  Plus,
+  ScanLine,
+  Search,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { getPlaceholderArt } from '../../config/placeholderArt'
 import { useSession } from '../../hooks/useAccount'
 import { useStores } from '../../hooks/useCatalogue'
 import { useSearchSuggestions } from '../../hooks/useSearch'
 import { useSearchHistory } from '../../hooks/useSearchHistory'
+import { useCompare } from '../../hooks/useCompare'
+import type { CompareItem } from '../../store/compareStore'
 import { useRecentlyViewed } from '../../hooks/useRecentlyViewed'
 import type { SavedPhone } from '../../store/savedPhones'
 import { useVisualSearch, type VisualState } from '../../hooks/useVisualSearch'
@@ -107,6 +125,7 @@ type Option =
       recommended?: boolean
     }
   | { kind: 'viewed'; id: string; href: string; phone: SavedPhone }
+  | { kind: 'compare'; id: string; href: string; chosen: CompareItem[] }
   | { kind: 'brand'; id: string; href: string; name: string; productCount: number }
   | { kind: 'category'; id: string; href: string; name: string; productCount: number }
 
@@ -118,6 +137,11 @@ const TRY_SEARCHING = [
   'Cheapest black phone',
   'Phones between ₹70,000 and ₹1,00,000',
 ]
+
+const QUICK_ACTION =
+  'inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/70 px-3.5 py-2 text-[14px] font-medium whitespace-nowrap text-ink ring-1 ring-black/10 transition active:scale-95'
+
+const ASKS_TO_COMPARE = /^\s*(compare|comparison|vs\.?|versus)\b/i
 
 // Recently viewed phones offered before anything is typed.
 const VIEWED_SHOWN = 3
@@ -138,14 +162,21 @@ function toOptions(
   typed: string,
   recent: string[],
   viewed: SavedPhone[] = [],
+  chosen: CompareItem[] = [],
 ): Option[] {
+  const compare: Option = { kind: 'compare', id: `${idPrefix}-compare`, href: '/compare', chosen }
   // Typed something: first, open the full results page for exactly that (Enter).
   // Nothing typed yet: recent searches, then the hand-picked examples.
   const all: Option[] = typed
-    ? [{ kind: 'all', id: `${idPrefix}-all`, href: `/search?q=${encodeURIComponent(typed)}`, query: typed }]
+    ? [
+        { kind: 'all', id: `${idPrefix}-all`, href: `/search?q=${encodeURIComponent(typed)}`, query: typed },
+        // "compare", "comparison", "vs": offer the compare page
+        ...(ASKS_TO_COMPARE.test(typed) ? [compare] : []),
+      ]
     : [
         ...recent.map((query, index): Option => ({ kind: 'recent', id: `${idPrefix}-recent-${index}`, query })),
         ...(recent.length ? [{ kind: 'clear-history', id: `${idPrefix}-clear-history` } as Option] : []),
+        ...(chosen.length ? [compare] : []),
         ...viewed.slice(0, VIEWED_SHOWN).map(
           (phone): Option => ({
             kind: 'viewed',
@@ -256,6 +287,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const suggestions = useSearchSuggestions(query, true)
   const history = useSearchHistory()
   const viewed = useRecentlyViewed()
+  const compare = useCompare()
   // Said aloud after removing or clearing recent searches.
   const [historyMessage, setHistoryMessage] = useState('')
 
@@ -307,6 +339,10 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [lensOpen, setLensOpen] = useState(false)
   const [cameraAvailable] = useState(canUseCamera)
+  const openLens = () => {
+    if (voice.listening) voice.stop()
+    setLensOpen(true)
+  }
   // Quick view: a phone's essentials over the search, without leaving it.
   const [quickView, setQuickView] = useState<{ slug: string; colour?: string } | null>(null)
 
@@ -336,7 +372,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
 
   const options = visual.active
     ? visualOptions(visual.state, idPrefix, storeLabels(stores.data ?? []))
-    : toOptions(suggestions.data, idPrefix, query.trim(), history.searches, viewed.items)
+    : toOptions(suggestions.data, idPrefix, query.trim(), history.searches, viewed.items, compare.items)
   // The highlighted option: the one chosen with the arrows or mouse, else the first.
   const activeIndex = Math.max(
     0,
@@ -442,9 +478,12 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const products = options.filter((option) => option.kind === 'product' && !option.recommended)
   const recommended = options.filter((option) => option.kind === 'product' && option.recommended)
   const relaxations = suggestions.data?.relaxations ?? []
+  // The first letters typed, before any suggestions for them have arrived.
+  const firstLoad = query.trim() !== '' && !hasQuery && !suggestions.isError
   // Typed something and nothing matched (phones may still be recommended).
   const noMatches = hasQuery && seeAll.length + recommended.length === options.length
   const viewedOptions = options.filter((option) => option.kind === 'viewed')
+  const compareOptions = options.filter((option) => option.kind === 'compare')
   const brands = options.filter((option) => option.kind === 'brand')
   const categories = options.filter((option) => option.kind === 'category')
   const busy = suggestions.isFetching || suggestions.isTyping
@@ -527,6 +566,38 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             }`}
           >
             <X className="size-4" strokeWidth={2} />
+          </button>
+        )}
+        {option.kind === 'product' && (
+          // For mouse, on larger screens. On phones (and by keyboard), compare from quick view.
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            title={compare.has(option.product.slug) ? 'Remove from compare' : 'Compare'}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={(event) => {
+              event.stopPropagation()
+              const colour = option.product.colours[0] ?? null
+              compare.toggle({
+                slug: option.product.slug,
+                brand: option.product.brand,
+                name: option.product.name,
+                colorHex: colour,
+              })
+            }}
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium ring-1 transition max-sm:hidden ${
+              compare.has(option.product.slug)
+                ? 'bg-ink text-canvas ring-ink opacity-100'
+                : `text-ink-muted ring-black/10 hover:bg-white hover:text-ink ${isActive ? 'bg-white/70 opacity-100' : 'opacity-0'}`
+            }`}
+          >
+            {compare.has(option.product.slug) ? (
+              <Check className="size-3.5" strokeWidth={2} />
+            ) : (
+              <Plus className="size-3.5" strokeWidth={2} />
+            )}
+            {compare.has(option.product.slug) ? 'Comparing' : 'Compare'}
           </button>
         )}
         {quickViewOf(option) && (
@@ -628,7 +699,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
               setHistoryMessage('')
             }}
             onKeyDown={handleKeyDown}
-            placeholder={voice.listening ? 'Listening…' : 'Search phones, brands…'}
+            placeholder={voice.listening ? 'Listening…' : 'Search phones'}
             inputMode="search"
             enterKeyHint="go"
             autoComplete="off"
@@ -654,15 +725,11 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           )}
           {/* Only in browsers that can turn speech into text */}
           {voice.supported && <MicButton listening={voice.listening} onClick={toggleVoice} />}
-          {cameraAvailable && (
-            <ScanButton
-              onClick={() => {
-                if (voice.listening) voice.stop()
-                setLensOpen(true)
-              }}
-            />
-          )}
-          <PhotoButton onClick={() => fileRef.current?.click()} />
+          {/* On phones these sit under the box, with words, to leave room for typing. */}
+          <div className="flex items-center gap-2.5 max-sm:hidden">
+            {cameraAvailable && <ScanButton onClick={openLens} />}
+            <PhotoButton onClick={() => fileRef.current?.click()} />
+          </div>
           <input
             ref={fileRef}
             type="file"
@@ -698,6 +765,38 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           esc
         </button>
       </div>
+
+      {/* Phones: camera, photo and compare as labelled buttons under the box */}
+      {!query && !visual.active && !voice.listening && (
+        <div className="flex shrink-0 flex-wrap gap-2 px-4 pb-2 sm:hidden">
+          {cameraAvailable && (
+            <button type="button" onClick={openLens} aria-label="Scan a phone with the camera" className={QUICK_ACTION}>
+              <ScanLine aria-hidden="true" className="size-4" strokeWidth={1.75} />
+              Scan
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            aria-label="Search by photo colour"
+            className={QUICK_ACTION}
+          >
+            <ImagePlus aria-hidden="true" className="size-4" strokeWidth={1.75} />
+            Photo
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose()
+              navigate('/compare')
+            }}
+            className={QUICK_ACTION}
+          >
+            <ArrowLeftRight aria-hidden="true" className="size-4" strokeWidth={1.75} />
+            Compare{compare.items.length ? ` (${compare.items.length})` : ''}
+          </button>
+        </div>
+      )}
 
       <AnimatePresence>
         {quickView && (
@@ -790,7 +889,9 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             <SmartNote note={note} className={understood.length ? 'mt-3' : ''} />
           </div>
         )}
-        {visual.active ? null : suggestions.isError ? (
+        {visual.active ? null : firstLoad ? (
+          <SuggestionSkeleton />
+        ) : suggestions.isError ? (
           <div className="px-4 py-12 text-center">
             <p className="font-medium">Search isn't available right now</p>
             <button
@@ -869,6 +970,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             <div id={listboxId} role="listbox" aria-label="Suggestions">
               {seeAll.length > 0 && <div className="pt-2">{seeAll.map((option) => renderOption(option, 0))}</div>}
               {group('recent', 'Recent searches', recents, 0)}
+              {group('compare', 'Compare', compareOptions, recents.length)}
               {group('viewed', 'Recently viewed', viewedOptions, recents.length)}
               {group('try', 'Try searching', examples, recents.length + viewedOptions.length)}
               {group('phones', 'Phones', products, seeAll.length)}
@@ -919,6 +1021,31 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   )
 }
 
+/** Placeholder rows shaped like phone suggestions, while the first ones load. */
+function SuggestionSkeleton() {
+  return (
+    <div aria-busy="true" className="px-3 py-3">
+      <span className="sr-only">Searching…</span>
+      <div aria-hidden="true" className="skeleton rounded-2xl">
+        <div className="mx-0 mb-3 h-14 rounded-2xl bg-black/[0.05]" />
+        <div className="px-0 pt-2 pb-2">
+          <div className="h-3 w-16 rounded-full bg-black/[0.07]" />
+        </div>
+        {Array.from({ length: 3 }, (_, index) => (
+          <div key={index} className="flex items-center gap-3 py-2.5">
+            <div className="h-12 w-10 shrink-0 rounded-xl bg-black/[0.07]" />
+            <div className="min-w-0 flex-1">
+              <div className="h-4 w-40 max-w-full rounded-full bg-black/[0.08]" />
+              <div className="mt-2 h-3 w-56 max-w-full rounded-full bg-black/[0.06]" />
+            </div>
+            <div className="h-4 w-16 shrink-0 rounded-full bg-black/[0.08]" />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Kbd({ children }: { children: string }) {
   return (
     <kbd className="inline-flex min-w-5 items-center justify-center rounded-md border border-black/10 bg-white/50 px-1 py-0.5 font-ui text-[11px] text-ink-muted">
@@ -940,6 +1067,27 @@ function OptionContent({ option, query }: { option: Option; query: string }) {
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] break-words text-ink">See all phones in these colours</span>
           <span className="mt-0.5 block text-xs break-words text-ink-muted">{option.colours.join(', ')}</span>
+        </span>
+      </>
+    )
+  }
+  if (option.kind === 'compare') {
+    const names = option.chosen.map((item) => fullProductName(item.brand, item.name))
+    return (
+      <>
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/70 text-ink ring-1 ring-black/5"
+        >
+          <ArrowLeftRight className="size-[18px]" strokeWidth={1.75} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] text-ink">
+            {names.length ? `Compare ${names.length} ${names.length === 1 ? 'phone' : 'phones'}` : 'Compare phones side by side'}
+          </span>
+          <span className="mt-0.5 block text-xs break-words text-ink-muted">
+            {names.length ? names.join(' · ') : 'Prices, storage, colours and stock, up to 3 phones'}
+          </span>
         </span>
       </>
     )

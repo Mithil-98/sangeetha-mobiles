@@ -31,7 +31,7 @@ export function StoreCallout() {
             <ul className="divide-y divide-line rounded-3xl bg-canvas px-6" aria-busy={isPending}>
               {isPending &&
                 Array.from({ length: 3 }, (_, index) => (
-                  <li key={index} aria-hidden="true" className="flex animate-pulse items-center gap-4 py-5">
+                  <li key={index} aria-hidden="true" className="flex skeleton items-center gap-4 py-5">
                     <span className="size-10 rounded-full bg-surface" />
                     <span className="h-4 w-40 max-w-full rounded-full bg-line" />
                   </li>

@@ -42,7 +42,7 @@ export function StoreAvailability({ stores, isPending, isError }: StoreAvailabil
       <ul className="mt-4 divide-y divide-line" aria-busy={isPending}>
         {isPending &&
           Array.from({ length: 3 }, (_, index) => (
-            <li key={index} aria-hidden="true" className="flex animate-pulse items-center gap-3 py-3.5">
+            <li key={index} aria-hidden="true" className="flex skeleton items-center gap-3 py-3.5">
               <span className="h-8 flex-1 rounded-xl bg-canvas" />
               <span className="h-4 w-20 rounded-full bg-line" />
             </li>

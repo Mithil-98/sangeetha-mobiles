@@ -84,7 +84,7 @@ export function ProductDetailPage() {
   }
 
   return (
-    <Container className="py-8 sm:py-12">
+    <Container className="fade-in py-8 sm:py-12">
       <PageTitle title={`${product.name} ${formatStorage(storageGb)} ${colour.name}`} />
 
       <Breadcrumbs
@@ -234,7 +234,7 @@ export function ProductDetailPage() {
 function ProductDetailSkeleton() {
   return (
     <Container className="py-8 sm:py-12">
-      <div aria-busy="true" aria-label="Loading product" className="animate-pulse">
+      <div aria-busy="true" aria-label="Loading product" className="skeleton">
         <div className="h-4 w-56 max-w-full rounded-full bg-line" />
         <div className="mt-8 grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16 [&>*]:min-w-0">
           <div className="aspect-[4/3] rounded-[2rem] bg-surface lg:aspect-square" />

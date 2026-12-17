@@ -129,7 +129,7 @@ export function QuickView({ slug, colour: wantedColour, onClose, onLeave }: Quic
         <div
           role="img"
           aria-label={`${name} in ${colour.name}`}
-          className="relative flex aspect-[4/3] shrink-0 items-center justify-center overflow-hidden transition-colors duration-700 ease-premium sm:aspect-auto sm:min-h-full"
+          className="fade-in relative flex aspect-[4/3] shrink-0 items-center justify-center overflow-hidden transition-colors duration-700 ease-premium sm:aspect-auto sm:min-h-full"
           style={{ backgroundColor: tintedCanvas(colour.hex) }}
         >
           <motion.div
@@ -143,7 +143,7 @@ export function QuickView({ slug, colour: wantedColour, onClose, onLeave }: Quic
           </motion.div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6 p-6 sm:p-8">
+        <div className="fade-in flex min-w-0 flex-col gap-6 p-6 sm:p-8">
           <div className="pr-10">
             <p className="text-sm font-medium text-ink-subtle">{product.brand}</p>
             <h2 id={`${id}-title`} className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -311,8 +311,8 @@ export function QuickView({ slug, colour: wantedColour, onClose, onLeave }: Quic
 function QuickViewSkeleton() {
   return (
     <>
-      <div aria-hidden="true" className="aspect-[4/3] shrink-0 animate-pulse bg-surface sm:aspect-auto sm:min-h-[28rem]" />
-      <div aria-hidden="true" className="flex animate-pulse flex-col gap-4 p-6 sm:p-8">
+      <div aria-hidden="true" className="aspect-[4/3] shrink-0 skeleton bg-surface sm:aspect-auto sm:min-h-[28rem]" />
+      <div aria-hidden="true" className="flex skeleton flex-col gap-4 p-6 sm:p-8">
         <div className="h-4 w-16 rounded-full bg-line" />
         <div className="h-8 w-56 max-w-full rounded-full bg-line" />
         <div className="h-7 w-32 rounded-full bg-line" />

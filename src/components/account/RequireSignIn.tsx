@@ -20,8 +20,8 @@ export function RequireSignIn({ children }: RequireSignInProps) {
   if (isPending) {
     return (
       <Container className="py-16 sm:py-24">
-        <div aria-hidden="true" className="h-10 w-64 max-w-full animate-pulse rounded-full bg-line" />
-        <div aria-hidden="true" className="mt-10 h-40 animate-pulse rounded-3xl bg-line/60" />
+        <div aria-hidden="true" className="h-10 w-64 max-w-full skeleton rounded-full bg-line" />
+        <div aria-hidden="true" className="mt-10 h-40 skeleton rounded-3xl bg-line/60" />
       </Container>
     )
   }

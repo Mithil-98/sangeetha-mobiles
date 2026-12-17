@@ -34,6 +34,7 @@ export const footerNav: NavGroup[] = [
     title: 'Help',
     links: [
       { label: 'Store locator', href: '/stores' },
+      { label: 'Compare phones', href: '/compare' },
       { label: 'Track an order', href: '/orders' },
       { label: 'Returns', href: '/returns' },
       { label: 'Contact', href: '/contact' },

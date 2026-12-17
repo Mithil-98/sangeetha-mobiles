@@ -85,6 +85,60 @@
 }
 
 /*
+ * Loading placeholders: grey shapes with a soft band of light sweeping
+ * across, so waiting feels calm rather than stuck. One sweep crosses the
+ * whole placeholder (card, row...) at once. With "reduce motion" on, the
+ * shapes simply stay still (see the rule above).
+ */
+@layer components {
+  .skeleton {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      rgb(255 255 255 / 0.6) 50%,
+      transparent 80%
+    );
+    animation: skeleton-sweep 1.8s var(--ease-premium) infinite;
+  }
+
+  /* Content arriving in place of a placeholder fades up gently. */
+  .fade-in {
+    animation: fade-in 0.5s var(--ease-premium) backwards;
+  }
+}
+
+@keyframes skeleton-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    display: none;
+  }
+}
+
+/*
  * Frosted glass, like iOS: a see-through panel that blurs what is behind it.
  * Used by the search. Falls back to solid white where blur isn't supported,
  * and for people who ask their system to reduce transparency.
