@@ -26,6 +26,8 @@ export interface CatalogueFilters {
   storage: number[]
   colours: string[]
   price: PriceRangeId | null
+  /** Only variants with stock in at least one store */
+  inStock: boolean
   sort: SortId
 }
 
@@ -56,6 +58,7 @@ export function filtersFromSearchParams(params: URLSearchParams): CatalogueFilte
       .filter((size) => Number.isInteger(size) && size > 0),
     colours: splitList(params.get('colour')),
     price: priceRanges.some((range) => range.id === price) ? (price as PriceRangeId) : null,
+    inStock: params.get('stock') === 'in',
     sort: sortOptions.some((option) => option.id === sort) ? (sort as SortId) : 'featured',
   }
 }
@@ -66,6 +69,7 @@ export function filtersToSearchParams(filters: CatalogueFilters): URLSearchParam
   if (filters.storage.length) params.set('storage', filters.storage.join(','))
   if (filters.colours.length) params.set('colour', filters.colours.join(','))
   if (filters.price) params.set('price', filters.price)
+  if (filters.inStock) params.set('stock', 'in')
   if (filters.sort !== 'featured') params.set('sort', filters.sort)
   return params
 }
@@ -75,13 +79,14 @@ export function countActiveFilters(filters: CatalogueFilters): number {
     filters.brands.length +
     filters.storage.length +
     filters.colours.length +
-    (filters.price ? 1 : 0)
+    (filters.price ? 1 : 0) +
+    (filters.inStock ? 1 : 0)
   )
 }
 
 /** The same filters with every selection removed (sorting is kept). */
 export function clearedFilters(filters: CatalogueFilters): CatalogueFilters {
-  return { brands: [], storage: [], colours: [], price: null, sort: filters.sort }
+  return { brands: [], storage: [], colours: [], price: null, inStock: false, sort: filters.sort }
 }
 
 // ---------------------------------------------------------------------------
@@ -89,6 +94,7 @@ export function clearedFilters(filters: CatalogueFilters): CatalogueFilters {
 // ---------------------------------------------------------------------------
 
 function variantMatches(variant: ProductVariant, filters: CatalogueFilters): boolean {
+  if (filters.inStock && !(variant.available > 0)) return false
   if (filters.storage.length && !filters.storage.includes(variant.storageGb ?? -1)) {
     return false
   }

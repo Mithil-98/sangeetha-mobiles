@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight, CornerDownLeft, LayoutGrid, Loader2, Search, Sparkles, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { getPlaceholderArt } from '../../config/placeholderArt'
+import { useSession } from '../../hooks/useAccount'
 import { useSearchSuggestions } from '../../hooks/useSearch'
 import type { SearchSuggestions } from '../../types/search'
 import { formatStorage } from '../../utils/catalogueFilters'
@@ -62,7 +63,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
               role="dialog"
               aria-modal="true"
               aria-label="Search"
-              className="glass-panel pointer-events-auto flex size-full flex-col overflow-hidden font-ui shadow-[0_24px_80px_-12px_rgba(0,0,0,0.35)] sm:h-auto sm:max-h-[min(42rem,82vh)] sm:max-w-2xl sm:rounded-[2rem] sm:ring-1 sm:ring-white/60"
+              className="glass-panel pointer-events-auto flex size-full flex-col overflow-hidden font-ui sm:h-auto sm:max-h-[min(42rem,82vh)] sm:max-w-2xl sm:rounded-[2rem]"
               initial={{ opacity: 0, y: -12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.98 }}
@@ -78,6 +79,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
 }
 
 type Option =
+  | { kind: 'all'; id: string; href: string; query: string }
   | { kind: 'product'; id: string; href: string; product: SearchSuggestions['products'][number] }
   | { kind: 'brand'; id: string; href: string; name: string; productCount: number }
   | { kind: 'category'; id: string; href: string; name: string; productCount: number }
@@ -85,9 +87,14 @@ type Option =
 // Category pages that exist on the site. Others aren't offered as links.
 const CATEGORY_PAGES: Record<string, string> = { smartphones: '/smartphones' }
 
-function toOptions(data: SearchSuggestions | undefined, idPrefix: string): Option[] {
-  if (!data) return []
+function toOptions(data: SearchSuggestions | undefined, idPrefix: string, typed: string): Option[] {
+  // First: open the full results page for exactly what was typed (Enter).
+  const all: Option[] = typed
+    ? [{ kind: 'all', id: `${idPrefix}-all`, href: `/search?q=${encodeURIComponent(typed)}`, query: typed }]
+    : []
+  if (!data) return all
   return [
+    ...all,
     ...data.products.map(
       (product): Option => ({
         kind: 'product',
@@ -128,11 +135,13 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const listboxId = `${idPrefix}-listbox`
   const inputRef = useRef<HTMLInputElement>(null)
 
+  const { customer } = useSession()
+  const firstName = customer?.fullName.trim().split(/\s+/)[0]
   const [query, setQuery] = useState('')
   const [activeId, setActiveId] = useState<string | null>(null)
   const suggestions = useSearchSuggestions(query, true)
 
-  const options = toOptions(suggestions.data, idPrefix)
+  const options = toOptions(suggestions.data, idPrefix, query.trim())
   // The highlighted option: the one chosen with the arrows or mouse, else the first.
   const activeIndex = Math.max(
     0,
@@ -173,6 +182,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     }
   }
 
+  const seeAll = options.filter((option) => option.kind === 'all')
   const products = options.filter((option) => option.kind === 'product')
   const brands = options.filter((option) => option.kind === 'brand')
   const categories = options.filter((option) => option.kind === 'category')
@@ -182,11 +192,11 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     ? "Search isn't available right now."
     : !suggestions.data || suggestions.isTyping
       ? ''
-      : hasQuery && options.length === 0
+      : hasQuery && options.length <= 1
         ? `No matches for ${shownQuery}.`
-        : `${correctedQuery ? `Showing results for ${correctedQuery}. ` : ''}${options.length} ${
-            options.length === 1 ? 'suggestion' : 'suggestions'
-          }. Use the up and down arrows to choose.`
+        : `${correctedQuery ? `Showing results for ${correctedQuery}. ` : ''}${
+            options.length - (hasQuery ? 1 : 0)
+          } ${options.length - (hasQuery ? 1 : 0) === 1 ? 'suggestion' : 'suggestions'}. Use the up and down arrows to choose.`
 
   const renderOption = (option: Option, index: number) => {
     const isActive = option.id === active?.id
@@ -243,7 +253,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             className="shrink-0 overflow-hidden"
           >
             <h2 className="px-5 pt-6 font-sans text-2xl font-semibold tracking-tight text-ink sm:px-6 sm:pt-7 sm:text-3xl">
-              What are you looking for?
+              What are you looking for{firstName ? <>, {firstName}</> : null}?
             </h2>
           </motion.div>
         )}
@@ -331,7 +341,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
               Try again
             </button>
           </div>
-        ) : hasQuery && options.length === 0 && !busy ? (
+        ) : hasQuery && options.length === seeAll.length && !busy ? (
           <div className="px-4 py-12 text-center">
             <p className="font-medium break-words">No matches for “{shownQuery}”</p>
             <p className="mt-1 text-sm text-ink-muted">Try a brand or model name, like Galaxy or iPhone.</p>
@@ -358,9 +368,15 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
               </p>
             )}
             <div id={listboxId} role="listbox" aria-label="Suggestions">
-              {group('phones', 'Phones', products, 0)}
-              {group('brands', hasQuery ? 'Brands' : 'Browse by brand', brands, products.length)}
-              {group('categories', 'Categories', categories, products.length + brands.length)}
+              {seeAll.length > 0 && <div className="pt-2">{seeAll.map((option) => renderOption(option, 0))}</div>}
+              {group('phones', 'Phones', products, seeAll.length)}
+              {group('brands', hasQuery ? 'Brands' : 'Browse by brand', brands, seeAll.length + products.length)}
+              {group(
+                'categories',
+                'Categories',
+                categories,
+                seeAll.length + products.length + brands.length,
+              )}
             </div>
           </>
         )}
@@ -395,6 +411,24 @@ function Kbd({ children }: { children: string }) {
 }
 
 function OptionContent({ option, query }: { option: Option; query: string }) {
+  if (option.kind === 'all') {
+    return (
+      <>
+        <span
+          aria-hidden="true"
+          className="flex h-12 w-10 shrink-0 items-center justify-center rounded-xl bg-ink text-canvas"
+        >
+          <Search className="size-4" strokeWidth={2} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] break-words text-ink">
+            See all results for <span className="font-semibold">“{option.query}”</span>
+          </span>
+          <span className="mt-0.5 block text-xs text-ink-muted">With filters for price, storage, colour and stock</span>
+        </span>
+      </>
+    )
+  }
   if (option.kind === 'product') {
     const { product } = option
     const colour = product.colours[0] ?? '#8e8e95'

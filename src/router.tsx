@@ -12,6 +12,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { RouteErrorPage } from './pages/RouteErrorPage'
+import { SearchResultsPage } from './pages/SearchResultsPage'
 import { SignInPage } from './pages/SignInPage'
 import { SmartphonesPage } from './pages/SmartphonesPage'
 
@@ -44,6 +45,7 @@ export const router = createBrowserRouter([
       { path: 'design', element: <DesignPreviewPage /> },
       { path: 'smartphones', element: <SmartphonesPage /> },
       { path: 'smartphones/:slug', element: <ProductDetailPage /> },
+      { path: 'search', element: <SearchResultsPage /> },
       { path: 'cart', element: <CartPage /> },
       { path: 'checkout', element: <CheckoutPage /> },
       { path: 'order/:orderNumber', element: <OrderConfirmationPage /> },

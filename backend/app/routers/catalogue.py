@@ -3,7 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
@@ -17,6 +17,27 @@ DbSession = Annotated[Session, Depends(get_db)]
 # Slugs only ever contain lowercase letters, digits and hyphens. Rejecting
 # anything else early keeps odd input away from the database.
 SLUG_PATTERN = r"^[a-z0-9]+(-[a-z0-9]+)*$"
+
+
+def attach_availability(db: Session, products: list[Product]) -> list[Product]:
+    """
+    Fills in each on-sale variant's `available`: the units in stock across
+    all active stores, straight from the inventory table. One query for all.
+    """
+    variants = [variant for product in products for variant in product.variants]
+    if not variants:
+        return products
+    totals = dict(
+        db.execute(
+            select(Inventory.variant_id, func.sum(Inventory.quantity_available))
+            .join(Store, Store.id == Inventory.store_id)
+            .where(Inventory.variant_id.in_([v.id for v in variants]), Store.is_active)
+            .group_by(Inventory.variant_id)
+        ).all()
+    )
+    for variant in variants:
+        variant.available = int(totals.get(variant.id) or 0)
+    return products
 
 
 def _active_products_query():
@@ -43,7 +64,7 @@ def list_products(
         query = query.where(Category.slug == category)
     products = db.scalars(query).all()
     # Hide products that have nothing on sale.
-    return [product for product in products if product.variants]
+    return attach_availability(db, [product for product in products if product.variants])
 
 
 @router.get("/products/{slug}", response_model=ProductOut)
@@ -55,6 +76,7 @@ def get_product(
     product = db.scalars(_active_products_query().where(Product.slug == slug)).first()
     if product is None or not product.variants:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+    attach_availability(db, [product])
     return product
 
 

@@ -1,0 +1,218 @@
+import { useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { SlidersHorizontal } from 'lucide-react'
+import { useSearchParams } from 'react-router'
+import type { Product } from '../../types/catalogue'
+import type { CatalogueFilters } from '../../utils/catalogueFilters'
+import {
+  applyFilters,
+  clearedFilters,
+  countActiveFilters,
+  filtersFromSearchParams,
+  filtersToSearchParams,
+  getBrandFilterOptions,
+  getColourFilterOptions,
+  getStorageFilterOptions,
+} from '../../utils/catalogueFilters'
+import { easePremium } from '../../utils/motion'
+import { ProductCard } from '../product/ProductCard'
+import { ProductCardSkeleton } from '../product/ProductCardSkeleton'
+import { ErrorState } from '../ui/ErrorState'
+import { FilterPanel } from './FilterPanel'
+import { SortSelect } from './SortSelect'
+
+interface ProductListingProps {
+  products: Product[]
+  isPending: boolean
+  isError: boolean
+  onRetry: () => void
+  /** Address parts to keep when filters change, e.g. the search text "q". */
+  keepParams?: string[]
+  /** Name for the default sort order, e.g. "Best match" for search results. */
+  defaultSortLabel?: string
+}
+
+/**
+ * Filters (a sidebar on desktop, a panel on phones), sorting and the grid of
+ * product cards. Filters live in the page address, so they survive a
+ * refresh, work with the Back button and can be shared as a link.
+ */
+export function ProductListing({
+  products,
+  isPending,
+  isError,
+  onRetry,
+  keepParams = [],
+  defaultSortLabel,
+}: ProductListingProps) {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+
+  // Filter options are built from whatever products are being listed.
+  const brandOptions = getBrandFilterOptions(products)
+  const storageOptions = getStorageFilterOptions(products)
+  const colourOptions = getColourFilterOptions(products)
+
+  // The URL is the single source of truth for filters and sorting.
+  const filters = filtersFromSearchParams(searchParams)
+  const results = applyFilters(products, filters)
+  const activeCount = countActiveFilters(filters)
+
+  const updateFilters = (next: CatalogueFilters) => {
+    const params = filtersToSearchParams(next)
+    for (const key of keepParams) {
+      const value = searchParams.get(key)
+      if (value !== null) params.set(key, value)
+    }
+    // replace: filter clicks don't fill up the Back button history
+    setSearchParams(params, { replace: true, preventScrollReset: true })
+  }
+
+  const clearFilters = () => updateFilters(clearedFilters(filters))
+
+  const filterPanel = (
+    <FilterPanel
+      filters={filters}
+      brandOptions={brandOptions}
+      storageOptions={storageOptions}
+      colourOptions={colourOptions}
+      onChange={updateFilters}
+    />
+  )
+
+  return (
+    <div className="mt-12 grid gap-10 lg:grid-cols-[17rem_1fr] [&>*]:min-w-0">
+      {/* Desktop: filters always visible in a sticky sidebar */}
+      <aside aria-label="Filters" className="hidden lg:block">
+        {/* Scrolls on its own when the filters are taller than the window */}
+        <div className="sticky top-24 -mx-2 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain px-2 pb-6">
+          <div className="mb-6 flex items-center justify-between">
+            <h2 className="font-semibold">Filters</h2>
+            {activeCount > 0 && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="text-sm text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+              >
+                Clear all
+              </button>
+            )}
+          </div>
+          {filterPanel}
+        </div>
+      </aside>
+
+      <section aria-label="Results">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
+          <p className="text-sm text-ink-muted" aria-live="polite">
+            {isPending
+              ? 'Loading phones…'
+              : `${results.length} ${results.length === 1 ? 'phone' : 'phones'}`}
+          </p>
+          <div className="flex w-full items-center gap-3 sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen((open) => !open)}
+              aria-expanded={mobileFiltersOpen}
+              aria-controls="mobile-filters"
+              className="inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium transition duration-300 ease-premium hover:border-ink lg:hidden"
+            >
+              <SlidersHorizontal className="size-4" />
+              Filters
+              {activeCount > 0 && (
+                <span className="flex size-5 items-center justify-center rounded-full bg-ink text-[11px] text-canvas">
+                  {activeCount}
+                </span>
+              )}
+            </button>
+            <SortSelect
+                value={filters.sort}
+                onChange={(sort) => updateFilters({ ...filters, sort })}
+                defaultLabel={defaultSortLabel}
+              />
+          </div>
+        </div>
+
+        {/* Mobile and tablet: filters open in a panel above the results */}
+        <AnimatePresence initial={false}>
+          {mobileFiltersOpen && (
+            <motion.div
+              id="mobile-filters"
+              className="overflow-hidden lg:hidden"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.35, ease: easePremium }}
+            >
+              <div className="border-b border-line py-6">
+                {filterPanel}
+                {activeCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="mt-2 text-sm text-ink-muted underline underline-offset-4 hover:text-ink"
+                  >
+                    Clear all filters
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {isError ? (
+          <div className="mt-8">
+            <ErrorState message="We couldn't load the phones." onRetry={onRetry} />
+          </div>
+        ) : isPending ? (
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+            {Array.from({ length: 3 }, (_, index) => (
+              <ProductCardSkeleton key={index} />
+            ))}
+          </div>
+        ) : results.length > 0 ? (
+          <motion.ul layout className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <AnimatePresence mode="popLayout">
+              {results.map(({ product, matchingVariants, startingPrice }) => (
+                <motion.li
+                  key={product.id}
+                  layout
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  transition={{ duration: 0.4, ease: easePremium }}
+                >
+                  <ProductCard
+                    product={product}
+                    startingPrice={startingPrice}
+                    displayColour={
+                      filters.colours.length
+                        ? (matchingVariants[0].colorName ?? undefined)
+                        : undefined
+                    }
+                  />
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </motion.ul>
+        ) : (
+          <div className="mt-8 rounded-3xl border border-line bg-surface px-6 py-16 text-center">
+            <h2 className="text-xl font-semibold tracking-tight">No phones match these filters</h2>
+            <p className="mt-2 text-ink-muted">Try removing a filter to see more results.</p>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="mt-6 rounded-full bg-ink px-6 py-3 text-sm font-medium text-canvas transition duration-300 ease-premium hover:bg-ink/85"
+            >
+              Clear all filters
+            </button>
+          </div>
+        )}
+
+        <p className="mt-8 text-xs text-ink-subtle">
+          Sample development catalogue. Prices are illustrative only.
+        </p>
+      </section>
+    </div>
+  )
+}

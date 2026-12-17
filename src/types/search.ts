@@ -1,5 +1,7 @@
 // Shapes for search. They mirror backend/app/schemas.py.
 
+import type { Product } from './catalogue'
+
 export interface ProductSuggestion {
   slug: string
   brand: string
@@ -33,4 +35,11 @@ export interface SearchSuggestions {
   products: ProductSuggestion[]
   brands: BrandSuggestion[]
   categories: CategorySuggestion[]
+}
+
+/** The full results page: every matching product, best match first. */
+export interface SearchResults {
+  query: string
+  correctedQuery?: string | null
+  products: Product[]
 }

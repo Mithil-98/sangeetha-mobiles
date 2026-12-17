@@ -96,6 +96,7 @@ which avoids PowerShell's script-permission errors with `Activate.ps1`.
 | GET | `/api/account/orders` | The signed-in customer's orders, newest first |
 | GET | `/api/account/orders/{orderNumber}` | One of the signed-in customer's orders |
 | GET | `/api/search/suggestions?q=gal` | Live search: matching products, brands and categories (empty `q` lists brands and categories). If nothing matches, tries a spelling correction ("samsng" → "Samsung") and returns it as `correctedQuery` |
+| GET | `/api/search?q=pro` | Search results: full product details (with each variant's `available` units across active stores) for every matching phone, with the same spelling correction |
 
 Requests that change something (POST) are refused with 403 when the browser
 says they come from a website not listed in `CORS_ORIGINS`.

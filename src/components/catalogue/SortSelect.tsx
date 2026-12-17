@@ -9,6 +9,8 @@ import { easePremium } from '../../utils/motion'
 interface SortSelectProps {
   value: SortId
   onChange: (value: SortId) => void
+  /** Name for the default order, e.g. "Best match" on search results. */
+  defaultLabel?: string
 }
 
 /**
@@ -17,7 +19,9 @@ interface SortSelectProps {
  * It follows the WAI-ARIA "listbox" pattern so it stays fully accessible:
  * arrow keys, Home/End, Enter or Space to choose, Escape to close.
  */
-export function SortSelect({ value, onChange }: SortSelectProps) {
+export function SortSelect({ value, onChange, defaultLabel }: SortSelectProps) {
+  const labelOf = (option: (typeof sortOptions)[number]) =>
+    option.id === 'featured' && defaultLabel ? defaultLabel : option.label
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -115,7 +119,7 @@ export function SortSelect({ value, onChange }: SortSelectProps) {
           onKeyDown={handleButtonKeyDown}
           className="flex w-full items-center justify-between gap-3 rounded-full border border-line bg-surface py-2 pr-3 pl-4 font-medium transition duration-300 ease-premium hover:border-ink sm:min-w-48"
         >
-          <span className="truncate">{sortOptions[selectedIndex].label}</span>
+          <span className="truncate">{labelOf(sortOptions[selectedIndex])}</span>
           <ChevronDown
             aria-hidden="true"
             className={`size-4 shrink-0 transition duration-300 ease-premium ${open ? 'rotate-180' : ''}`}
@@ -153,7 +157,7 @@ export function SortSelect({ value, onChange }: SortSelectProps) {
                       index === activeIndex ? 'bg-canvas' : ''
                     } ${selected ? 'font-semibold' : ''}`}
                   >
-                    {option.label}
+                    {labelOf(option)}
                     <Check
                       aria-hidden="true"
                       className={`size-4 ${selected ? 'opacity-100' : 'opacity-0'}`}

@@ -34,6 +34,15 @@ export function FilterPanel({
 }: FilterPanelProps) {
   return (
     <div>
+      <FilterGroup title="Availability">
+        <FilterChip
+          selected={filters.inStock}
+          onClick={() => onChange({ ...filters, inStock: !filters.inStock })}
+        >
+          In stock
+        </FilterChip>
+      </FilterGroup>
+
       <FilterGroup title="Brand">
         {brandOptions.map((brand) => (
           <FilterChip

@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { fetchSuggestions } from '../services/searchService'
+import { fetchSearchResults, fetchSuggestions } from '../services/searchService'
 import { useDebouncedValue } from './useDebouncedValue'
 
 // Waits for a short pause in typing before asking the server, so a fast
@@ -19,4 +19,14 @@ export function useSearchSuggestions(query: string, enabled: boolean) {
     placeholderData: keepPreviousData,
   })
   return { ...result, settledQuery: debounced, isTyping: debounced !== query.trim() }
+}
+
+/** Every product matching the query, for the search results page. */
+export function useSearchResults(query: string) {
+  const text = query.trim()
+  return useQuery({
+    queryKey: ['search-results', text.toLowerCase()],
+    queryFn: ({ signal }) => fetchSearchResults(text, signal),
+    enabled: text.length > 0,
+  })
 }

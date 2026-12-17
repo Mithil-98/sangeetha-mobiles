@@ -34,6 +34,7 @@ class VariantOut(ApiModel):
     mrp: float  # rupees; sent as a JSON number
     price: float
     currency_code: str
+    available: int  # units in stock across all active stores
 
 
 class ProductOut(ApiModel):
@@ -266,6 +267,14 @@ class CategorySuggestion(ApiModel):
     slug: str
     name: str
     product_count: int
+
+
+class SearchResultsOut(ApiModel):
+    """The full search results page: every matching product, best first."""
+
+    query: str
+    corrected_query: str | None = None
+    products: list[ProductOut]
 
 
 class SearchSuggestionsOut(ApiModel):

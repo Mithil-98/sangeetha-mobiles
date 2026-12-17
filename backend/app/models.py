@@ -68,6 +68,10 @@ class ProductVariant(Base):
     # Read-only link back to the product (Product.all_variants loads the other way).
     product: Mapped[Product] = relationship(viewonly=True)
 
+    # Units available across all active stores. Not a database column: the
+    # endpoints that send it fill it in from the inventory table.
+    available = 0
+
 
 class Store(Base):
     __tablename__ = "stores"

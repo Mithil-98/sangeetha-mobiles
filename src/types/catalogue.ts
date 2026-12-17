@@ -13,6 +13,8 @@ export interface ProductVariant {
   /** Selling price, in rupees */
   price: number
   currencyCode: string
+  /** Units in stock across all active stores */
+  available: number
 }
 
 export interface Product {
