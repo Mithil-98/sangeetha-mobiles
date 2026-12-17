@@ -9,14 +9,17 @@ import {
   DirectionalLight,
   DoubleSide,
   Float32BufferAttribute,
+  type Material,
   Group,
   Line,
   LineBasicMaterial,
   Mesh,
   MeshBasicMaterial,
+  MeshLambertMaterial,
   MeshStandardMaterial,
   Object3D,
   PerspectiveCamera,
+  Points,
   Raycaster,
   RingGeometry,
   SRGBColorSpace,
@@ -36,13 +39,16 @@ import {
   arcPoints,
   clusterPoints,
   easeInOutCubic,
+  easeInOutQuint,
+  easeOutCubic,
   latLngToVector,
   normalize,
   slerp,
   type Cluster,
   type Vec3,
 } from '../../../utils/globeMath'
-import { paintLandTexture } from './landTexture'
+import { paintClouds, paintEarth } from './landTexture'
+import { seededRandom } from './noise'
 
 export type BeaconLevel = 'in' | 'low' | 'out' | null
 
@@ -66,11 +72,15 @@ export interface GlobeCallbacks {
 const BRAND_RED = 0xb3261e
 const LEVEL_COLOURS: Record<'in' | 'low' | 'out', number> = { in: 0x208356, low: 0xa86400, out: 0x8a8f98 }
 const INDIA: Vec3 = latLngToVector(20.5, 79)
-const ORBIT_DISTANCE = 3.75
+const ORBIT_DISTANCE = 4.4 // wide enough for the whole lit planet, its glow and the stars
 const REGION_DISTANCE = 1.95
 const STORE_DISTANCE = 1.42
 const MIN_RADIUS = 1.12 // the camera never gets closer than this to the centre
 const BEACON_LIFT = 0.05
+// The sun, as a direction from the camera (upper left, a little in front):
+// the side of the Earth you look at is lit, falling off to night on the right.
+const SUN_FROM_CAMERA = new Vector3(-2.6, 1.2, 1.9)
+const CLOUD_DRIFT = 0.0000055 // radians per millisecond (one turn in ~19 minutes)
 
 interface Pose {
   dir: Vec3 // where the camera is, as a direction from the centre
@@ -84,7 +94,6 @@ interface Flight {
   start: number
   duration: number
   bump: number // extra height mid-way, for long store-to-store hops
-  cancelable: boolean
   onDone?: () => void
 }
 
@@ -148,6 +157,8 @@ export class GlobeScene {
   private container: HTMLElement
   private callbacks: GlobeCallbacks
   private cleanups: (() => void)[] = []
+  private clouds: Mesh
+  private lastFrame = -1
 
   constructor(container: HTMLElement, callbacks: GlobeCallbacks, options: { reducedMotion: boolean }) {
     this.container = container
@@ -165,21 +176,39 @@ export class GlobeScene {
     canvas.setAttribute('aria-hidden', 'true')
     container.appendChild(canvas)
 
-    // Earth: bundled Natural Earth land painted on a canvas, lit from the camera.
-    const texture = new CanvasTexture(paintLandTexture(2048))
-    texture.colorSpace = SRGBColorSpace
-    texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy())
+    // Earth: bundled Natural Earth land painted on canvases (sharper on big
+    // screens that can take it), with smoother oceans that catch the sun.
+    const large = container.clientWidth >= 700 && this.renderer.capabilities.maxTextureSize >= 8192
+    const painted = paintEarth(large ? 4096 : 2048)
+    const anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy())
+    const colour = new CanvasTexture(painted.colour)
+    colour.colorSpace = SRGBColorSpace
+    colour.anisotropy = anisotropy
+    const roughness = new CanvasTexture(painted.roughness)
     this.earth = new Mesh(
-      new SphereGeometry(1, 96, 64),
-      new MeshStandardMaterial({ map: texture, roughness: 0.92, metalness: 0 }),
+      new SphereGeometry(1, 112, 80),
+      new MeshStandardMaterial({ map: colour, roughnessMap: roughness, roughness: 1, metalness: 0 }),
     )
     this.scene.add(this.earth)
-    this.scene.add(this.atmosphere(), this.rim())
 
-    this.scene.add(new AmbientLight(0xffffff, 1.1))
-    const key = new DirectionalLight(0xfff4ec, 2.2)
-    key.position.set(-2, 2.5, 3)
-    this.camera.add(key) // the light follows the camera, so the side you see is always lit
+    // A thin layer of procedural clouds just above the surface.
+    const cloudTexture = new CanvasTexture(paintClouds())
+    cloudTexture.colorSpace = SRGBColorSpace
+    cloudTexture.anisotropy = anisotropy
+    this.clouds = new Mesh(
+      new SphereGeometry(1.012, 72, 48),
+      // Lambert: soft diffuse light is all clouds need, and it's cheaper.
+      new MeshLambertMaterial({ map: cloudTexture, transparent: true, depthWrite: false, opacity: 0.6 }),
+    )
+    this.clouds.rotation.y = 0.6
+    this.scene.add(this.clouds, this.atmosphere(), this.rim(), this.starfield())
+
+    // Sunlight from one side, a soft cool fill so the night side's coasts
+    // never go completely black. Beacons are unlit, so they glow on both.
+    this.scene.add(new AmbientLight(0x9fb4d8, 0.1))
+    const sun = new DirectionalLight(0xfff3e6, 2.7)
+    sun.position.copy(SUN_FROM_CAMERA)
+    this.camera.add(sun) // the sun keeps its angle to the view as the camera moves
     this.scene.add(this.camera)
     this.scene.add(this.beaconLayer, this.arcLayer)
 
@@ -197,7 +226,7 @@ export class GlobeScene {
     this.controls.rotateSpeed = 0.45
     this.controls.zoomSpeed = 0.7
     this.controls.minDistance = 0.25
-    this.controls.maxDistance = 5
+    this.controls.maxDistance = 6
     this.applyPose({ dir: latLngToVector(14, 32), dist: ORBIT_DISTANCE, target: [0, 0, 0] })
 
     this.listen(canvas, 'webglcontextlost', (event) => {
@@ -213,10 +242,10 @@ export class GlobeScene {
     this.listen(canvas, 'pointerdown', (event) => {
       const e = event as PointerEvent
       this.downAt = { x: e.clientX, y: e.clientY }
-      this.stopIntro()
+      this.interrupt()
     })
     this.listen(canvas, 'pointerup', (event) => this.onPointerUp(event as PointerEvent))
-    this.listen(canvas, 'wheel', () => this.stopIntro(), { passive: true })
+    this.listen(canvas, 'wheel', () => this.interrupt(), { passive: true })
     this.listen(document, 'visibilitychange', () => this.updateRunning())
 
     this.resizeObserver = new ResizeObserver(() => this.resize())
@@ -232,8 +261,18 @@ export class GlobeScene {
 
     // A slow turn toward India; any drag, scroll or flight stops it.
     if (this.reducedMotion) this.applyPose(this.orbitPose(INDIA))
-    else this.fly(this.orbitPose(INDIA), 3600, { cancelable: true })
+    else this.fly(this.orbitPose(INDIA), 3800)
     this.updateRunning()
+    if (import.meta.env.DEV) (window as unknown as { __storeGlobe?: unknown }).__storeGlobe = this
+  }
+
+  /** For development checks only (camera distance, cloud drift, flight). */
+  debugState() {
+    return {
+      cameraDistance: this.camera.position.length(),
+      cloudRotation: this.clouds.rotation.y,
+      flying: Boolean(this.flight),
+    }
   }
 
   // ---------------------------------------------------------------- public
@@ -309,25 +348,25 @@ export class GlobeScene {
       const a = latLngToVector(previous.lat, previous.lng)
       const b = latLngToVector(store.lat, store.lng)
       const angle = angleBetween(a, b)
-      const duration = Math.min(2400, Math.max(1600, 1500 + angle * 2600))
+      const duration = Math.min(2600, Math.max(1800, 1700 + angle * 3000))
       this.drawHopArc(a, b, duration)
-      this.fly(to, duration, { bump: 0.25 + angle * 1.1 })
+      this.fly(to, duration, { bump: 0.35 + angle * 1.6 })
     } else {
-      this.fly(to, 2100)
+      this.fly(to, 2400) // the dive from space
     }
   }
 
   orbit() {
     const from = this.currentPose()
     const facing = this.selectedKey ? from.target : from.dir
-    this.fly(this.orbitPose(Math.hypot(...facing) > 0.01 ? facing : INDIA), 1400)
+    this.fly(this.orbitPose(Math.hypot(...facing) > 0.01 ? facing : INDIA), 1900) // the pull-back
   }
 
   zoom(direction: 1 | -1) {
     const pose = this.currentPose()
     const target = new Vector3(...pose.target)
     const offset = this.camera.position.clone().sub(target)
-    const length = Math.min(5, Math.max(0.3, offset.length() * (direction > 0 ? 0.72 : 1.38)))
+    const length = Math.min(6, Math.max(0.3, offset.length() * (direction > 0 ? 0.72 : 1.38)))
     const position = target.clone().add(offset.setLength(length))
     if (position.length() < MIN_RADIUS) position.setLength(MIN_RADIUS)
     this.fly({ dir: toVec(position.clone().normalize()), dist: position.length(), target: pose.target }, 380)
@@ -348,8 +387,7 @@ export class GlobeScene {
       mesh.geometry?.dispose()
       const materials = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : []
       for (const material of materials) {
-        const map = (material as MeshBasicMaterial).map
-        if (map) textures.add(map)
+        texturesOf(material).forEach((texture) => textures.add(texture))
         material.dispose()
       }
     })
@@ -361,6 +399,10 @@ export class GlobeScene {
     this.renderer.forceContextLoss()
     this.renderer.domElement.remove()
     this.tooltip = null
+    if (import.meta.env.DEV) {
+      const debug = window as unknown as { __storeGlobe?: unknown }
+      if (debug.__storeGlobe === this) delete debug.__storeGlobe
+    }
   }
 
   // ------------------------------------------------------------- the loop
@@ -369,6 +411,7 @@ export class GlobeScene {
     const shouldRun = !this.disposed && this.active && this.onScreen && document.visibilityState !== 'hidden'
     if (shouldRun === this.running) return
     this.running = shouldRun
+    this.lastFrame = -1
     this.renderer.setAnimationLoop(shouldRun ? (time) => this.frame(time) : null)
   }
 
@@ -378,6 +421,10 @@ export class GlobeScene {
   }
 
   private frame(time: number) {
+    // Time since the last frame, capped so a paused tab doesn't jump ahead.
+    const delta = this.lastFrame < 0 ? 0 : Math.min(50, time - this.lastFrame)
+    this.lastFrame = time
+    if (!this.reducedMotion) this.clouds.rotation.y += delta * CLOUD_DRIFT
     if (this.flight) this.stepFlight(time)
     else {
       this.controls.update()
@@ -420,21 +467,18 @@ export class GlobeScene {
     this.camera.lookAt(this.controls.target)
   }
 
-  private fly(to: Pose, duration: number, options: { bump?: number; cancelable?: boolean } = {}) {
+  private fly(to: Pose, duration: number, options: { bump?: number } = {}) {
     if (this.reducedMotion || duration <= 0) {
       this.flight = null
       this.applyPose(to)
       this.controls.enabled = this.controls.enableRotate
+      // Reduced motion: no flight, just a quick fade into the new view.
+      if (this.reducedMotion && duration > 400) {
+        this.renderer.domElement.animate?.([{ opacity: 0.35 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' })
+      }
       return
     }
-    this.flight = {
-      from: this.currentPose(),
-      to,
-      start: -1,
-      duration,
-      bump: options.bump ?? 0,
-      cancelable: options.cancelable ?? false,
-    }
+    this.flight = { from: this.currentPose(), to, start: -1, duration, bump: options.bump ?? 0 }
     this.controls.enabled = false
   }
 
@@ -443,21 +487,25 @@ export class GlobeScene {
     if (!flight) return
     if (flight.start < 0) flight.start = time
     const raw = Math.min(1, (time - flight.start) / flight.duration)
-    const t = easeInOutCubic(raw)
+    const t = easeInOutCubic(raw) // where the camera is over the Earth
+    const height = easeInOutQuint(raw) // how high: a long glide, then a soft landing
+    // The view turns to its new subject a little ahead of the camera, so a
+    // dive is already looking at the store as it comes down.
+    const look = easeOutCubic(Math.min(1, raw * 1.15))
     const { from, to } = flight
     // The camera moves along a great circle at a height that never drops
-    // below the lower of the two ends (plus a lift for long hops), so a
-    // flight can never pass through the Earth.
-    const dist = lerp(from.dist, to.dist, t) + flight.bump * Math.sin(Math.PI * t)
+    // below the lower of the two ends (plus a parabolic lift for hops), so
+    // a flight can never pass through the Earth.
+    const dist = lerp(from.dist, to.dist, height) + flight.bump * 4 * raw * (1 - raw)
     const fromLength = Math.hypot(...from.target)
     const toLength = Math.hypot(...to.target)
     let target: Vec3
     if (fromLength > 0.01 && toLength > 0.01) {
-      const [x, y, z] = slerp(from.target, to.target, t)
-      const length = lerp(fromLength, toLength, t)
+      const [x, y, z] = slerp(from.target, to.target, look)
+      const length = lerp(fromLength, toLength, look)
       target = [x * length, y * length, z * length]
     } else {
-      target = [lerp(from.target[0], to.target[0], t), lerp(from.target[1], to.target[1], t), lerp(from.target[2], to.target[2], t)]
+      target = [lerp(from.target[0], to.target[0], look), lerp(from.target[1], to.target[1], look), lerp(from.target[2], to.target[2], look)]
     }
     this.applyPose({ dir: slerp(from.dir, to.dir, t), dist, target })
     if (raw >= 1) this.finishFlight()
@@ -472,11 +520,11 @@ export class GlobeScene {
     flight.onDone?.()
   }
 
-  private stopIntro() {
-    if (this.flight?.cancelable) {
-      this.flight = null
-      this.controls.enabled = this.controls.enableRotate
-    }
+  /** A drag or scroll takes over at once: any flight (or the opening turn) stops where it is. */
+  private interrupt() {
+    if (!this.flight) return
+    this.flight = null
+    this.controls.enabled = this.controls.enableRotate
   }
 
   /** True when a store is close enough to the view for a hop (not a fresh dive from space). */
@@ -716,16 +764,21 @@ export class GlobeScene {
 
   // ------------------------------------------------------------- looks
 
-  /** A soft glow outside the Earth's edge. */
+  /** The sun's direction in view space (constant: the sun moves with the camera). */
+  private sunInView() {
+    return SUN_FROM_CAMERA.clone().normalize()
+  }
+
+  /** The atmosphere: a soft blue glow beyond the horizon, brightest on the sunlit edge. */
   private atmosphere() {
     return new Mesh(
-      new SphereGeometry(1.085, 64, 48),
+      new SphereGeometry(1.085, 72, 48),
       new ShaderMaterial({
         side: BackSide,
         transparent: true,
         depthWrite: false,
         blending: AdditiveBlending,
-        uniforms: { glow: { value: new Color(0xffd9cf) } },
+        uniforms: { glow: { value: new Color(0x8fc2ff) }, sun: { value: this.sunInView() } },
         vertexShader: `
           varying vec3 vNormal;
           void main() {
@@ -734,24 +787,29 @@ export class GlobeScene {
           }`,
         fragmentShader: `
           uniform vec3 glow;
+          uniform vec3 sun;
           varying vec3 vNormal;
           void main() {
-            float intensity = pow(max(0.0, 0.72 + dot(vNormal, vec3(0.0, 0.0, 1.0))), 4.0);
-            gl_FragColor = vec4(glow, 1.0) * intensity * 0.55;
+            // Back faces: 0 at the glow's outer edge, ~0.42 at the Earth's
+            // edge, so the glow hugs the horizon and fades out into space.
+            float depth = -dot(vNormal, vec3(0.0, 0.0, 1.0));
+            float rim = pow(smoothstep(0.0, 0.42, depth), 2.2);
+            float lit = 0.12 + 0.88 * smoothstep(-0.5, 0.6, dot(vNormal, sun));
+            gl_FragColor = vec4(glow, 1.0) * rim * lit * 2.1;
           }`,
       }),
     )
   }
 
-  /** A faint brand-red rim light on the Earth itself. */
+  /** Fresnel haze on the Earth's own edge: thin blue air, only where the sun is. */
   private rim() {
     return new Mesh(
-      new SphereGeometry(1.003, 96, 64),
+      new SphereGeometry(1.004, 96, 64),
       new ShaderMaterial({
         transparent: true,
         depthWrite: false,
         blending: AdditiveBlending,
-        uniforms: { tint: { value: new Color(BRAND_RED) } },
+        uniforms: { tint: { value: new Color(0x6fa8ff) }, sun: { value: this.sunInView() } },
         vertexShader: `
           varying vec3 vNormal;
           varying vec3 vView;
@@ -763,11 +821,67 @@ export class GlobeScene {
           }`,
         fragmentShader: `
           uniform vec3 tint;
+          uniform vec3 sun;
           varying vec3 vNormal;
           varying vec3 vView;
           void main() {
-            float fresnel = pow(1.0 - max(0.0, dot(vNormal, vView)), 3.5);
-            gl_FragColor = vec4(tint * 1.6 + vec3(0.25), 1.0) * fresnel * 0.6;
+            float fresnel = pow(1.0 - max(0.0, dot(vNormal, vView)), 3.0);
+            float lit = smoothstep(-0.25, 0.6, dot(vNormal, sun));
+            gl_FragColor = vec4(tint, 1.0) * fresnel * (0.08 + 0.62 * lit);
+          }`,
+      }),
+    )
+  }
+
+  /**
+   * A quiet, seeded starfield far behind the Earth: mostly faint pin-points,
+   * a few brighter ones, faintly warm or cool. No twinkling.
+   */
+  private starfield() {
+    const random = seededRandom(1977)
+    const count = 2200
+    const positions = new Float32Array(count * 3)
+    const sizes = new Float32Array(count)
+    const colours = new Float32Array(count * 3)
+    for (let i = 0; i < count; i++) {
+      // Even spread over a sphere
+      const u = random() * 2 - 1
+      const theta = random() * Math.PI * 2
+      const r = Math.sqrt(1 - u * u) * 60
+      positions.set([r * Math.cos(theta), u * 60, r * Math.sin(theta)], i * 3)
+      const big = random() ** 6 // mostly small
+      sizes[i] = 0.7 + big * 2.1
+      const brightness = 0.22 + 0.6 * random() ** 2 + big * 0.2
+      const warmth = random() - 0.5
+      colours.set([brightness * (1 + warmth * 0.12), brightness, brightness * (1 - warmth * 0.12)], i * 3)
+    }
+    const geometry = new BufferGeometry()
+    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+    geometry.setAttribute('aSize', new Float32BufferAttribute(sizes, 1))
+    geometry.setAttribute('aColour', new Float32BufferAttribute(colours, 3))
+    return new Points(
+      geometry,
+      new ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+        uniforms: { pixelRatio: { value: this.renderer.getPixelRatio() } },
+        vertexShader: `
+          attribute float aSize;
+          attribute vec3 aColour;
+          uniform float pixelRatio;
+          varying vec3 vColour;
+          void main() {
+            vColour = aColour;
+            gl_PointSize = aSize * pixelRatio;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }`,
+        fragmentShader: `
+          varying vec3 vColour;
+          void main() {
+            float d = length(gl_PointCoord - 0.5);
+            float a = smoothstep(0.5, 0.05, d);
+            gl_FragColor = vec4(vColour * a, a);
           }`,
       }),
     )
@@ -833,10 +947,19 @@ export class GlobeScene {
       if (mesh.geometry && !this.beaconGeometries.includes(mesh.geometry)) mesh.geometry.dispose()
       const materials = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : []
       for (const material of materials) {
-        ;(material as MeshBasicMaterial).map?.dispose()
+        texturesOf(material).forEach((texture) => texture.dispose())
         material.dispose()
       }
     })
     if (removeFromParent) object.removeFromParent()
   }
+}
+
+/** Every texture a material holds (maps, and textures in shader uniforms). */
+function texturesOf(material: Material): Texture[] {
+  const found: Texture[] = []
+  for (const value of Object.values(material)) if (value instanceof Texture) found.push(value)
+  const uniforms = (material as ShaderMaterial).uniforms
+  if (uniforms) for (const { value } of Object.values(uniforms)) if (value instanceof Texture) found.push(value)
+  return found
 }

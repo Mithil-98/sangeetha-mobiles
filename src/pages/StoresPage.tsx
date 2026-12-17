@@ -235,7 +235,7 @@ export function StoresPage() {
   const overlayPanel = show3d && isLarge ? panel('glass') : null
   const globe = show3d ? (
     <div
-      className={`relative overflow-hidden rounded-3xl border border-line bg-[radial-gradient(120%_90%_at_30%_20%,#1d222c_0%,#0c0e13_55%,#07080b_100%)] ${
+      className={`relative overflow-hidden rounded-3xl border border-line bg-[radial-gradient(120%_90%_at_30%_25%,#0d1320_0%,#05070c_55%,#020306_100%)] ${
         isLarge ? 'h-[min(76vh,760px)] min-h-[560px]' : 'h-[400px] sm:h-[480px]'
       }`}
     >
