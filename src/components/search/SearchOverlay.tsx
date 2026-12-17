@@ -19,7 +19,9 @@ import { fullProductName } from '../../utils/productName'
 import { PhoneVisual } from '../product/PhoneVisual'
 import { HighlightMatch } from './HighlightMatch'
 import { SmartNote, UnderstoodChips } from './UnderstoodChips'
-import { PhotoButton, PhotoCard } from './VisualSearch'
+import { canUseCamera } from '../../utils/phoneDetector'
+import { LensScanner } from './LensScanner'
+import { PhotoButton, PhotoCard, ScanButton } from './VisualSearch'
 import { ListeningBar, MicButton, VoiceNote } from './VoiceSearch'
 
 interface SearchOverlayProps {
@@ -260,6 +262,8 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const visual = useVisualSearch()
   const stores = useStores()
   const fileRef = useRef<HTMLInputElement>(null)
+  const [lensOpen, setLensOpen] = useState(false)
+  const [cameraAvailable] = useState(canUseCamera)
 
   // Dropping a picture onto the search panel searches by its colours too.
   const { analyse } = visual
@@ -561,6 +565,14 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           )}
           {/* Only in browsers that can turn speech into text */}
           {voice.supported && <MicButton listening={voice.listening} onClick={toggleVoice} />}
+          {cameraAvailable && (
+            <ScanButton
+              onClick={() => {
+                if (voice.listening) voice.stop()
+                setLensOpen(true)
+              }}
+            />
+          )}
           <PhotoButton onClick={() => fileRef.current?.click()} />
           <input
             ref={fileRef}
@@ -598,6 +610,21 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
+      {lensOpen && (
+        <LensScanner
+          onClose={() => {
+            setLensOpen(false)
+            inputRef.current?.focus()
+          }}
+          onCapture={(pixels, previewUrl, phoneFound) => {
+            setLensOpen(false)
+            setQuery('')
+            setActiveId(null)
+            visual.analysePixels(pixels, previewUrl, phoneFound)
+            inputRef.current?.focus()
+          }}
+        />
+      )}
       {showVoiceNote && (
         <VoiceNote
           onAccept={() => {

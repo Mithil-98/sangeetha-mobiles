@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { ImagePlus, Loader2, Lock, X } from 'lucide-react'
+import { ImagePlus, Loader2, Lock, ScanLine, X } from 'lucide-react'
 import type { VisualState } from '../../hooks/useVisualSearch'
 import { easePremium } from '../../utils/motion'
 
@@ -18,6 +18,21 @@ export function PhotoButton({ onClick }: { onClick: () => void }) {
   )
 }
 
+/** The camera-scan button inside the search field. */
+export function ScanButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="Scan a phone with the camera"
+      title="Scan a phone with the camera"
+      className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-black/[0.06] hover:text-ink"
+    >
+      <ScanLine className="size-[18px]" strokeWidth={1.75} />
+    </button>
+  )
+}
+
 const closeness = (distance: number) => (distance < 5 ? 'Very close' : distance < 10 ? 'Close' : 'Similar')
 
 interface PhotoCardProps {
@@ -31,6 +46,7 @@ interface PhotoCardProps {
 /** The chosen photo, the colours found in it and the closest phone colours. */
 export function PhotoCard({ state, catalogueLoading, catalogueError, onRetry, onClear }: PhotoCardProps) {
   const { previewUrl } = state
+  const fromCamera = state.status === 'done' && state.source === 'camera'
   const subject = state.status === 'done' ? state.palette.filter((colour) => !colour.background) : []
   const shown = state.status === 'done' ? (subject.length ? subject : state.palette) : []
 
@@ -46,7 +62,7 @@ export function PhotoCard({ state, catalogueLoading, catalogueError, onRetry, on
         {previewUrl ? (
           <img
             src={previewUrl}
-            alt="Your photo"
+            alt={fromCamera ? 'What the camera scanned' : 'Your photo'}
             className="size-20 shrink-0 rounded-xl object-cover ring-1 ring-black/10"
           />
         ) : (
@@ -59,7 +75,9 @@ export function PhotoCard({ state, catalogueLoading, catalogueError, onRetry, on
                 ? 'Finding the colours…'
                 : state.status === 'error'
                   ? "Couldn't read this photo"
-                  : 'Colours in your photo'}
+                  : fromCamera
+                    ? 'Colours from the camera'
+                    : 'Colours in your photo'}
             </p>
             <button
               type="button"
@@ -76,6 +94,13 @@ export function PhotoCard({ state, catalogueLoading, catalogueError, onRetry, on
             <Loader2 aria-hidden="true" className="mt-2 size-5 animate-spin text-ink-muted" />
           )}
           {state.status === 'error' && <p className="mt-1 text-sm text-ink-muted">{state.message}</p>}
+          {state.status === 'done' && state.source === 'camera' && (
+            <p className="mt-0.5 text-xs text-ink-muted">
+              {state.phoneFound
+                ? 'Phone found: colours of the phone only'
+                : 'No phone recognised: colours of the middle of the view'}
+            </p>
+          )}
           {state.status === 'done' && (
             <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5" aria-label="Main colours">
               {shown.map((colour) => (
@@ -139,8 +164,9 @@ export function PhotoCard({ state, catalogueLoading, catalogueError, onRetry, on
       <p className="mt-3 flex items-start gap-1.5 text-xs text-ink-muted">
         <Lock aria-hidden="true" className="mt-px size-3.5 shrink-0" strokeWidth={1.75} />
         <span>
-          Your photo stays on this device: it's read in your browser and never uploaded. Matching is by colour
-          only, so it doesn't recognise phone models.
+          {fromCamera
+            ? "The camera image stays on this device: it's analysed in your browser and never uploaded. It recognises that something is a phone, not which model, so matching is by colour."
+            : "Your photo stays on this device: it's read in your browser and never uploaded. Matching is by colour only, so it doesn't recognise phone models."}
         </span>
       </p>
     </motion.section>

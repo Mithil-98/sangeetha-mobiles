@@ -29,6 +29,10 @@ export type VisualState =
   | {
       status: 'done'
       previewUrl: string
+      /** "photo": a chosen picture. "camera": a camera scan. */
+      source: 'photo' | 'camera'
+      /** Camera scans: whether the on-device model found a phone in view */
+      phoneFound?: boolean
       palette: PaletteColour[]
       matches: ColourMatch[]
       products: VisualMatchProduct[]
@@ -93,13 +97,33 @@ export function useVisualSearch() {
       const { data, width, height } = await readImagePixels(file)
       if (run !== runRef.current) return
       const palette = extractPalette(data, width, height)
-      setState({ status: 'done', previewUrl, palette, matches: [], products: [], nearest: null })
+      setState({ status: 'done', previewUrl, source: 'photo', palette, matches: [], products: [], nearest: null })
     } catch (error) {
       if (run !== runRef.current) return
       const reason = error instanceof ImageReadError ? error.reason : 'unreadable'
       setState({ status: 'error', previewUrl, message: MESSAGES[reason] })
     }
   }, [])
+
+  /** A camera scan: pixels already read (the phone's area, if one was found). */
+  const analysePixels = useCallback(
+    (pixels: { data: Uint8ClampedArray; width: number; height: number }, previewUrl: string, phoneFound: boolean) => {
+      runRef.current++
+      setPreview(previewUrl)
+      const palette = extractPalette(pixels.data, pixels.width, pixels.height)
+      setState({
+        status: 'done',
+        previewUrl,
+        source: 'camera',
+        phoneFound,
+        palette,
+        matches: [],
+        products: [],
+        nearest: null,
+      })
+    },
+    [],
+  )
 
   // Free the preview when search closes.
   useEffect(() => () => setPreview(null), [])
@@ -132,6 +156,7 @@ export function useVisualSearch() {
     catalogueError: active && catalogue.isError,
     retryCatalogue: () => catalogue.refetch(),
     analyse,
+    analysePixels,
     clear,
   }
 }
