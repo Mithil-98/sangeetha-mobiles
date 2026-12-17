@@ -1,4 +1,4 @@
-"""
+r"""
 Entry point of the Sangeetha Mobiles API.
 
 Run from the backend folder with:
@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import catalogue, health
+from app.routers import catalogue, health, orders
 
 app = FastAPI(
     title="Sangeetha Mobiles API",
@@ -26,9 +26,10 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origin_list,
-    allow_methods=["GET"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 app.include_router(health.router)
 app.include_router(catalogue.router)
+app.include_router(orders.router)

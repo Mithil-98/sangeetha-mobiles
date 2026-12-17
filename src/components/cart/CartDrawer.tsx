@@ -134,13 +134,18 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
                   <span>Subtotal</span>
                   <span>{formatPrice(subtotal)}</span>
                 </div>
-                <p className="mt-1 text-xs text-ink-subtle">
-                  Delivery is calculated at checkout. Sample prices only.
-                </p>
+                <p className="mt-1 text-xs text-ink-subtle">Free delivery. Sample prices only.</p>
+                <Link
+                  to="/checkout"
+                  onClick={onClose}
+                  className="mt-5 flex w-full items-center justify-center rounded-full bg-ink px-7 py-4 text-sm font-medium text-canvas transition duration-300 ease-premium hover:bg-ink/85"
+                >
+                  Checkout
+                </Link>
                 <Link
                   to="/cart"
                   onClick={onClose}
-                  className="mt-5 flex w-full items-center justify-center rounded-full bg-ink px-7 py-4 text-sm font-medium text-canvas transition duration-300 ease-premium hover:bg-ink/85"
+                  className="mt-3 flex w-full items-center justify-center rounded-full border border-line bg-surface px-7 py-3.5 text-sm font-medium transition duration-300 ease-premium hover:border-ink"
                 >
                   View cart
                 </Link>

@@ -1,0 +1,128 @@
+import { CheckCircle2 } from 'lucide-react'
+import { useLocation, useParams } from 'react-router'
+import { PageTitle } from '../components/PageTitle'
+import { Container } from '../components/layout/Container'
+import { ButtonLink } from '../components/ui/ButtonLink'
+import type { PlacedOrder } from '../types/order'
+import { formatStorage } from '../utils/catalogueFilters'
+import { formatPrice } from '../utils/formatPrice'
+import { loadLastOrder } from '../utils/lastOrder'
+
+export function OrderConfirmationPage() {
+  const { orderNumber = '' } = useParams()
+  const location = useLocation()
+  // Straight after checkout the order arrives with the navigation; after a
+  // refresh it comes from this tab's sessionStorage.
+  const fromNavigation = (location.state as { order?: PlacedOrder } | null)?.order
+  const order =
+    fromNavigation?.orderNumber === orderNumber ? fromNavigation : loadLastOrder(orderNumber)
+
+  if (!order) {
+    return (
+      <Container className="py-16 sm:py-24">
+        <PageTitle title="Order" />
+        <div className="mx-auto max-w-md text-center">
+          <h1 className="text-3xl font-semibold tracking-tight">We can't show this order here</h1>
+          <p className="mt-3 text-ink-muted">
+            Order details are only shown in the browser tab they were placed in. Order tracking
+            comes in a later version.
+          </p>
+          <ButtonLink to="/" className="mt-8">
+            Back to home
+          </ButtonLink>
+        </div>
+      </Container>
+    )
+  }
+
+  const firstName = order.customerName.split(' ')[0]
+  const placedAt = new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(order.createdAt))
+
+  return (
+    <Container className="py-12 sm:py-16">
+      <PageTitle title="Order placed" />
+
+      <div className="mx-auto max-w-2xl">
+        <div className="text-center">
+          <CheckCircle2 className="mx-auto size-12 text-success" strokeWidth={1.5} />
+          <h1 className="mt-5 text-3xl font-semibold tracking-tight sm:text-5xl">
+            Thank you, {firstName}
+          </h1>
+          <p className="mt-4 text-lg text-ink-muted">Your order has been placed.</p>
+        </div>
+
+        <section
+          aria-labelledby="order-details-heading"
+          className="mt-10 rounded-3xl border border-line bg-surface p-6 sm:p-8"
+        >
+          <h2 id="order-details-heading" className="sr-only">
+            Order details
+          </h2>
+          <dl className="grid gap-4 text-sm sm:grid-cols-3">
+            <div>
+              <dt className="text-ink-muted">Order number</dt>
+              <dd className="mt-1 font-semibold tracking-wide">{order.orderNumber}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">Placed</dt>
+              <dd className="mt-1 font-medium">{placedAt}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">Delivering to</dt>
+              <dd className="mt-1 font-medium">
+                {order.city}, {order.state}
+              </dd>
+            </div>
+          </dl>
+
+          <ul className="mt-6 divide-y divide-line border-y border-line">
+            {order.items.map((item) => (
+              <li key={item.sku} className="flex justify-between gap-4 py-4 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {item.brand} {item.productName}
+                  </p>
+                  <p className="text-ink-muted">
+                    {[item.colorName, item.storageGb !== null ? formatStorage(item.storageGb) : null]
+                      .filter(Boolean)
+                      .join(' · ')}{' '}
+                    · Qty {item.quantity}
+                  </p>
+                </div>
+                <p className="shrink-0 font-medium">{formatPrice(item.lineTotal)}</p>
+              </li>
+            ))}
+          </ul>
+
+          <dl className="mt-5 space-y-3 text-sm">
+            {order.discountTotal > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-ink-muted">You saved</dt>
+                <dd className="text-success">{formatPrice(order.discountTotal)}</dd>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <dt className="text-ink-muted">Delivery</dt>
+              <dd>{order.deliveryFee > 0 ? formatPrice(order.deliveryFee) : 'Free'}</dd>
+            </div>
+            <div className="flex justify-between border-t border-line pt-4 text-base font-semibold">
+              <dt>Total (pay on delivery)</dt>
+              <dd>{formatPrice(order.total)}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <p className="mt-6 text-center text-xs text-ink-subtle">
+          Portfolio demo: this is a sample order. Nothing is charged and nothing will be delivered.
+        </p>
+
+        <div className="mt-8 text-center">
+          <ButtonLink to="/smartphones">Continue shopping</ButtonLink>
+        </div>
+      </div>
+    </Container>
+  )
+}

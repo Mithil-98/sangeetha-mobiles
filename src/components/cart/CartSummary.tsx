@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { formatPrice } from '../../utils/formatPrice'
 
 interface CartSummaryProps {
@@ -7,7 +8,7 @@ interface CartSummaryProps {
   subtotal: number
 }
 
-/** Price breakdown and the (not yet available) checkout button. */
+/** Price breakdown and the button to go to checkout. */
 export function CartSummary({ itemCount, mrpTotal, savings, subtotal }: CartSummaryProps) {
   return (
     <div>
@@ -26,7 +27,7 @@ export function CartSummary({ itemCount, mrpTotal, savings, subtotal }: CartSumm
         )}
         <div className="flex justify-between">
           <dt className="text-ink-muted">Delivery</dt>
-          <dd>Calculated at checkout</dd>
+          <dd>Free</dd>
         </div>
         <div className="flex justify-between border-t border-line pt-4 text-base font-semibold">
           <dt>Total</dt>
@@ -34,16 +35,14 @@ export function CartSummary({ itemCount, mrpTotal, savings, subtotal }: CartSumm
         </div>
       </dl>
 
-      <button
-        type="button"
-        disabled
-        aria-describedby="checkout-note"
-        className="mt-6 w-full rounded-full bg-ink px-7 py-4 text-sm font-medium text-canvas opacity-40"
+      <Link
+        to="/checkout"
+        className="mt-6 flex w-full items-center justify-center rounded-full bg-ink px-7 py-4 text-sm font-medium text-canvas transition duration-300 ease-premium hover:bg-ink/85"
       >
         Checkout
-      </button>
-      <p id="checkout-note" className="mt-2 text-center text-xs text-ink-subtle">
-        Checkout is coming soon. Sample prices, nothing is charged.
+      </Link>
+      <p className="mt-2 text-center text-xs text-ink-subtle">
+        Sample prices. Nothing is charged in this demo.
       </p>
     </div>
   )

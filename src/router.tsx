@@ -1,9 +1,11 @@
 import { createBrowserRouter } from 'react-router'
 import { SiteLayout } from './layouts/SiteLayout'
 import { CartPage } from './pages/CartPage'
+import { CheckoutPage } from './pages/CheckoutPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
 import { DesignPreviewPage } from './pages/DesignPreviewPage'
 import { HomePage } from './pages/HomePage'
+import { OrderConfirmationPage } from './pages/OrderConfirmationPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
 import { RouteErrorPage } from './pages/RouteErrorPage'
@@ -39,6 +41,8 @@ export const router = createBrowserRouter([
       { path: 'smartphones', element: <SmartphonesPage /> },
       { path: 'smartphones/:slug', element: <ProductDetailPage /> },
       { path: 'cart', element: <CartPage /> },
+      { path: 'checkout', element: <CheckoutPage /> },
+      { path: 'order/:orderNumber', element: <OrderConfirmationPage /> },
       ...upcomingPages.map((page) => ({
         path: page.path,
         element: (

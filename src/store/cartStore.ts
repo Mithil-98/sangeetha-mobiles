@@ -138,3 +138,37 @@ export function removeFromCart(variantId: number) {
 export function clearCart() {
   save(EMPTY_CART)
 }
+
+// ---------------------------------------------------------------------------
+// Bringing the cart back in line with the store, after the server refused an
+// order because something changed (see CheckoutPage).
+// ---------------------------------------------------------------------------
+
+/** Uses the server's current prices. */
+export function updateCartPrices(updates: { variantId: number; price: number; mrp: number }[]) {
+  const byId = new Map(updates.map((update) => [update.variantId, update]))
+  save(
+    items.map((item) => {
+      const update = byId.get(item.variantId)
+      return update ? { ...item, price: update.price, mrp: update.mrp } : item
+    }),
+  )
+}
+
+/** Lowers quantities to what is in stock, removing lines with none left. */
+export function limitCartQuantities(limits: { variantId: number; available: number }[]) {
+  const byId = new Map(limits.map((limit) => [limit.variantId, limit.available]))
+  save(
+    items.flatMap((item) => {
+      const available = byId.get(item.variantId)
+      if (available === undefined) return [item]
+      if (available <= 0) return []
+      return [{ ...item, quantity: Math.min(item.quantity, available) }]
+    }),
+  )
+}
+
+export function removeManyFromCart(variantIds: number[]) {
+  const remove = new Set(variantIds)
+  save(items.filter((item) => !remove.has(item.variantId)))
+}

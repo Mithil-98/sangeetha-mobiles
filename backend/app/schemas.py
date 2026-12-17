@@ -7,7 +7,11 @@ internal on-hand and reserved counts). Field names are converted to
 camelCase (storage_gb -> storageGb) to match JavaScript conventions.
 """
 
-from pydantic import BaseModel, ConfigDict
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 from pydantic.alias_generators import to_camel
 
 
@@ -51,3 +55,114 @@ class StoreOut(ApiModel):
 class StoreStockOut(ApiModel):
     store: StoreOut
     quantity_available: int
+
+
+# ---------------------------------------------------------------------------
+# Orders
+# ---------------------------------------------------------------------------
+
+# States and union territories of India, for the delivery address.
+INDIAN_STATES = frozenset({
+    "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam",
+    "Bihar", "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu",
+    "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir",
+    "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh",
+    "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha",
+    "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana",
+    "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+})
+
+MAX_QUANTITY_PER_ITEM = 5  # same limit as the website and the database
+
+
+def _text(min_length: int, max_length: int):
+    """A string with spaces trimmed from both ends, within a length range."""
+    return Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=min_length, max_length=max_length)
+    ]
+
+
+class InputModel(ApiModel):
+    # Reject unknown fields, so typos or extra data aren't silently ignored.
+    model_config = ConfigDict(extra="forbid")
+
+
+class CustomerIn(InputModel):
+    full_name: _text(2, 100)
+    phone: Annotated[str, StringConstraints(pattern=r"^[6-9][0-9]{9}$")]
+    email: Annotated[
+        str | None,
+        StringConstraints(strip_whitespace=True, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
+    ] = None
+    address_line1: _text(3, 200)
+    address_line2: _text(0, 200) | None = None
+    city: _text(2, 100)
+    state: str
+    postal_code: Annotated[str, StringConstraints(pattern=r"^[1-9][0-9]{5}$")]
+
+    @field_validator("email", "address_line2", mode="before")
+    @classmethod
+    def blank_means_none(cls, value: object) -> object:
+        """An empty optional field arrives as "", which we store as NULL."""
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @field_validator("state")
+    @classmethod
+    def known_state(cls, value: str) -> str:
+        if value not in INDIAN_STATES:
+            raise ValueError("Choose a state or union territory of India")
+        return value
+
+
+class OrderItemIn(InputModel):
+    variant_id: Annotated[int, Field(gt=0)]
+    quantity: Annotated[int, Field(ge=1, le=MAX_QUANTITY_PER_ITEM)]
+    # The price the customer saw. Only used to detect a price change: the
+    # amount charged always comes from the database, never from the browser.
+    unit_price: Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
+
+
+class OrderCreate(InputModel):
+    customer: CustomerIn
+    items: Annotated[list[OrderItemIn], Field(min_length=1, max_length=20)]
+
+    @field_validator("items")
+    @classmethod
+    def no_duplicate_variants(cls, items: list[OrderItemIn]) -> list[OrderItemIn]:
+        ids = [item.variant_id for item in items]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Each variant may appear only once")
+        return items
+
+
+class OrderItemOut(ApiModel):
+    sku: str
+    brand: str
+    product_name: str
+    color_name: str | None
+    storage_gb: int | None
+    unit_mrp: float
+    unit_price: float
+    quantity: int
+    line_total: float
+
+
+class OrderOut(ApiModel):
+    """What the customer sees after ordering. Phone, email and street address
+    are deliberately left out of the response."""
+
+    order_number: str
+    status: str
+    created_at: datetime
+    customer_name: str
+    city: str
+    state: str
+    items: list[OrderItemOut]
+    mrp_total: float
+    discount_total: float
+    subtotal: float
+    delivery_fee: float
+    total: float
+    currency_code: str
