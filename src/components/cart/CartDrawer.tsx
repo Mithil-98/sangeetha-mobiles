@@ -4,6 +4,7 @@ import { ShoppingBag, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { useCart } from '../../hooks/useCart'
 import { formatPrice } from '../../utils/formatPrice'
+import { pickThemeColours, tintGlowLayers, tintedCanvas } from '../../utils/pageTint'
 import { easePremium } from '../../utils/motion'
 import { CartLineItem } from './CartLineItem'
 
@@ -39,6 +40,17 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
   const { items, itemCount, subtotal } = useCart()
   const panelRef = useRef<HTMLDivElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
+
+  // The drawer takes on the colour of the phones in it, like the cart page.
+  const themeColours = pickThemeColours(
+    items.map((item) => ({ colorHex: item.colorHex, total: item.price * item.quantity })),
+  )
+  const tint = themeColours[0]
+    ? {
+        backgroundColor: tintedCanvas(themeColours[0]),
+        backgroundImage: tintGlowLayers(themeColours).join(', '),
+      }
+    : undefined
 
   useEffect(() => {
     if (!open) return
@@ -82,7 +94,8 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="cart-drawer-title"
-          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col bg-canvas shadow-2xl"
+          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col bg-canvas shadow-2xl transition-[background-color] duration-700 ease-premium"
+          style={tint}
           initial={{ x: '100%' }}
           animate={{ x: 0 }}
           exit={{ x: '100%' }}

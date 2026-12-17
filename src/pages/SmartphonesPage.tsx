@@ -70,7 +70,8 @@ export function SmartphonesPage() {
       <div className="mt-12 grid gap-10 lg:grid-cols-[17rem_1fr] [&>*]:min-w-0">
         {/* Desktop: filters always visible in a sticky sidebar */}
         <aside aria-label="Filters" className="hidden lg:block">
-          <div className="sticky top-24">
+          {/* Scrolls on its own when the filters are taller than the window */}
+          <div className="sticky top-24 -mx-2 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain px-2 pb-6">
             <div className="mb-6 flex items-center justify-between">
               <h2 className="font-semibold">Filters</h2>
               {activeCount > 0 && (
