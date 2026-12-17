@@ -4,11 +4,13 @@ import { ArrowRight, Clock, CornerDownLeft, LayoutGrid, Loader2, Search, Sparkle
 import { useNavigate } from 'react-router'
 import { getPlaceholderArt } from '../../config/placeholderArt'
 import { useSession } from '../../hooks/useAccount'
+import { useStores } from '../../hooks/useCatalogue'
 import { useSearchSuggestions } from '../../hooks/useSearch'
 import { useSearchHistory } from '../../hooks/useSearchHistory'
+import { useVisualSearch, type VisualState } from '../../hooks/useVisualSearch'
 import { hasSeenVoiceNote, rememberVoiceNote, useVoiceSearch } from '../../hooks/useVoiceSearch'
 import type { SearchSuggestions } from '../../types/search'
-import { formatStorage } from '../../utils/catalogueFilters'
+import { formatStorage, storeLabels, storesWithStock } from '../../utils/catalogueFilters'
 import { trapFocus } from '../../utils/focusTrap'
 import { formatPrice } from '../../utils/formatPrice'
 import { easePremium } from '../../utils/motion'
@@ -17,6 +19,7 @@ import { fullProductName } from '../../utils/productName'
 import { PhoneVisual } from '../product/PhoneVisual'
 import { HighlightMatch } from './HighlightMatch'
 import { SmartNote, UnderstoodChips } from './UnderstoodChips'
+import { PhotoButton, PhotoCard } from './VisualSearch'
 import { ListeningBar, MicButton, VoiceNote } from './VoiceSearch'
 
 interface SearchOverlayProps {
@@ -87,6 +90,7 @@ type Option =
   | { kind: 'example'; id: string; query: string }
   | { kind: 'recent'; id: string; query: string }
   | { kind: 'clear-history'; id: string }
+  | { kind: 'visual-all'; id: string; href: string; colours: string[] }
   | { kind: 'product'; id: string; href: string; product: SearchSuggestions['products'][number] }
   | { kind: 'brand'; id: string; href: string; name: string; productCount: number }
   | { kind: 'category'; id: string; href: string; name: string; productCount: number }
@@ -154,6 +158,44 @@ function toOptions(
   ]
 }
 
+/** Options for a photo search: all phones in the matched colours, then each phone. */
+function visualOptions(state: VisualState, idPrefix: string, labels: Map<number, string>): Option[] {
+  if (state.status !== 'done' || state.matches.length === 0) return []
+  const colours = state.matches.map((match) => match.name)
+  return [
+    {
+      kind: 'visual-all',
+      id: `${idPrefix}-visual-all`,
+      href: `/smartphones?colour=${encodeURIComponent(colours.join(','))}`,
+      colours,
+    },
+    ...state.products.slice(0, 6).map(({ product, variants }): Option => {
+      const cheapest = variants.reduce((low, variant) => (variant.price < low.price ? variant : low))
+      const hexes = [...new Set(variants.map((variant) => variant.colorHex).filter((hex): hex is string => !!hex))]
+      return {
+        kind: 'product',
+        id: `${idPrefix}-visual-${product.slug}`,
+        // Open the phone in the matching colour.
+        href: `/smartphones/${product.slug}?colour=${encodeURIComponent(cheapest.colorName ?? '')}`,
+        product: {
+          slug: product.slug,
+          brand: product.brand,
+          name: product.name,
+          categorySlug: product.categorySlug,
+          fromPrice: cheapest.price,
+          fromMrp: cheapest.mrp,
+          colours: hexes.slice(0, 5),
+          colourCount: hexes.length,
+          storageOptions: [...new Set(variants.map((v) => v.storageGb).filter((gb): gb is number => gb !== null))].sort(
+            (a, b) => a - b,
+          ),
+          storeCities: storesWithStock(variants, labels),
+        },
+      }
+    }),
+  ]
+}
+
 const phones = (count: number) => `${count} ${count === 1 ? 'phone' : 'phones'}`
 
 /** The search box and the suggestions. Mounted fresh each time search opens. */
@@ -214,7 +256,38 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [listening, showVoiceNote, voice])
 
-  const options = toOptions(suggestions.data, idPrefix, query.trim(), history.searches)
+  // Visual search: a photo's colours instead of typed words.
+  const visual = useVisualSearch()
+  const stores = useStores()
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  // Dropping a picture onto the search panel searches by its colours too.
+  const { analyse } = visual
+  useEffect(() => {
+    const dialog = inputRef.current?.closest<HTMLElement>('[role=dialog]')
+    if (!dialog) return
+    const onDragOver = (event: DragEvent) => {
+      if (event.dataTransfer?.types.includes('Files')) event.preventDefault()
+    }
+    const onDrop = (event: DragEvent) => {
+      const file = [...(event.dataTransfer?.files ?? [])].find((item) => item.type.startsWith('image/'))
+      if (!file) return
+      event.preventDefault()
+      setQuery('')
+      setActiveId(null)
+      void analyse(file)
+    }
+    dialog.addEventListener('dragover', onDragOver)
+    dialog.addEventListener('drop', onDrop)
+    return () => {
+      dialog.removeEventListener('dragover', onDragOver)
+      dialog.removeEventListener('drop', onDrop)
+    }
+  }, [analyse])
+
+  const options = visual.active
+    ? visualOptions(visual.state, idPrefix, storeLabels(stores.data ?? []))
+    : toOptions(suggestions.data, idPrefix, query.trim(), history.searches)
   // The highlighted option: the one chosen with the arrows or mouse, else the first.
   const activeIndex = Math.max(
     0,
@@ -248,6 +321,11 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     if (!option) return
     if (option.kind === 'example') {
       searchFor(option.query)
+      return
+    }
+    if (option.kind === 'visual-all') {
+      onClose()
+      navigate(option.href)
       return
     }
     if (option.kind === 'clear-history') {
@@ -312,6 +390,19 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const announce = (): string => {
     if (voice.listening) return 'Listening. Speak now.'
     if (voice.error) return voice.error
+    if (visual.active) {
+      const state = visual.state
+      if (state.status === 'reading') return 'Finding the colours in your photo.'
+      if (state.status === 'error') return state.message
+      if (state.status === 'done' && !visual.catalogueLoading) {
+        if (state.matches.length === 0) return 'No phone colours look like this photo.'
+        const count = state.products.length
+        return `Closest phone colours: ${state.matches.map((match) => match.name).join(', ')}. ${count} ${
+          count === 1 ? 'phone' : 'phones'
+        }. Use the up and down arrows to choose.`
+      }
+      return ''
+    }
     if (historyMessage) return historyMessage
     if (suggestions.isError) return "Search isn't available right now."
     if (!suggestions.data || suggestions.isTyping) return ''
@@ -393,7 +484,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     <>
       {/* Heading, shown until the customer starts typing */}
       <AnimatePresence initial={false}>
-        {!query && (
+        {!query && !visual.active && (
           <motion.div
             key="search-heading"
             initial={{ height: 0, opacity: 0 }}
@@ -427,7 +518,18 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             aria-activedescendant={active?.id}
             aria-autocomplete="list"
             value={query}
+            onPaste={(event) => {
+              // Pasting a picture searches by its colours.
+              const file = [...event.clipboardData.files].find((item) => item.type.startsWith('image/'))
+              if (file) {
+                event.preventDefault()
+                setQuery('')
+                setActiveId(null)
+                void visual.analyse(file)
+              }
+            }}
             onChange={(event) => {
+              if (visual.active) visual.clear()
               setQuery(event.target.value)
               setActiveId(null)
               setHistoryMessage('')
@@ -459,6 +561,25 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           )}
           {/* Only in browsers that can turn speech into text */}
           {voice.supported && <MicButton listening={voice.listening} onClick={toggleVoice} />}
+          <PhotoButton onClick={() => fileRef.current?.click()} />
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            tabIndex={-1}
+            aria-hidden="true"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              event.target.value = '' // so the same photo can be chosen again
+              if (!file) return
+              if (voice.listening) voice.stop()
+              setQuery('')
+              setActiveId(null)
+              void visual.analyse(file)
+              inputRef.current?.focus()
+            }}
+          />
         </div>
         <button
           type="button"
@@ -503,14 +624,43 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
 
       {/* Suggestions */}
       <div className="flex-1 overflow-y-auto overscroll-contain px-2 pb-2 sm:px-3">
+        {visual.state.status !== 'idle' && (
+          <div className="px-1 pt-1">
+            <PhotoCard
+              state={visual.state}
+              catalogueLoading={visual.catalogueLoading}
+              catalogueError={visual.catalogueError}
+              onRetry={visual.retryCatalogue}
+              onClear={() => {
+                visual.clear()
+                inputRef.current?.focus()
+              }}
+            />
+            <div id={listboxId} role="listbox" aria-label="Phones in matching colours">
+              {options
+                .filter((option) => option.kind === 'visual-all')
+                .map((option) => (
+                  <div key={option.id} className="pt-2">
+                    {renderOption(option, 0)}
+                  </div>
+                ))}
+              {group(
+                'visual',
+                'Phones in matching colours',
+                options.filter((option) => option.kind === 'product'),
+                1,
+              )}
+            </div>
+          </div>
+        )}
         {/* What smart search understood, e.g. "Samsung" · "Under ₹1,30,000" */}
-        {hasQuery && isSmart && !suggestions.isError && (
+        {!visual.active && hasQuery && isSmart && !suggestions.isError && (
           <div className="px-3 pt-1 pb-2">
             <UnderstoodChips parts={understood} onRemove={searchFor} tone="glass" />
             <SmartNote note={note} className={understood.length ? 'mt-3' : ''} />
           </div>
         )}
-        {suggestions.isError ? (
+        {visual.active ? null : suggestions.isError ? (
           <div className="px-4 py-12 text-center">
             <p className="font-medium">Search isn't available right now</p>
             <button
@@ -609,6 +759,22 @@ function Kbd({ children }: { children: string }) {
 }
 
 function OptionContent({ option, query }: { option: Option; query: string }) {
+  if (option.kind === 'visual-all') {
+    return (
+      <>
+        <span
+          aria-hidden="true"
+          className="flex h-12 w-10 shrink-0 items-center justify-center rounded-xl bg-ink text-canvas"
+        >
+          <Search className="size-4" strokeWidth={2} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] break-words text-ink">See all phones in these colours</span>
+          <span className="mt-0.5 block text-xs break-words text-ink-muted">{option.colours.join(', ')}</span>
+        </span>
+      </>
+    )
+  }
   if (option.kind === 'recent') {
     return (
       <>
