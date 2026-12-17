@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app import pricing_samples, search_sql
 from app import search_engine as engine
+from app.query_normalizer import normalize_query
 from app.config import get_settings
 from app.database import get_db
 from app.models import Category, Product, ProductVariant, Store
@@ -328,7 +329,8 @@ def search_suggestions(db: DbSession, response: Response, q: SearchText = "") ->
         ]
 
     typed = q.strip()
-    if not words(typed):
+    # A search in Hindi or Telugu script has no Latin words until it is read.
+    if not words(typed) and not words(normalize_query(typed).text):
         return SearchSuggestionsOut(
             query=typed,
             products=[],
@@ -461,7 +463,7 @@ def search_results(
     use_xray = xray and settings.search_dev_tools
     smart_mode = mode != "strict"
     raw = q.strip()
-    if not words(raw):
+    if not words(raw) and not words(normalize_query(raw, smart=smart_mode).text):
         return SearchResultsOut(query=raw, products=[], search_mode=mode,
                                 effective_price_rules=pricing_samples.rules())
 
