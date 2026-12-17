@@ -1,6 +1,7 @@
 import { CheckCircle2 } from 'lucide-react'
 import { useLocation, useParams } from 'react-router'
 import { PageTitle } from '../components/PageTitle'
+import { FreeDelivery } from '../components/cart/FreeDelivery'
 import { Container } from '../components/layout/Container'
 import { ButtonLink } from '../components/ui/ButtonLink'
 import type { PlacedOrder } from '../types/order'
@@ -35,7 +36,6 @@ export function OrderConfirmationPage() {
     )
   }
 
-  const firstName = order.customerName.split(' ')[0]
   const placedAt = new Intl.DateTimeFormat('en-IN', {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -48,8 +48,8 @@ export function OrderConfirmationPage() {
       <div className="mx-auto max-w-2xl">
         <div className="text-center">
           <CheckCircle2 className="mx-auto size-12 text-success" strokeWidth={1.5} />
-          <h1 className="mt-5 text-3xl font-semibold tracking-tight sm:text-5xl">
-            Thank you, {firstName}
+          <h1 className="mt-5 text-3xl font-semibold tracking-tight text-balance break-words sm:text-5xl">
+            Thank you, {order.customerName}
           </h1>
           <p className="mt-4 text-lg text-ink-muted">Your order has been placed.</p>
         </div>
@@ -106,7 +106,7 @@ export function OrderConfirmationPage() {
             )}
             <div className="flex justify-between">
               <dt className="text-ink-muted">Delivery</dt>
-              <dd>{order.deliveryFee > 0 ? formatPrice(order.deliveryFee) : 'Free'}</dd>
+              <dd>{order.deliveryFee > 0 ? formatPrice(order.deliveryFee) : <FreeDelivery />}</dd>
             </div>
             <div className="flex justify-between border-t border-line pt-4 text-base font-semibold">
               <dt>Total (pay on delivery)</dt>

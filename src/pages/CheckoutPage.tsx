@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { AlertCircle, Info, Loader2, Lock } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { PageTitle } from '../components/PageTitle'
+import { FreeDelivery } from '../components/cart/FreeDelivery'
 import { SelectField, TextField } from '../components/checkout/FormField'
 import { Container } from '../components/layout/Container'
 import { PhoneVisual } from '../components/product/PhoneVisual'
@@ -280,7 +281,9 @@ export function CheckoutPage() {
             )}
             <div className="flex justify-between">
               <dt className="text-ink-muted">Delivery</dt>
-              <dd>Free</dd>
+              <dd>
+                <FreeDelivery />
+              </dd>
             </div>
             <div className="flex justify-between border-t border-line pt-4 text-base font-semibold">
               <dt>Total</dt>

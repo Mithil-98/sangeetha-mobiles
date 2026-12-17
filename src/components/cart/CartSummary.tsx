@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { formatPrice } from '../../utils/formatPrice'
+import { FreeDelivery } from './FreeDelivery'
 
 interface CartSummaryProps {
   itemCount: number
@@ -27,7 +28,9 @@ export function CartSummary({ itemCount, mrpTotal, savings, subtotal }: CartSumm
         )}
         <div className="flex justify-between">
           <dt className="text-ink-muted">Delivery</dt>
-          <dd>Free</dd>
+          <dd>
+            <FreeDelivery />
+          </dd>
         </div>
         <div className="flex justify-between border-t border-line pt-4 text-base font-semibold">
           <dt>Total</dt>
