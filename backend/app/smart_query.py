@@ -266,9 +266,25 @@ class SmartQuery:
         return " ".join(sentences)
 
 
+# Small words left dangling when a part is taken out ("samsung in" for
+# "samsung in pink" without "pink").
+_CONNECTORS = {"in", "with", "at", "of", "and", "for", "from"}
+
+
 def without(query: str, item: Understood) -> str:
     """The query with one understood part taken out, to undo it."""
-    return " ".join(f"{query[: item.start]} {query[item.end :]}".split())
+    before = query[: item.start].split()
+    after = query[item.end :].split()
+    if before and before[-1].lower() in _CONNECTORS:
+        before.pop()
+    if after and after[0].lower() == "and":
+        after.pop(0)
+    left = before + after
+    while left and left[0].lower() in _CONNECTORS:
+        left.pop(0)
+    while left and left[-1].lower() in _CONNECTORS:
+        left.pop()
+    return " ".join(left)
 
 
 def _join(names: list[str]) -> str:

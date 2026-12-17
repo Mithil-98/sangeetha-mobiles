@@ -24,6 +24,7 @@ from app.schemas import (
     CategorySuggestion,
     ProductOut,
     ProductSuggestion,
+    RelaxationOut,
     SearchResultsOut,
     SearchSuggestionsOut,
     UnderstoodOut,
@@ -41,6 +42,7 @@ MAX_BRANDS = 3
 MAX_CATEGORIES = 2
 MAX_COLOURS = 5
 MAX_RESULTS = 60  # far more than the catalogue holds today
+MAX_RECOMMENDED = 4
 
 
 def _on_sale_products(db: Session) -> list[Product]:
@@ -198,6 +200,62 @@ def smart_search(db: Session, catalogue: Catalogue, smart: SmartQuery) -> SmartM
     return SmartMatches(matches=matches[:MAX_RESULTS], corrected=corrected, price_hint=price_hint)
 
 
+Match = tuple[Product, list[ProductVariant]]
+
+
+@dataclass
+class Recommendations:
+    """What to offer when a search found nothing. All from real stock."""
+
+    relaxations: list[RelaxationOut]
+    reason: str
+    matches: list[Match]
+
+
+def _cheapest(match: Match) -> float:
+    return min(float(variant.price) for variant in match[1])
+
+
+def recommend(db: Session, catalogue: Catalogue, query: str, smart: SmartQuery, result: SmartMatches) -> Recommendations:
+    """
+    For a search with no results: each understood part that, dropped, would
+    find phones (with how many), and a few of the closest phones with a
+    plain reason for showing them.
+    """
+    relaxed: list[tuple[str, str, list[Match], str]] = []
+    for item in smart.understood:
+        if item.kind == "sort":
+            continue  # changes the order, never what's found
+        relaxed_query = without(query, item)
+        if not words(relaxed_query):
+            continue  # dropping the only part would just list everything
+        found = smart_search(db, catalogue, catalogue.understand(relaxed_query)).matches
+        if found:
+            relaxed.append((item.label, relaxed_query, found, item.kind))
+
+    relaxations = [RelaxationOut(label=label, query=q, count=len(found)) for label, q, found, _kind in relaxed]
+    by_price = next((found for _label, _q, found, kind in relaxed if kind == "price"), None)
+    if result.price_hint is not None and by_price:
+        return Recommendations(relaxations, "Closest to your budget", sorted(by_price, key=_cheapest)[:MAX_RECOMMENDED])
+    if relaxed:
+        label, _q, found, _kind = max(relaxed, key=lambda entry: len(entry[2]))
+        return Recommendations(relaxations, f"Everything except “{label}”", found[:MAX_RECOMMENDED])
+
+    # Nothing close: phones that can be bought today, cheapest first.
+    products = attach_availability(db, [item.key for item in catalogue.products])
+    in_stock = [(product, [v for v in product.variants if v.available > 0]) for product in products]
+    in_stock = sorted([match for match in in_stock if match[1]], key=_cheapest)
+    return Recommendations(relaxations, "In stock at a store now", in_stock[:MAX_RECOMMENDED])
+
+
+def _matched_out(product: Product, variants: list[ProductVariant]) -> ProductOut:
+    """A product with only the given variants, so "From" prices respect the search."""
+    out = ProductOut.model_validate(product)
+    keep = {variant.id for variant in variants}
+    out.variants = [variant for variant in out.variants if variant.id in keep]
+    return out
+
+
 def _understood_out(query: str, smart: SmartQuery) -> list[UnderstoodOut]:
     return [
         UnderstoodOut(kind=item.kind, label=item.label, without=without(query, item))
@@ -272,17 +330,29 @@ def search_suggestions(db: DbSession, response: Response, q: SearchText = "") ->
             categories=categories_out(catalogue.categories),
         )
 
+    def with_recommendations(out: SearchSuggestionsOut, smart: SmartQuery, result: SmartMatches):
+        if not result.matches:
+            rec = recommend(db, catalogue, query, smart, result)
+            out.relaxations = rec.relaxations
+            out.recommended_reason = rec.reason
+            out.recommended = [_product_suggestion(p, catalogue.store_cities, v) for p, v in rec.matches]
+        return out
+
     smart = catalogue.understand(query)
     if smart.is_smart:
         result = smart_search(db, catalogue, smart)
-        return SearchSuggestionsOut(
-            query=query,
-            corrected_query=result.corrected,
-            understood=_understood_out(query, smart),
-            note=smart.note,
-            products=[_product_suggestion(p, catalogue.store_cities, v) for p, v in result.matches[:MAX_PRODUCTS]],
-            brands=[],
-            categories=[],
+        return with_recommendations(
+            SearchSuggestionsOut(
+                query=query,
+                corrected_query=result.corrected,
+                understood=_understood_out(query, smart),
+                note=smart.note,
+                products=[_product_suggestion(p, catalogue.store_cities, v) for p, v in result.matches[:MAX_PRODUCTS]],
+                brands=[],
+                categories=[],
+            ),
+            smart,
+            result,
         )
 
     (products, brands, categories), corrected = catalogue.search(
@@ -292,13 +362,17 @@ def search_suggestions(db: DbSession, response: Response, q: SearchText = "") ->
         # "show me samsung phones": no name matches the whole thing, but
         # without the everyday words it does.
         result = smart_search(db, catalogue, smart)
-        return SearchSuggestionsOut(
-            query=query,
-            corrected_query=result.corrected,
-            understood=_understood_out(query, smart),
-            products=[_product_suggestion(p, catalogue.store_cities, v) for p, v in result.matches[:MAX_PRODUCTS]],
-            brands=[],
-            categories=[],
+        return with_recommendations(
+            SearchSuggestionsOut(
+                query=query,
+                corrected_query=result.corrected,
+                understood=_understood_out(query, smart),
+                products=[_product_suggestion(p, catalogue.store_cities, v) for p, v in result.matches[:MAX_PRODUCTS]],
+                brands=[],
+                categories=[],
+            ),
+            smart,
+            result,
         )
     return SearchSuggestionsOut(
         query=query,
@@ -341,19 +415,17 @@ def search_results(db: DbSession, q: SearchText = "") -> SearchResultsOut:
             )
 
     result = smart_search(db, catalogue, smart)
-    products_out = []
-    for product, variants in result.matches:
-        out = ProductOut.model_validate(product)
-        # Only the variants that match, so "From" prices respect the search.
-        keep = {variant.id for variant in variants}
-        out.variants = [variant for variant in out.variants if variant.id in keep]
-        products_out.append(out)
-
-    return SearchResultsOut(
+    out = SearchResultsOut(
         query=query,
         corrected_query=result.corrected,
         understood=_understood_out(query, smart),
         note=smart.note,
         price_hint=result.price_hint,
-        products=products_out,
+        products=[_matched_out(product, variants) for product, variants in result.matches],
     )
+    if not result.matches:
+        rec = recommend(db, catalogue, query, smart, result)
+        out.relaxations = rec.relaxations
+        out.recommended_reason = rec.reason
+        out.recommended = [_matched_out(product, variants) for product, variants in rec.matches]
+    return out

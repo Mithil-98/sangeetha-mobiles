@@ -281,6 +281,14 @@ class UnderstoodOut(ApiModel):
     without: str
 
 
+class RelaxationOut(ApiModel):
+    """A way to find phones when a search found none: drop one part of it."""
+
+    label: str  # the part to drop, e.g. "Under ₹30,000"
+    query: str  # the search without it
+    count: int  # how many phones that finds
+
+
 class SearchResultsOut(ApiModel):
     """The full search results page: every matching product, best first."""
 
@@ -293,6 +301,11 @@ class SearchResultsOut(ApiModel):
     # everything else, so the customer knows how far off they are.
     price_hint: float | None = None
     products: list[ProductOut]
+    # Only when nothing matched: ways to widen the search, and the closest
+    # phones with a plain reason for showing them.
+    relaxations: list[RelaxationOut] = []
+    recommended_reason: str | None = None
+    recommended: list[ProductOut] = []
 
 
 class SearchSuggestionsOut(ApiModel):
@@ -305,3 +318,7 @@ class SearchSuggestionsOut(ApiModel):
     products: list[ProductSuggestion]
     brands: list[BrandSuggestion]
     categories: list[CategorySuggestion]
+    # Only when nothing matched (see SearchResultsOut)
+    relaxations: list[RelaxationOut] = []
+    recommended_reason: str | None = None
+    recommended: list[ProductSuggestion] = []

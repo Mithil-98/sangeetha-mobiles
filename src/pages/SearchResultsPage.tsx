@@ -1,5 +1,8 @@
-import { Search, Sparkles } from 'lucide-react'
+import { Search, Sparkles, X } from 'lucide-react'
+import { Link } from 'react-router'
 import { useSearchParams } from 'react-router'
+import { ProductCard } from '../components/product/ProductCard'
+import { Reveal } from '../components/ui/Reveal'
 import { PageTitle } from '../components/PageTitle'
 import { SmartNote, UnderstoodChips } from '../components/search/UnderstoodChips'
 import { ProductListing } from '../components/catalogue/ProductListing'
@@ -19,6 +22,8 @@ export function SearchResultsPage() {
   const products = results.data?.products ?? []
   const understood = results.data?.understood ?? []
   const priceHint = results.data?.priceHint ?? null
+  const relaxations = results.data?.relaxations ?? []
+  const recommended = results.data?.recommended ?? []
   const nothingFound = !results.isPending && !results.isError && products.length === 0
   // "Cheapest black phone" comes back cheapest first: name the order that way.
   const sortLabel = understood.find((part) => part.kind === 'sort')?.label ?? 'Best match'
@@ -74,15 +79,54 @@ export function SearchResultsPage() {
           <p className="mx-auto mt-2 max-w-md text-ink-muted">
             {priceHint !== null
               ? `Nothing is that low right now. The lowest price for the rest of your search is ${formatPrice(priceHint)}.`
-              : understood.length
-                ? 'Try removing one of the parts above.'
-                : 'Try a brand or model name, like Galaxy or iPhone.'}
+              : relaxations.length
+                ? 'These would find phones:'
+                : understood.length
+                  ? 'Try removing one of the parts above.'
+                  : 'Try a brand or model name, like Galaxy or iPhone.'}
           </p>
+          {relaxations.length > 0 && (
+            <ul className="mt-5 flex flex-wrap justify-center gap-2">
+              {relaxations.map((relaxation) => (
+                <li key={relaxation.query}>
+                  <Link
+                    to={searchWithout(relaxation.query)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-4 py-2 text-sm transition duration-300 ease-premium hover:border-ink"
+                  >
+                    <X aria-hidden="true" className="size-3.5 text-ink-muted" strokeWidth={2} />
+                    Without <span className="font-medium">{relaxation.label}</span>{' '}
+                    <span className="text-ink-muted">
+                      · {relaxation.count} {relaxation.count === 1 ? 'phone' : 'phones'}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
           <ButtonLink to="/smartphones" className="mt-6">
             Browse all smartphones
           </ButtonLink>
         </div>
-      ) : (
+      ) : null}
+
+      {query && nothingFound && recommended.length > 0 && (
+        <section aria-labelledby="recommended-heading" className="mt-14">
+          <p className="text-xs font-medium tracking-[0.3em] text-ink-subtle uppercase">You might like</p>
+          <h2 id="recommended-heading" className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
+            {results.data?.recommendedReason}
+          </h2>
+          <ul className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            {recommended.map((product, index) => (
+              <li key={product.id}>
+                <Reveal delay={index * 0.06}>
+                  <ProductCard product={product} />
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!query || nothingFound ? null : (
         <ProductListing
           products={products}
           isPending={results.isPending}

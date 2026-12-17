@@ -103,6 +103,8 @@ type Option =
       product: SearchSuggestions['products'][number]
       /** The colour to open on (colour searches) */
       colour?: string
+      /** Offered because nothing matched the search */
+      recommended?: boolean
     }
   | { kind: 'viewed'; id: string; href: string; phone: SavedPhone }
   | { kind: 'brand'; id: string; href: string; name: string; productCount: number }
@@ -165,6 +167,15 @@ function toOptions(
         id: `${idPrefix}-product-${product.slug}`,
         href: `/smartphones/${product.slug}`,
         product,
+      }),
+    ),
+    ...(data.recommended ?? []).map(
+      (product): Option => ({
+        kind: 'product',
+        id: `${idPrefix}-recommended-${product.slug}`,
+        href: `/smartphones/${product.slug}`,
+        product,
+        recommended: true,
       }),
     ),
     ...data.brands.map(
@@ -428,7 +439,11 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const seeAll = options.filter((option) => option.kind === 'all')
   const examples = options.filter((option) => option.kind === 'example')
   const recents = options.filter((option) => option.kind === 'recent' || option.kind === 'clear-history')
-  const products = options.filter((option) => option.kind === 'product')
+  const products = options.filter((option) => option.kind === 'product' && !option.recommended)
+  const recommended = options.filter((option) => option.kind === 'product' && option.recommended)
+  const relaxations = suggestions.data?.relaxations ?? []
+  // Typed something and nothing matched (phones may still be recommended).
+  const noMatches = hasQuery && seeAll.length + recommended.length === options.length
   const viewedOptions = options.filter((option) => option.kind === 'viewed')
   const brands = options.filter((option) => option.kind === 'brand')
   const categories = options.filter((option) => option.kind === 'category')
@@ -454,9 +469,18 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     if (historyMessage) return historyMessage
     if (suggestions.isError) return "Search isn't available right now."
     if (!suggestions.data || suggestions.isTyping) return ''
-    if (hasQuery && options.length <= 1) {
+    if (noMatches) {
       const noMatch = understood.length ? 'No phones match all of that.' : `No matches for ${shownQuery}.`
-      return note ? `${noMatch} ${note}` : noMatch
+      return [
+        noMatch,
+        note,
+        relaxations.length > 0 &&
+          `Try without ${relaxations.map((r) => `${r.label}, ${r.count} ${r.count === 1 ? 'phone' : 'phones'}`).join('; or without ')}.`,
+        recommended.length > 0 &&
+          `${recommended.length} suggested ${recommended.length === 1 ? 'phone' : 'phones'}: ${suggestions.data?.recommendedReason}. Use the up and down arrows to choose.`,
+      ]
+        .filter(Boolean)
+        .join(' ')
     }
     const count = options.length - (hasQuery ? 1 : 0)
     return [
@@ -777,28 +801,61 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
               Try again
             </button>
           </div>
-        ) : hasQuery && options.length === seeAll.length && !busy ? (
-          <div className="px-4 py-12 text-center">
-            <p className="font-medium break-words">
-              {understood.length ? 'No phones match all of that' : <>No matches for “{shownQuery}”</>}
+        ) : noMatches && !busy ? (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
+            <div className="px-4 pt-8 pb-4 text-center">
+              <p className="font-medium break-words">
+                {understood.length ? 'No phones match all of that' : <>No matches for “{shownQuery}”</>}
+              </p>
+              <p className="mt-1 text-sm text-ink-muted">
+                {relaxations.length
+                  ? 'These would find phones:'
+                  : understood.length
+                    ? 'Try removing one of the parts above.'
+                    : 'Try a brand or model name, like Galaxy or iPhone.'}
+              </p>
+              {relaxations.length > 0 && (
+                <ul className="mt-3 flex flex-wrap justify-center gap-2">
+                  {relaxations.map((relaxation) => (
+                    <li key={relaxation.query}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuery(relaxation.query)
+                          setActiveId(null)
+                          inputRef.current?.focus()
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full bg-white/70 px-3 py-1.5 text-sm ring-1 ring-black/10 transition hover:bg-white"
+                      >
+                        <X aria-hidden="true" className="size-3.5 text-ink-muted" strokeWidth={2} />
+                        Without <span className="font-medium">{relaxation.label}</span>{' '}
+                        <span className="text-ink-muted">
+                          · {relaxation.count} {relaxation.count === 1 ? 'phone' : 'phones'}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div id={listboxId} role="listbox" aria-label="Suggestions">
+              {seeAll.length > 0 && <div className="pt-2">{seeAll.map((option) => renderOption(option, 0))}</div>}
+              {group('recommended', suggestions.data?.recommendedReason ?? 'Suggested phones', recommended, seeAll.length)}
+            </div>
+            <p className="px-3 pt-1 pb-4">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose()
+                  navigate('/smartphones')
+                }}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-ink underline underline-offset-4"
+              >
+                Browse all smartphones
+                <ArrowRight className="size-4" />
+              </button>
             </p>
-            <p className="mt-1 text-sm text-ink-muted">
-              {understood.length
-                ? 'Try removing one of the parts above.'
-                : 'Try a brand or model name, like Galaxy or iPhone.'}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                onClose()
-                navigate('/smartphones')
-              }}
-              className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink underline underline-offset-4"
-            >
-              Browse all smartphones
-              <ArrowRight className="size-4" />
-            </button>
-          </div>
+          </motion.div>
         ) : (
           <>
             {correctedQuery && (
