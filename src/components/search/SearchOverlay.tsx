@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Clock, CornerDownLeft, LayoutGrid, Loader2, Search, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowRight, Clock, CornerDownLeft, Eye, LayoutGrid, Loader2, Search, Sparkles, Trash2, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { getPlaceholderArt } from '../../config/placeholderArt'
 import { useSession } from '../../hooks/useAccount'
@@ -17,6 +17,7 @@ import { easePremium } from '../../utils/motion'
 import { tintedCanvas } from '../../utils/pageTint'
 import { fullProductName } from '../../utils/productName'
 import { PhoneVisual } from '../product/PhoneVisual'
+import { QuickView } from '../product/QuickView'
 import { HighlightMatch } from './HighlightMatch'
 import { SmartNote, UnderstoodChips } from './UnderstoodChips'
 import { canUseCamera } from '../../utils/phoneDetector'
@@ -93,7 +94,14 @@ type Option =
   | { kind: 'recent'; id: string; query: string }
   | { kind: 'clear-history'; id: string }
   | { kind: 'visual-all'; id: string; href: string; colours: string[] }
-  | { kind: 'product'; id: string; href: string; product: SearchSuggestions['products'][number] }
+  | {
+      kind: 'product'
+      id: string
+      href: string
+      product: SearchSuggestions['products'][number]
+      /** The colour to open on (colour searches) */
+      colour?: string
+    }
   | { kind: 'brand'; id: string; href: string; name: string; productCount: number }
   | { kind: 'category'; id: string; href: string; name: string; productCount: number }
 
@@ -179,6 +187,7 @@ function visualOptions(state: VisualState, idPrefix: string, labels: Map<number,
         id: `${idPrefix}-visual-${product.slug}`,
         // Open the phone in the matching colour.
         href: `/smartphones/${product.slug}?colour=${encodeURIComponent(cheapest.colorName ?? '')}`,
+        colour: cheapest.colorName ?? undefined,
         product: {
           slug: product.slug,
           brand: product.brand,
@@ -264,6 +273,8 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [lensOpen, setLensOpen] = useState(false)
   const [cameraAvailable] = useState(canUseCamera)
+  // Quick view: a phone's essentials over the search, without leaving it.
+  const [quickView, setQuickView] = useState<{ slug: string; colour?: string } | null>(null)
 
   // Dropping a picture onto the search panel searches by its colours too.
   const { analyse } = visual
@@ -372,6 +383,15 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     } else if (event.key === 'Enter') {
       event.preventDefault()
       go(active)
+    } else if (
+      event.key === 'ArrowRight' &&
+      active?.kind === 'product' &&
+      // Only at the end of the text, so the arrow still moves the cursor in the box.
+      event.currentTarget.selectionStart === event.currentTarget.value.length &&
+      event.currentTarget.selectionEnd === event.currentTarget.value.length
+    ) {
+      event.preventDefault()
+      setQuickView({ slug: active.product.slug, colour: active.colour })
     } else if (event.key === 'Delete' && active?.kind === 'recent') {
       // Delete (or Shift+Delete, as in browser address bars) removes a recent search.
       event.preventDefault()
@@ -459,6 +479,27 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             }`}
           >
             <X className="size-4" strokeWidth={2} />
+          </button>
+        )}
+        {option.kind === 'product' && (
+          // For mouse and touch. Keyboard users press the right arrow (said in the option).
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            title="Quick view"
+            // Keeps the focus in the search box
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={(event) => {
+              event.stopPropagation()
+              setQuickView({ slug: option.product.slug, colour: option.colour })
+            }}
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-ink-muted ring-1 ring-black/10 transition hover:bg-white hover:text-ink ${
+              isActive ? 'bg-white/70 opacity-100' : 'opacity-100 sm:opacity-0'
+            }`}
+          >
+            <Eye className="size-3.5" strokeWidth={2} />
+            <span className="max-sm:hidden">Quick view</span>
           </button>
         )}
         <CornerDownLeft
@@ -610,6 +651,20 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
+      <AnimatePresence>
+        {quickView && (
+          <QuickView
+            key={quickView.slug}
+            slug={quickView.slug}
+            colour={quickView.colour}
+            onClose={() => {
+              setQuickView(null)
+              inputRef.current?.focus()
+            }}
+            onLeave={onClose}
+          />
+        )}
+      </AnimatePresence>
       {lensOpen && (
         <LensScanner
           onClose={() => {
@@ -772,6 +827,11 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             <Kbd>del</Kbd> to remove
           </span>
         )}
+        {active?.kind === 'product' && (
+          <span className="flex items-center gap-1.5">
+            <Kbd>→</Kbd> quick view
+          </span>
+        )}
       </div>
     </>
   )
@@ -896,6 +956,7 @@ function OptionContent({ option, query }: { option: Option; query: string }) {
               </span>
             ))}
           </span>
+          <span className="sr-only">. Press the right arrow for quick view.</span>
         </span>
         <span className="shrink-0 text-right">
           <span className="block text-[11px] text-ink-muted">From</span>

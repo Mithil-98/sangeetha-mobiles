@@ -6,12 +6,14 @@ interface ColourSelectorProps {
   onSelect: (colourName: string) => void
   /** Colours with no option in stock: still selectable, shown with a slash */
   soldOut?: Set<string>
+  /** Radio group name: must differ when two selectors are on screen at once */
+  name?: string
 }
 
 // Both selectors use real (visually hidden) radio buttons, so they work with
 // the keyboard (arrow keys) and screen readers without extra code.
 
-export function ColourSelector({ colours, selected, onSelect, soldOut = new Set() }: ColourSelectorProps) {
+export function ColourSelector({ colours, selected, onSelect, soldOut = new Set(), name = 'colour' }: ColourSelectorProps) {
   return (
     <fieldset>
       <legend className="text-sm">
@@ -28,7 +30,7 @@ export function ColourSelector({ colours, selected, onSelect, soldOut = new Set(
           >
             <input
               type="radio"
-              name="colour"
+              name={name}
               value={colour.name}
               checked={colour.name === selected}
               onChange={() => onSelect(colour.name)}
@@ -61,9 +63,18 @@ interface StorageSelectorProps {
   onSelect: (sizeGb: number) => void
   /** Sizes sold out in the selected colour: still selectable, crossed out */
   soldOut?: number[]
+  /** Radio group name: must differ when two selectors are on screen at once */
+  name?: string
 }
 
-export function StorageSelector({ options, available, selected, onSelect, soldOut = [] }: StorageSelectorProps) {
+export function StorageSelector({
+  options,
+  available,
+  selected,
+  onSelect,
+  soldOut = [],
+  name = 'storage',
+}: StorageSelectorProps) {
   return (
     <fieldset>
       <legend className="text-sm font-semibold">Storage</legend>
@@ -75,7 +86,7 @@ export function StorageSelector({ options, available, selected, onSelect, soldOu
             <label key={size} className={isAvailable ? 'cursor-pointer' : 'cursor-not-allowed'}>
               <input
                 type="radio"
-                name="storage"
+                name={name}
                 value={size}
                 checked={size === selected}
                 disabled={!isAvailable}

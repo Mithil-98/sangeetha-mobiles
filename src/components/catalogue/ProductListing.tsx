@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { SlidersHorizontal } from 'lucide-react'
+import { Eye, SlidersHorizontal } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { useStores } from '../../hooks/useCatalogue'
 import type { Product } from '../../types/catalogue'
@@ -21,6 +21,7 @@ import { easePremium } from '../../utils/motion'
 import { CompareToggle } from '../compare/CompareToggle'
 import { ProductCard } from '../product/ProductCard'
 import { ProductCardSkeleton } from '../product/ProductCardSkeleton'
+import { QuickView } from '../product/QuickView'
 import { ErrorState } from '../ui/ErrorState'
 import { FilterPanel } from './FilterPanel'
 import { SortSelect } from './SortSelect'
@@ -34,6 +35,8 @@ interface ProductListingProps {
   keepParams?: string[]
   /** Name for the default sort order, e.g. "Best match" for search results. */
   defaultSortLabel?: string
+  /** Adds a Quick view button to each card */
+  quickView?: boolean
 }
 
 /**
@@ -48,8 +51,10 @@ export function ProductListing({
   onRetry,
   keepParams = [],
   defaultSortLabel,
+  quickView = false,
 }: ProductListingProps) {
   const [searchParams, setSearchParams] = useSearchParams()
+  const [quickViewOf, setQuickViewOf] = useState<{ slug: string; colour?: string } | null>(null)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
   // Filter options are built from whatever products are being listed.
@@ -194,14 +199,33 @@ export function ProductListing({
                     startingPrice={startingPrice}
                     variants={matchingVariants}
                     action={
-                      <CompareToggle
-                        item={{
-                          slug: product.slug,
-                          brand: product.brand,
-                          name: product.name,
-                          colorHex: matchingVariants[0]?.colorHex ?? product.variants[0]?.colorHex ?? null,
-                        }}
-                      />
+                      <div className="flex flex-wrap justify-end gap-2">
+                        {quickView && (
+                          <button
+                            type="button"
+                            aria-label={`Quick view of ${product.brand} ${product.name}`}
+                            aria-haspopup="dialog"
+                            onClick={() =>
+                              setQuickViewOf({
+                                slug: product.slug,
+                                colour: filters.colours.length ? (matchingVariants[0].colorName ?? undefined) : undefined,
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 text-xs font-medium text-ink shadow-sm ring-1 ring-black/10 backdrop-blur-md transition duration-300 ease-premium hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                          >
+                            <Eye aria-hidden="true" className="size-3.5" strokeWidth={2} />
+                            Quick view
+                          </button>
+                        )}
+                        <CompareToggle
+                          item={{
+                            slug: product.slug,
+                            brand: product.brand,
+                            name: product.name,
+                            colorHex: matchingVariants[0]?.colorHex ?? product.variants[0]?.colorHex ?? null,
+                          }}
+                        />
+                      </div>
                     }
                     storeStock={
                       storeOptions.size
@@ -236,6 +260,17 @@ export function ProductListing({
           Sample development catalogue. Prices are illustrative only.
         </p>
       </section>
+
+      <AnimatePresence>
+        {quickViewOf && (
+          <QuickView
+            key={quickViewOf.slug}
+            slug={quickViewOf.slug}
+            colour={quickViewOf.colour}
+            onClose={() => setQuickViewOf(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   )
 }

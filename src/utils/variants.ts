@@ -43,3 +43,14 @@ export function resolveSelection(
 export function discountPercent(variant: ProductVariant): number {
   return Math.round(((variant.mrp - variant.price) / variant.mrp) * 100)
 }
+
+/**
+ * The colour to show first: the one asked for, else the featured colour,
+ * else the first colour, preferring one that is in stock somewhere.
+ */
+export function preferredColour(product: Product, ...wanted: (string | null | undefined)[]): string | null {
+  const colours = getColours(product).map((colour) => colour.name)
+  const inStock = (name: string) => product.variants.some((v) => v.colorName === name && v.available > 0)
+  const candidates = [...wanted.filter((name): name is string => !!name && colours.includes(name)), ...colours]
+  return candidates.find(inStock) ?? candidates[0] ?? null
+}

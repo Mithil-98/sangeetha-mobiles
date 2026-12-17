@@ -90,6 +90,7 @@ export function SearchResultsPage() {
           onRetry={() => results.refetch()}
           keepParams={['q']}
           defaultSortLabel={sortLabel}
+          quickView
         />
       )}
     </Container>
