@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { NavLink } from 'react-router'
+import { useSession } from '../../hooks/useAccount'
 import { primaryNav } from '../../config/navigation'
 import { easePremium } from '../../utils/motion'
 
@@ -12,6 +13,10 @@ interface MobileMenuProps {
 
 /** Full-width navigation panel shown below the header on small screens. */
 export function MobileMenu({ id, open, onClose }: MobileMenuProps) {
+  const { customer } = useSession()
+  const accountLink = customer
+    ? { href: '/account', label: 'Your account' }
+    : { href: '/account/sign-in', label: 'Sign in' }
   useEffect(() => {
     if (!open) return
 
@@ -50,7 +55,7 @@ export function MobileMenu({ id, open, onClose }: MobileMenuProps) {
           transition={{ duration: 0.3, ease: easePremium }}
         >
           <ul className="flex flex-col px-5 pt-6 sm:px-8">
-            {primaryNav.map((link, index) => (
+            {[...primaryNav, accountLink].map((link, index) => (
               <motion.li
                 key={link.href}
                 initial={{ opacity: 0, y: 12 }}

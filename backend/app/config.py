@@ -20,6 +20,13 @@ class Settings(BaseSettings):
     # Comma-separated list in .env, e.g. "http://localhost:5173"
     cors_origins: str = "http://localhost:5173"
 
+    # Send the sign-in cookie only over HTTPS. Must be true on a real
+    # (HTTPS) website; false lets it work on http://localhost in development.
+    session_cookie_secure: bool = False
+
+    # How long a sign-in lasts before the customer must sign in again.
+    session_days: int = 30
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

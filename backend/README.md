@@ -9,10 +9,13 @@ backend/
 ├── app/
 │   ├── main.py        Creates the FastAPI app and registers routes
 │   ├── config.py      Settings read from .env
+│   ├── auth.py        Who is signed in (session cookie)
+│   ├── security.py    Password hashing, sign-in tokens, attempt limits
+│   ├── pincodes.py    Which state a PIN code belongs to
 │   ├── database.py    PostgreSQL connection (SQLAlchemy)
 │   ├── models.py      Python classes mapped to the database tables
 │   ├── schemas.py     Shape of the JSON sent and received, with validation
-│   └── routers/       One file per group of endpoints (health, catalogue, orders)
+│   └── routers/       One file per group of endpoints (health, catalogue, orders, auth, account)
 ├── .env.example       Template for your private .env file
 └── requirements.txt   Python packages
 ```
@@ -48,7 +51,18 @@ which avoids PowerShell's script-permission errors with `Activate.ps1`.
 
    The API user can add orders but cannot change or delete them.
 
-3. Copy `backend/.env.example` to `backend/.env` and put that user's password
+3. For accounts: create the account tables, then let the API user create
+   accounts and sign people in and out (once each, in this order):
+
+   ```powershell
+   & "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -d sangeetha_dev -v ON_ERROR_STOP=1 -f database\migrations\003_create_accounts_schema.sql
+   & "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -d sangeetha_dev -v ON_ERROR_STOP=1 -f database\roles\003_grant_api_accounts.sql
+   ```
+
+   Passwords are stored only as Argon2id hashes, and sign-in tokens only as
+   SHA-256 hashes.
+
+4. Copy `backend/.env.example` to `backend/.env` and put that user's password
    in `DATABASE_URL`. `.env` is ignored by Git, so it stays on your computer.
 
 ## Run the API
@@ -73,7 +87,22 @@ which avoids PowerShell's script-permission errors with `Activate.ps1`.
 | GET | `/api/products/{slug}` | One product, e.g. `apple-iphone-16` |
 | GET | `/api/stores` | Active stores |
 | GET | `/api/variants/{id}/stock` | Available quantity of a variant in each store |
-| POST | `/api/orders` | Place an order (guest checkout). Prices, stock and totals are checked on the server; replies 409 if the cart is out of date |
+| POST | `/api/orders` | Place an order, as a guest or signed in. Prices, stock and totals are checked on the server; replies 409 if the cart is out of date |
+| POST | `/api/auth/register` | Create an account and sign in (sets an HttpOnly cookie) |
+| POST | `/api/auth/login` | Sign in. 5 wrong passwords for one email pause it for 15 minutes |
+| POST | `/api/auth/logout` | Sign out on this browser |
+| GET | `/api/auth/me` | Who is signed in (`customer` is null if nobody) |
+| GET | `/api/account/orders` | The signed-in customer's orders, newest first |
+| GET | `/api/account/orders/{orderNumber}` | One of the signed-in customer's orders |
+
+Requests that change something (POST) are refused with 403 when the browser
+says they come from a website not listed in `CORS_ORIGINS`.
+
+### On a real (HTTPS) website
+
+Set `SESSION_COOKIE_SECURE=true` in `.env`, so the sign-in cookie is only
+ever sent over HTTPS. It is off by default so sign-in works on
+http://localhost during development.
 
 The frontend's Vite dev server forwards `/api/...` to this API, so run both
 (`npm run dev` in the project root and Uvicorn here) while developing.

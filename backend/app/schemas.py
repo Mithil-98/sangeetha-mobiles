@@ -153,6 +153,8 @@ class OrderItemOut(ApiModel):
     sku: str
     brand: str
     product_name: str
+    product_slug: str
+    color_hex: str | None
     color_name: str | None
     storage_gb: int | None
     unit_mrp: float
@@ -178,3 +180,61 @@ class OrderOut(ApiModel):
     delivery_fee: float
     total: float
     currency_code: str
+
+
+# ---------------------------------------------------------------------------
+# Accounts
+# ---------------------------------------------------------------------------
+
+# A short list of passwords that are guessed first in attacks. A real site
+# would check a much larger list (for example the "Have I Been Pwned" one).
+COMMON_PASSWORDS = frozenset({
+    "password", "password1", "password123", "12345678", "123456789", "1234567890",
+    "qwerty123", "qwertyuiop", "iloveyou", "11111111", "00000000", "abcd1234",
+    "sangeetha", "sangeetha123", "letmein123", "welcome123", "admin123",
+})
+
+MIN_PASSWORD_LENGTH = 8
+MAX_PASSWORD_LENGTH = 128  # long enough for passphrases, short enough to hash quickly
+
+Email = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, to_lower=True, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+    ),
+]
+
+
+class RegisterIn(InputModel):
+    full_name: _text(2, 100)
+    email: Email
+    # Not trimmed: spaces are allowed and count as part of the password.
+    password: Annotated[str, StringConstraints(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)]
+
+    @model_validator(mode="after")
+    def strong_enough(self) -> "RegisterIn":
+        password = self.password.lower()
+        if not self.password.strip():
+            raise ValueError("password: can't be only spaces")
+        if password in COMMON_PASSWORDS:
+            raise ValueError("password: too common, choose another")
+        if password == self.email or password == self.email.split("@")[0]:
+            raise ValueError("password: can't be your email address")
+        return self
+
+
+class LoginIn(InputModel):
+    email: Email
+    password: Annotated[str, StringConstraints(min_length=1, max_length=MAX_PASSWORD_LENGTH)]
+
+
+class CustomerOut(ApiModel):
+    full_name: str
+    email: str
+    created_at: datetime
+
+
+class SessionOut(ApiModel):
+    """Who is signed in on this browser; customer is null when nobody is."""
+
+    customer: CustomerOut | None

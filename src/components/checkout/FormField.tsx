@@ -1,7 +1,5 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react'
-
-const controlClasses =
-  'mt-2 block w-full rounded-2xl border bg-surface px-4 py-3 text-base text-ink transition duration-300 ease-premium placeholder:text-ink-subtle focus:border-ink focus:outline-none focus-visible:outline-none aria-[invalid=true]:border-accent disabled:cursor-not-allowed disabled:text-ink-subtle'
+import { controlClasses, describedBy } from './fieldStyles'
 
 interface FieldShellProps {
   id: string
@@ -13,7 +11,7 @@ interface FieldShellProps {
 }
 
 /** Label, hint and error message around one form control. */
-function FieldShell({ id, label, optional, hint, error, children }: FieldShellProps) {
+export function FieldShell({ id, label, optional, hint, error, children }: FieldShellProps) {
   return (
     <div>
       <label htmlFor={id} className="text-sm font-medium">
@@ -33,11 +31,6 @@ function FieldShell({ id, label, optional, hint, error, children }: FieldShellPr
       )}
     </div>
   )
-}
-
-/** Links the control to its hint and error, so screen readers announce them. */
-function describedBy(id: string, hint?: string, error?: string) {
-  return [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined
 }
 
 interface TextFieldProps extends Omit<ComponentPropsWithoutRef<'input'>, 'id'> {

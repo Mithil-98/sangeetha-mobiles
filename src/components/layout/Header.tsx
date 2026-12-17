@@ -4,9 +4,10 @@ import { motion } from 'motion/react'
 import { NavLink } from 'react-router'
 import { primaryNav } from '../../config/navigation'
 import { useCartDrawer } from '../../context/cartDrawerContext'
+import { useSession } from '../../hooks/useAccount'
 import { useCart } from '../../hooks/useCart'
 import { useScrolled } from '../../hooks/useScrolled'
-import { IconButton } from '../ui/IconButton'
+import { IconButton, IconLink } from '../ui/IconButton'
 import { Container } from './Container'
 import { Logo } from './Logo'
 import { MobileMenu } from './MobileMenu'
@@ -19,6 +20,7 @@ export function Header() {
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const { itemCount } = useCart()
   const { openCart } = useCartDrawer()
+  const { customer } = useSession()
 
   return (
     <header
@@ -52,9 +54,23 @@ export function Header() {
           <IconButton label="Search">
             <Search className="size-[20px]" strokeWidth={1.75} />
           </IconButton>
-          <IconButton label="Account" className="max-sm:hidden">
-            <User className="size-[20px]" strokeWidth={1.75} />
-          </IconButton>
+          <IconLink
+            to={customer ? '/account' : '/account/sign-in'}
+            label={customer ? `Your account, signed in as ${customer.fullName}` : 'Sign in'}
+            className="max-sm:hidden"
+          >
+            {customer ? (
+              // Signed in: their initial in a filled circle
+              <span
+                aria-hidden="true"
+                className="flex size-[26px] items-center justify-center rounded-full bg-ink text-[12px] font-semibold text-canvas"
+              >
+                {customer.fullName.trim().charAt(0).toUpperCase()}
+              </span>
+            ) : (
+              <User className="size-[20px]" strokeWidth={1.75} />
+            )}
+          </IconLink>
           <IconButton
             label={`Cart, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
             aria-haspopup="dialog"

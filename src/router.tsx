@@ -1,5 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import { SiteLayout } from './layouts/SiteLayout'
+import { AccountOrderPage } from './pages/AccountOrderPage'
+import { AccountPage } from './pages/AccountPage'
 import { CartPage } from './pages/CartPage'
 import { CheckoutPage } from './pages/CheckoutPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
@@ -8,7 +10,9 @@ import { HomePage } from './pages/HomePage'
 import { OrderConfirmationPage } from './pages/OrderConfirmationPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
+import { RegisterPage } from './pages/RegisterPage'
 import { RouteErrorPage } from './pages/RouteErrorPage'
+import { SignInPage } from './pages/SignInPage'
 import { SmartphonesPage } from './pages/SmartphonesPage'
 
 // Pages that are linked from the navigation but not built yet.
@@ -43,6 +47,10 @@ export const router = createBrowserRouter([
       { path: 'cart', element: <CartPage /> },
       { path: 'checkout', element: <CheckoutPage /> },
       { path: 'order/:orderNumber', element: <OrderConfirmationPage /> },
+      { path: 'account', element: <AccountPage /> },
+      { path: 'account/sign-in', element: <SignInPage /> },
+      { path: 'account/register', element: <RegisterPage /> },
+      { path: 'account/orders/:orderNumber', element: <AccountOrderPage /> },
       ...upcomingPages.map((page) => ({
         path: page.path,
         element: (

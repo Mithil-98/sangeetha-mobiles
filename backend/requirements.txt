@@ -5,3 +5,4 @@ uvicorn[standard]==0.57.0   # Server that runs the FastAPI app
 sqlalchemy==2.1.10          # Talks to PostgreSQL using Python code
 psycopg[binary]==3.3.10     # PostgreSQL driver used by SQLAlchemy
 pydantic-settings==2.16.4   # Reads settings (like the database URL) from .env
+argon2-cffi==25.1.0        # Hashes account passwords safely (Argon2id)

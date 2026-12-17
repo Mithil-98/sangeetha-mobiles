@@ -21,6 +21,9 @@ export interface PlacedOrderItem {
   sku: string
   brand: string
   productName: string
+  /** For the picture in order lists. Missing in orders saved before accounts existed. */
+  productSlug?: string
+  colorHex?: string | null
   colorName: string | null
   storageGb: number | null
   unitMrp: number

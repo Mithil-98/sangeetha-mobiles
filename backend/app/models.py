@@ -1,13 +1,13 @@
 """
 SQLAlchemy models: Python classes that map to the existing PostgreSQL tables
-(created by database/migrations/001_create_catalogue_schema.sql).
+(created by the SQL files in database/migrations).
 Only the columns the API currently needs are mapped.
 """
 
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import ForeignKey, Numeric, func
+from sqlalchemy import DateTime, ForeignKey, LargeBinary, Numeric, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -65,6 +65,9 @@ class ProductVariant(Base):
     currency_code: Mapped[str]
     is_active: Mapped[bool]
 
+    # Read-only link back to the product (Product.all_variants loads the other way).
+    product: Mapped[Product] = relationship(viewonly=True)
+
 
 class Store(Base):
     __tablename__ = "stores"
@@ -92,6 +95,8 @@ class Order(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     order_number: Mapped[str]
+    # The account that placed it, or None for guest checkout (migration 003).
+    customer_id: Mapped[int | None] = mapped_column(ForeignKey("customers.id"))
     status: Mapped[str] = mapped_column(server_default="placed")
     customer_name: Mapped[str]
     phone: Mapped[str]
@@ -131,3 +136,37 @@ class OrderItem(Base):
     line_total: Mapped[Decimal] = mapped_column(Numeric(12, 2))
 
     order: Mapped[Order] = relationship(back_populates="items")
+    variant: Mapped[ProductVariant] = relationship(viewonly=True)
+
+    # Current catalogue details, so order lists can show the right picture.
+    @property
+    def product_slug(self) -> str:
+        return self.variant.product.slug
+
+    @property
+    def color_hex(self) -> str | None:
+        return self.variant.color_hex
+
+
+class Customer(Base):
+    """An account (database/migrations/003_create_accounts_schema.sql)."""
+
+    __tablename__ = "customers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    full_name: Mapped[str]
+    email: Mapped[str]
+    password_hash: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class CustomerSession(Base):
+    """One signed-in browser. Holds the SHA-256 of its cookie token."""
+
+    __tablename__ = "customer_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"))
+    token_hash: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

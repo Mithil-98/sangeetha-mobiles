@@ -12,6 +12,7 @@ import { ProductTint } from '../components/ui/ProductTint'
 import { getCitiesForState } from '../config/indianCities'
 import { indianStates } from '../config/indianStates'
 import { getPlaceholderArt } from '../config/placeholderArt'
+import { useRefreshMyOrders, useSession } from '../hooks/useAccount'
 import { useCart } from '../hooks/useCart'
 import { ApiError } from '../services/apiClient'
 import { placeOrder } from '../services/orderService'
@@ -57,6 +58,21 @@ export function CheckoutPage() {
   const [cityChoice, setCityChoice] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
+  const { customer } = useSession()
+  const refreshMyOrders = useRefreshMyOrders()
+
+  // Signed in: start with their name and email, once, without overwriting
+  // anything already typed. (Updating state while rendering is React's
+  // recommended way to react to new data like this.)
+  const [prefilledFor, setPrefilledFor] = useState<string | null>(null)
+  if (customer && prefilledFor !== customer.email) {
+    setPrefilledFor(customer.email)
+    setForm((current) => ({
+      ...current,
+      fullName: current.fullName || customer.fullName,
+      email: current.email || customer.email,
+    }))
+  }
   const noticeRef = useRef<HTMLDivElement>(null)
 
   // Before the first "Place order", stay quiet; afterwards, re-check as they type.
@@ -75,6 +91,7 @@ export function CheckoutPage() {
       saveLastOrder(saved)
       navigate(`/order/${placed.orderNumber}`, { replace: true, state: saved })
       clearCart()
+      if (customer) void refreshMyOrders()
     },
     onError: (error) => {
       const conflict = getOrderConflict(error)
@@ -193,6 +210,25 @@ export function CheckoutPage() {
 
           <fieldset className="min-w-0">
             <legend className="text-lg font-semibold">Contact</legend>
+            <p className="mt-2 text-sm text-ink-muted">
+              {customer ? (
+                <>
+                  Signed in as <span className="font-medium text-ink break-all">{customer.email}</span>. This
+                  order will be saved to your account.
+                </>
+              ) : (
+                <>
+                  Have an account?{' '}
+                  <Link
+                    to="/account/sign-in?next=%2Fcheckout"
+                    className="font-medium text-ink underline underline-offset-4"
+                  >
+                    Sign in
+                  </Link>{' '}
+                  to save this order to it, or continue as a guest.
+                </>
+              )}
+            </p>
             <div className="mt-5 grid gap-5 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <TextField

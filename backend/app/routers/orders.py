@@ -1,5 +1,5 @@
 """
-Order endpoints: placing an order (guest checkout).
+Order endpoints: placing an order, as a guest or signed in.
 
 The browser sends only WHICH variants and HOW MANY, plus the price it showed.
 Everything that decides what is charged (prices, totals, availability) is
@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.auth import CurrentCustomer
 from app.database import get_db
 from app.models import Inventory, Order, OrderItem, Product, ProductVariant, Store
 from app.schemas import OrderCreate, OrderOut
@@ -47,7 +48,7 @@ def _conflict(code: str, message: str, **details: object) -> HTTPException:
 
 
 @router.post("/orders", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
-def place_order(order_in: OrderCreate, db: DbSession) -> Order:
+def place_order(order_in: OrderCreate, db: DbSession, signed_in: CurrentCustomer) -> Order:
     """Place an order for the given variants and delivery address."""
     requested = {item.variant_id: item for item in order_in.items}
 
@@ -110,6 +111,8 @@ def place_order(order_in: OrderCreate, db: DbSession) -> Order:
     customer = order_in.customer
     order = Order(
         order_number=_new_order_number(db),
+        # Saved to the account if signed in, so it appears in "My orders".
+        customer_id=signed_in.id if signed_in else None,
         customer_name=customer.full_name,
         phone=customer.phone,
         email=customer.email,
