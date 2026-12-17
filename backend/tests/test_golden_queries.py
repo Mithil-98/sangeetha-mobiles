@@ -168,6 +168,14 @@ def test_typo_with_model_number(db, rows):
     assert all("16" in name for name in names(result))
 
 
+def test_unknown_model_number_finds_nothing(db, rows):
+    """A model that isn't in the catalogue is not padded with look-alikes."""
+    if any("18" in row.name for row in rows):
+        pytest.skip("This database has a model 18")
+    result = search(db, "iphone 18")
+    assert result.products == []
+
+
 def test_hinglish_cheapest_samsung(db, rows):
     result = search(db, "sasta samsung")
     assert result.normalized_query == "cheapest samsung"

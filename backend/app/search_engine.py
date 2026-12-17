@@ -11,6 +11,7 @@ ranking, counts and explanations around it, so earlier behaviour stays.
 """
 
 import itertools
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -221,11 +222,19 @@ def rank_matches(db: Session, matches: list[Match], text_query: str, *, synonym_
     return matches, scores
 
 
-def fuzzy_extra(catalogue, scores: dict[int, search_sql.Score], have: set[int], smart: SmartQuery | None) -> list[Match]:
-    """Products the SQL ranker found that the word matcher didn't (typos, partial SKUs)."""
+def fuzzy_extra(catalogue, scores: dict[int, search_sql.Score], have: set[int], smart: SmartQuery | None,
+                text: str = "") -> list[Match]:
+    """
+    Products the SQL ranker found that the word matcher didn't (typos,
+    partial SKUs). A model number typed must be in the name: "iphone 18"
+    finds no phone rather than every iPhone.
+    """
+    numbers = set(re.findall(r"\b\d{1,3}\b", text))
     extra: list[Match] = []
     for item in catalogue.products:
         product = item.key
+        if numbers and not numbers <= set(re.findall(r"\d+", product.name)):
+            continue
         score = scores.get(product.id)
         if not score or product.id in have or not score.is_match:
             continue

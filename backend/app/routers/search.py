@@ -530,7 +530,9 @@ def search_results(
     )
     # Typos and partial codes the word matcher missed: only when it found nothing.
     if smart_mode and smart and not sku_hit and text_query and not smart.is_empty and not reading.combo and not matches:
-        extra = engine.fuzzy_extra(catalogue, scores, {p.id for p, _v in matches}, smart if smart.is_smart else None)
+        extra = engine.fuzzy_extra(
+            catalogue, scores, {p.id for p, _v in matches}, smart if smart.is_smart else None, text=text_query
+        )
         if extra:
             matches += extra
             if text_ids is not None:

@@ -15,6 +15,7 @@ import { ProductDetailPage } from './pages/ProductDetailPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { RouteErrorPage } from './pages/RouteErrorPage'
 import { SearchResultsPage } from './pages/SearchResultsPage'
+import { SearchInsightsPage } from './pages/SearchInsightsPage'
 import { SignInPage } from './pages/SignInPage'
 import { SmartphonesPage } from './pages/SmartphonesPage'
 
@@ -48,6 +49,8 @@ export const router = createBrowserRouter([
       { path: 'smartphones', element: <SmartphonesPage /> },
       { path: 'smartphones/:slug', element: <ProductDetailPage /> },
       { path: 'search', element: <SearchResultsPage /> },
+      // Development only (shows the 404 page unless VITE_SEARCH_DEV_TOOLS=true)
+      { path: 'dev/search-insights', element: <SearchInsightsPage /> },
       { path: 'compare', element: <ComparePage /> },
       { path: 'wishlist', element: <WishlistPage /> },
       { path: 'cart', element: <CartPage /> },

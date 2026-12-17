@@ -59,7 +59,7 @@ _PHRASES: list[tuple[str, str]] = [
     (r"\b(?:sabse\s+)?(?:mehenga|mehnga|mahanga|mehngi|mehenge)\b", "most expensive"),
     # "Good camera / battery" in Hindi, Telugu, Tamil, Kannada
     (r"\b(?:accha|acha|achha|acchi|achhi|achi|badhiya|badiya|manchi|nalla|chennagi(?:ruva)?|"
-     r"mast|zabardast|best)\s+(camera|battery|display|screen|performance)\b", r"\1"),
+     r"mast|zabardast)\s+(camera|battery|display|screen|performance)\b", r"\1"),
     (r"\b(?:badi|lambi|zyada|jyada)\s+battery\b", "battery"),
     # Units
     (r"\b1000\s*gb\b", "1tb"),

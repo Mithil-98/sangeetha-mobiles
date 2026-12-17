@@ -209,11 +209,6 @@ function toOptions(
         ...recent.map((query, index): Option => ({ kind: 'recent', id: `${idPrefix}-recent-${index}`, query })),
         ...(recent.length ? [{ kind: 'clear-history', id: `${idPrefix}-clear-history` } as Option] : []),
         ...(chosen.length ? [compare] : []),
-        // Real popular searches from the anonymous logs (none until there are enough)
-        ...popular
-          .filter((query) => !recent.some((item) => item.toLowerCase() === query.toLowerCase()))
-          .slice(0, 4)
-          .map((query, index): Option => ({ kind: 'popular', id: `${idPrefix}-popular-${index}`, query })),
         ...viewed.slice(0, VIEWED_SHOWN).map(
           (phone): Option => ({
             kind: 'viewed',
@@ -222,6 +217,11 @@ function toOptions(
             phone,
           }),
         ),
+        // Real popular searches from the anonymous logs (none until there are enough)
+        ...popular
+          .filter((query) => !recent.some((item) => item.toLowerCase() === query.toLowerCase()))
+          .slice(0, 4)
+          .map((query, index): Option => ({ kind: 'popular', id: `${idPrefix}-popular-${index}`, query })),
         ...TRY_SEARCHING.filter((example) => !recent.some((query) => query.toLowerCase() === example.toLowerCase())).map(
           (example, index): Option => ({ kind: 'example', id: `${idPrefix}-try-${index}`, query: example }),
         ),
@@ -539,7 +539,9 @@ function SearchPanel({ onClose, onWideChange }: { onClose: () => void; onWideCha
       event.currentTarget.selectionEnd === event.currentTarget.value.length
     // → (or Tab) at the end of the text takes the ghost completion. Without
     // one, Tab moves focus as usual and stays inside the search panel.
-    if (ghost && atEnd && (event.key === 'ArrowRight' || (event.key === 'Tab' && !event.shiftKey))) {
+    // With a phone highlighted, → keeps opening its quick view instead.
+    const ghostKey = event.key === 'ArrowRight' ? !quickViewOf(active) : event.key === 'Tab' && !event.shiftKey
+    if (ghost && atEnd && ghostKey) {
       event.preventDefault()
       setQuery(ghost)
       setActiveId(null)
@@ -829,7 +831,7 @@ function SearchPanel({ onClose, onWideChange }: { onClose: () => void; onWideCha
           />
           {ghost && (
             <span id={`${idPrefix}-ghost`} className="sr-only">
-              Suggestion: {ghost}. Press the right arrow to accept.
+              Suggestion: {ghost}. Press the right arrow or Tab to accept.
             </span>
           )}
           </div>
@@ -1169,9 +1171,9 @@ function SearchPanel({ onClose, onWideChange }: { onClose: () => void; onWideCha
               {seeAll.length > 0 && <div className="pt-2">{seeAll.map((option) => renderOption(option, 0))}</div>}
               {group('commands', 'Commands', commands, 0)}
               {group('recent', 'Recent searches', recents, 0)}
-              {group('popular', 'Popular', popularOptions, recents.length)}
               {group('compare', 'Compare', compareOptions, recents.length)}
               {group('viewed', 'Recently viewed', viewedOptions, recents.length)}
+              {group('popular', 'Popular', popularOptions, recents.length + viewedOptions.length)}
               {group('try', 'Try searching', examples, recents.length + viewedOptions.length)}
               {!hasQuery && !query && barcodeFormats !== null && barcodeFormats.length === 0 && (
                 <p className="px-3 pt-1 pb-3 text-xs text-ink-subtle">
@@ -1228,16 +1230,21 @@ function SearchPanel({ onClose, onWideChange }: { onClose: () => void; onWideCha
             <Kbd>del</Kbd> to remove
           </span>
         )}
-        {ghost ? (
+        {quickViewOf(active) ? (
           <span className="flex items-center gap-1.5">
-            <Kbd>→</Kbd> complete
+            <Kbd>→</Kbd> quick view
           </span>
         ) : (
-          quickViewOf(active) && (
+          ghost && (
             <span className="flex items-center gap-1.5">
-              <Kbd>→</Kbd> quick view
+              <Kbd>→</Kbd> complete
             </span>
           )
+        )}
+        {ghost && quickViewOf(active) && (
+          <span className="flex items-center gap-1.5">
+            <Kbd>tab</Kbd> complete
+          </span>
         )}
         <span className="flex items-center gap-1.5">
           <Kbd>/</Kbd> commands

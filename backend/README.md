@@ -97,6 +97,9 @@ which avoids PowerShell's script-permission errors with `Activate.ps1`.
 | GET | `/api/account/orders/{orderNumber}` | One of the signed-in customer's orders |
 | GET | `/api/search/suggestions?q=gal` | Live search: matching products, brands and categories (empty `q` lists brands and categories). If nothing matches, tries a spelling correction ("samsng" → "Samsung") and returns it as `correctedQuery` |
 | GET | `/api/search?q=pro` | Search results: full product details (with each variant's `available` units across active stores) for every matching phone, with the same spelling correction |
+| GET | `/api/search/popular` | Real popular searches from the anonymous logs (empty until there are enough) |
+| POST | `/api/search/click` | Logs which result was opened, anonymously (query, phone, position). Always 204 |
+| GET | `/api/search/insights` | Dev only: summaries of the anonymous logs. 404 unless `SEARCH_DEV_TOOLS=true` |
 
 **Smart search.** Both search endpoints understand everyday searches such as
 "Samsung under ₹1,30,000", "256GB iPhone in stock", "cheapest black phone" or
@@ -109,6 +112,24 @@ Words about things the catalogue doesn't record (camera, battery, display,
 RAM...) are never guessed at: the response carries a plain `note` instead,
 e.g. "Camera ranking isn't available yet." When a price limit leaves nothing,
 `priceHint` gives the lowest price that matches the rest of the search.
+
+**Search v2** (needs migration `004_create_search_schema.sql` and the grant
+file `database/roles/004_grant_api_search.sql`). `/api/search` also takes the
+page's filters (`brand`, `storage`, `colour`, `price`, `stock`, `store`) and
+`mode=strict|smart`, and adds: hybrid ranking in PostgreSQL (weighted text
+search + trigram similarity, an exact SKU always first), live facet counts,
+one-rule "constraint breaker" escapes with exact counts, Hinglish and spoken
+searches ("sasta samsung", "eye phone two fifty six"), "upgrade from …",
+"N phones under …" budget sets from real prices, instant answers (sample
+text, labelled as a placeholder) and sample EMI / exchange prices (labelled
+as fictional development samples). With `log=true` the search is logged
+anonymously: no names, accounts or IP addresses. `xray=true` returns ranking
+scores only when `SEARCH_DEV_TOOLS=true`.
+
+**Tests.** `pip install -r requirements-dev.txt`, then `python -m pytest`
+from the `backend` folder runs the golden search queries against your
+database. Every test runs inside a transaction that is rolled back, so the
+data is never changed.
 
 **Store availability.** Every product variant now carries `inStockAt`: the ids
 of the active stores holding at least one unit (from the inventory table).
