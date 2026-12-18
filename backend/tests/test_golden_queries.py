@@ -41,7 +41,11 @@ class Row:
 
 
 def catalogue_rows(db) -> list[Row]:
-    """Every active variant of an active product, with its stock across active stores."""
+    """
+    Every active variant of an active PHONE, with its stock across active
+    stores. Accessories are left out on purpose: a search with no product
+    name in it ("phones under 80000", "cheapest samsung") means phones.
+    """
     rows = db.execute(
         text(
             """
@@ -54,6 +58,7 @@ def catalogue_rows(db) -> list[Row]:
                    ), 0)::int
             FROM product_variants v
             JOIN products p ON p.id = v.product_id AND p.is_active
+            JOIN categories c ON c.id = p.category_id AND c.slug = 'smartphones'
             WHERE v.is_active
             ORDER BY p.id, v.id
             """
@@ -294,11 +299,11 @@ def test_breaker_smallest_budget_raise(db, rows):
 
 
 def test_monthly_budget_raise_uses_sample_emi(db, rows):
-    result = search(db, "samsung under 4000/month")
+    result = search(db, "samsung under 500/month")
     samsung = [r.price for r in rows if r.brand == "Samsung"]
     lowest_monthly = min(math.ceil(price / 12 / 10) * 10 for price in samsung)
-    if lowest_monthly <= 4000:
-        pytest.skip("A Samsung fits 4,000 a month in this database")
+    if lowest_monthly <= 500:
+        pytest.skip("A Samsung fits 500 a month in this database")
     assert result.products == []
     assert result.effective_price and result.effective_price.basis == "monthly"
     raise_budget = next(r for r in result.relaxations if r.kind == "raise_budget")

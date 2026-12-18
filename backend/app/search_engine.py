@@ -22,6 +22,7 @@ from app.instant_answers import PLACEHOLDER, find_answers
 from app.models import Product, ProductVariant
 from app.query_normalizer import Normalized, normalize_query
 from app.routers.catalogue import attach_availability
+from app.search import words
 from app.schemas import (
     ComboItemOut,
     ComboOut,
@@ -106,6 +107,7 @@ def build_filters(smart: SmartQuery | None, page: PageFilters) -> search_sql.Fil
         f.price_basis = smart.price_basis
         f.in_stock = smart.in_stock
         f.store_ids |= set(smart.store_ids)
+        f.categories |= set(smart.categories)
     f.brands |= {brand.lower() for brand in page.brands}
     f.storage |= set(page.storage)
     f.colours |= {colour.lower() for colour in page.colours}
@@ -230,10 +232,16 @@ def fuzzy_extra(catalogue, scores: dict[int, search_sql.Score], have: set[int], 
     finds no phone rather than every iPhone.
     """
     numbers = set(re.findall(r"\b\d{1,3}\b", text))
+    # Words typed exactly as the catalogue spells them must be in the name:
+    # "iphone" is not a typo for "Phone (3a)". Typos aren't catalogue words,
+    # so they still get the fuzzy help.
+    exact = {word for word in words(text) if word in catalogue.product_words and not word.isdigit()}
     extra: list[Match] = []
     for item in catalogue.products:
         product = item.key
         if numbers and not numbers <= set(re.findall(r"\d+", product.name)):
+            continue
+        if exact and not exact <= set(words(f"{product.brand} {product.name}")):
             continue
         score = scores.get(product.id)
         if not score or product.id in have or not score.is_match:

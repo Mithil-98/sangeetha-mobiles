@@ -36,7 +36,7 @@ from app.schemas import (
     SearchSuggestionsOut,
     UnderstoodOut,
 )
-from app.search import Searchable, correct_query, rank, vocabulary_of, words
+from app.search import compact, Searchable, correct_query, rank, vocabulary_of, words
 from app.smart_query import SmartQuery, StoreRef, parse_query, without
 
 router = APIRouter(prefix="/api", tags=["Search"])
@@ -69,6 +69,16 @@ def _area_of(store_name: str) -> str | None:
     return (area.strip() or None) if dash else None
 
 
+def _accessory_only_words(products) -> set[str]:
+    """Words (and compact brands) used by accessories but by no phone, e.g. "airpods", "spigen"."""
+    phone, accessory = set(), set()
+    for product in products:
+        bag = phone if product.category.slug == "smartphones" else accessory
+        bag.update(words(f"{product.brand} {product.name}"))
+        bag.add(compact(product.brand))
+    return accessory - phone
+
+
 @dataclass
 class Catalogue:
     """The on-sale catalogue, ready to be searched."""
@@ -77,10 +87,12 @@ class Catalogue:
     brands: list[Searchable]
     categories: list[Searchable]
     brand_counts: Counter
+    brand_accessory_counts: Counter  # accessories per brand (the rest are phones)
     category_counts: Counter
     category_names: dict[str, str]
     colours: list[str]  # every colour on sale
     product_words: set[str]  # every word of every product and brand name
+    accessory_words: set[str]  # words found only in accessory names and brands
     stores: list[StoreRef]  # active stores
     store_cities: dict[int, str]  # store id -> city
 
@@ -97,10 +109,17 @@ class Catalogue:
             ],
             brands=[Searchable(key=brand, names=[brand]) for brand in brand_counts],
             categories=[
-                Searchable(key=slug, names=[name], words=words(f"{name} {slug} phones mobiles"))
+                Searchable(
+                    key=slug,
+                    names=[name],
+                    words=words(f"{name} {slug} phones mobiles" if slug == "smartphones" else f"{name} {slug} accessories"),
+                )
                 for slug, name in category_names.items()
             ],
             brand_counts=brand_counts,
+            brand_accessory_counts=Counter(
+                product.brand for product in products if product.category.slug != "smartphones"
+            ),
             category_counts=Counter(product.category.slug for product in products),
             category_names=category_names,
             colours=sorted(
@@ -109,6 +128,7 @@ class Catalogue:
             product_words={
                 word for product in products for word in words(f"{product.brand} {product.name}")
             },
+            accessory_words=_accessory_only_words(products),
             stores=[StoreRef(id=store.id, city=store.city, area=_area_of(store.name)) for store in stores],
             store_cities={store.id: store.city for store in stores},
         )
@@ -120,6 +140,7 @@ class Catalogue:
             colours=self.colours,
             product_words=self.product_words,
             stores=self.stores,
+            accessory_words=self.accessory_words,
         )
 
     def match(self, text: str, limits: tuple[int, int, int]):
@@ -316,7 +337,14 @@ def search_suggestions(db: DbSession, response: Response, q: SearchText = "") ->
     catalogue = Catalogue.load(db)
 
     def brands_out(items: list[Searchable]) -> list[BrandSuggestion]:
-        return [BrandSuggestion(name=b.key, product_count=catalogue.brand_counts[b.key]) for b in items]
+        return [
+            BrandSuggestion(
+                name=b.key,
+                product_count=catalogue.brand_counts[b.key] - catalogue.brand_accessory_counts[b.key],
+                accessory_count=catalogue.brand_accessory_counts[b.key],
+            )
+            for b in items
+        ]
 
     def categories_out(items: list[Searchable]) -> list[CategorySuggestion]:
         return [

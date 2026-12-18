@@ -132,7 +132,7 @@ _MISSING = [
     ("camera", "ranking", r"cameras?|photography|photos?|pictures?|selfies?|zoom|megapixels?|\d+\s*mp|"
                           r"videos?|vlogging|portraits?"),
     ("battery", "ranking", r"battery\s+life|battery|batteries|backup|\d+\s*mah|mah|fast\s+charging|"
-                           r"charging|charger"),
+                           r"charging"),
     ("display", "ranking", r"display|screens?|amoled|oled|refresh\s+rate|\d+\s*hz"),
     ("performance", "ranking", r"gaming|gamers?|games?|performance|processors?|chipsets?|chips?|"
                                r"snapdragon|fastest|speed"),
@@ -147,6 +147,22 @@ _MISSING_PATTERNS = [(name, kind, re.compile(rf"\b(?:{pattern})\b", _FLAGS)) for
 _CATEGORY_WORDS = {
     "phone", "phones", "mobile", "mobiles", "smartphone", "smartphones", "handset", "handsets",
     "cellphone", "cellphones", "device", "devices",
+}
+# Accessory words pick an accessory category (seed 005). Checked before
+# product-name words, so "case" means cases even though a case is named
+# "Ultra Hybrid Case".
+_ACCESSORY_CATEGORIES = ("chargers", "audio", "cases", "screen-protectors", "power-banks", "cables")
+_ACCESSORY_WORDS = {
+    "charger": ("chargers",), "chargers": ("chargers",), "adapter": ("chargers",), "adapters": ("chargers",),
+    "adaptor": ("chargers",), "adaptors": ("chargers",),
+    "earbuds": ("audio",), "earbud": ("audio",), "earphones": ("audio",), "earphone": ("audio",),
+    "headphones": ("audio",), "tws": ("audio",),
+    "case": ("cases",), "cases": ("cases",), "cover": ("cases",), "covers": ("cases",),
+    "protector": ("screen-protectors",), "protectors": ("screen-protectors",), "tempered": ("screen-protectors",),
+    "screenguard": ("screen-protectors",), "guard": ("screen-protectors",),
+    "powerbank": ("power-banks",), "powerbanks": ("power-banks",), "bank": ("power-banks",),
+    "cable": ("cables",), "cables": ("cables",), "wire": ("cables",),
+    "accessory": _ACCESSORY_CATEGORIES, "accessories": _ACCESSORY_CATEGORIES,
 }
 # Words that carry no meaning for search on their own.
 _FILLER_WORDS = {
@@ -204,6 +220,10 @@ class SmartQuery:
     max_price: int | None = None
     in_stock: bool = False
     store_ids: set[int] = field(default_factory=set)  # in stock at any of these
+    # Category slugs the search is limited to ("smartphones", "chargers"...).
+    # A query with no product name in it means phones, so accessories only
+    # appear when they are named or asked for ("charger", "case").
+    categories: set[str] = field(default_factory=set)
     sort: str | None = None  # "price-asc" or "price-desc"
     missing: list[tuple[str, str]] = field(default_factory=list)  # (feature, kind)
     # A price still being typed ("under 4"): left out until it's finished.
@@ -247,6 +267,8 @@ class SmartQuery:
         if self.in_stock and not variant.available > 0:
             return False
         if self.store_ids and not self.store_ids.intersection(variant.in_stock_at):
+            return False
+        if self.categories and _category_of(variant) not in self.categories:
             return False
         return True
 
@@ -363,12 +385,14 @@ def parse_query(
     colours: list[str],
     product_words: set[str],
     stores: list[StoreRef] | tuple[StoreRef, ...] = (),
+    accessory_words: set[str] | frozenset[str] = frozenset(),
 ) -> SmartQuery:
     """
     Reads a search. `brands` and `colours` are the names on sale today;
     `product_words` are the words of every product and brand name, which
     are never mistaken for anything else ("Max" in "Pro Max" is a name,
-    not a price limit).
+    not a price limit). `accessory_words` are words found only in accessory
+    names and brands ("airpods", "spigen"): typing one means accessories.
     """
     reader = _Reader(query)
     result = reader.result
@@ -486,10 +510,12 @@ def parse_query(
         if word in brand_by_word:
             result.brands.add(brand_by_word[word])
             reader.add("brand", brand_by_word[word], *match.span())
-        elif word in product_words:
-            leftover.append(match.group())
         elif word in _CATEGORY_WORDS:
             result.asked_for_phones = True
+        elif word in _ACCESSORY_WORDS:
+            result.categories.update(_ACCESSORY_WORDS[word])
+        elif word in product_words:
+            leftover.append(match.group())
         elif word in _FILLER_WORDS:
             continue
         elif matches := _colours_for(word, colours):
@@ -500,8 +526,21 @@ def parse_query(
             leftover.append(match.group())
 
     result.text = " ".join(leftover)
+    # Phones unless an accessory was named or asked for: "cheapest samsung"
+    # and "iphone under 60000" stay phone searches.
+    typed_accessory = any(normalise(word) in accessory_words for word in leftover) or any(
+        compact(brand) in accessory_words for brand in result.brands
+    )
+    if result.asked_for_phones or (not result.categories and not typed_accessory):
+        result.categories.add("smartphones")
     result.understood.sort(key=lambda item: item.start)  # in the order typed
     return result
+
+
+def _category_of(variant) -> str:
+    product = getattr(variant, "product", None)
+    category = getattr(product, "category", None)
+    return getattr(category, "slug", None) or "smartphones"
 
 
 def _store_names(stores) -> list[tuple[str, list[int], str]]:

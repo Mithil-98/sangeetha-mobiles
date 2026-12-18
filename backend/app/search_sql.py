@@ -168,6 +168,8 @@ class Filters:
     price_basis: str = "price"  # "price" | "monthly" | "exchange"
     in_stock: bool = False
     store_ids: set[int] = field(default_factory=set)
+    # Category slugs the search is limited to. Not a facet: never relaxed.
+    categories: set[str] = field(default_factory=set)
 
     def active(self) -> list[str]:
         out = []
@@ -241,6 +243,9 @@ def _conditions(f: Filters, params: dict, *, skip: str | None = None) -> list[st
             params["f_min_price"] = f.min_price
     if f.in_stock and skip != "stock":
         where.append(_IN_STOCK_SQL.format(extra=""))
+    if f.categories:
+        where.append("c.slug = ANY(:f_categories)")
+        params["f_categories"] = sorted(f.categories)
     if f.store_ids and skip != "store":
         where.append(_IN_STOCK_SQL.format(extra=" AND i.store_id = ANY(:f_stores)"))
         params["f_stores"] = sorted(f.store_ids)
