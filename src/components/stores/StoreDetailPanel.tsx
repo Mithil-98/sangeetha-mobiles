@@ -5,6 +5,9 @@ import type { LocatorStore, StoreDetail } from '../../types/stores'
 import { formatStorage } from '../../utils/catalogueFilters'
 import { fullProductName } from '../../utils/productName'
 import { STOCK_STYLES, directionsUrl, formatDistance, fullAddress, hoursLines, stockText } from '../../utils/storeLocator'
+import type { StockSignals } from '../../utils/stockSignals'
+import { PickupPreview } from './PickupPreview'
+import { CapabilityChips, HoursBadge, StockSignalChips, TravelLine } from './StoreBadges'
 
 interface StoreDetailPanelProps {
   /** From the list, shown at once while the full detail loads */
@@ -17,13 +20,27 @@ interface StoreDetailPanelProps {
   onClose: () => void
   /** "glass" over the 3D globe, "solid" on its own */
   tone?: 'solid' | 'glass'
+  /** Urgency, restock and cross-branch notes for the option being checked */
+  signals?: StockSignals | null
+  /** Open another store (from the cross-branch note) */
+  onOpenStore?: (store: LocatorStore) => void
 }
 
 const ACTION =
   'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition duration-300 ease-premium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
 
 /** Everything about one store: address, hours, live stock and ways to get there. */
-export function StoreDetailPanel({ store, detail, detailError, onRetry, sku, onClose, tone = 'solid' }: StoreDetailPanelProps) {
+export function StoreDetailPanel({
+  store,
+  detail,
+  detailError,
+  onRetry,
+  sku,
+  onClose,
+  tone = 'solid',
+  signals = null,
+  onOpenStore,
+}: StoreDetailPanelProps) {
   const [copied, setCopied] = useState(false)
   const address = fullAddress(store)
   const products = detail?.products ?? []
@@ -75,6 +92,12 @@ export function StoreDetailPanel({ store, detail, detailError, onRetry, sku, onC
         >
           <X className="size-4" />
         </button>
+      </div>
+
+      <div className="mt-3 space-y-2 text-xs">
+        <HoursBadge hours={store.hours} sample={store.hoursAreSample} />
+        <CapabilityChips storeCode={store.storeCode} />
+        <TravelLine store={store} />
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -130,7 +153,6 @@ export function StoreDetailPanel({ store, detail, detailError, onRetry, sku, onC
                     {line.label}: <span className="tabular-nums">{line.value}</span>
                   </li>
                 ))}
-                {store.openNow !== null && <li className="mt-1 font-medium text-ink">{store.openNow ? 'Open now' : 'Closed now'}</li>}
               </ul>
             ) : (
               'Not known yet'
@@ -164,6 +186,23 @@ export function StoreDetailPanel({ store, detail, detailError, onRetry, sku, onC
                   .join(' ')}
                 : {stockText(checked.variant)}
               </p>
+            )}
+            {checked && signals && (
+              <div className="mt-2">
+                <StockSignalChips signals={signals} onOpenStore={onOpenStore} />
+              </div>
+            )}
+            {checked && (
+              <PickupPreview
+                store={store}
+                units={checked.variant.units}
+                itemLabel={`${fullProductName(checked.product.brand, checked.product.name)} ${[
+                  checked.variant.colorName,
+                  checked.variant.storageGb ? formatStorage(checked.variant.storageGb) : null,
+                ]
+                  .filter(Boolean)
+                  .join(' ')}`}
+              />
             )}
             <p className="mt-2 text-sm text-ink-muted">
               {inStock.length} of {products.length} phones in stock

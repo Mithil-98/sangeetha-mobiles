@@ -26,6 +26,8 @@ export interface LocatorStore extends Store {
   /** Fictitious development store: address, phone and hours are samples */
   isSample: boolean
   hoursAreSample: boolean
+  /** Only when a searched 6-digit PIN had no branch: these are the nearest stores to it */
+  pinFallback?: { pin: string; region: string; precision: 'district' | 'circle' } | null
 }
 
 export interface StoreVariantStock {

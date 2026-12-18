@@ -61,6 +61,14 @@ class StoreStockLevelOut(ApiModel):
     level: str  # "in", "low" (1-3) or "out"
 
 
+class PinFallbackOut(ApiModel):
+    """Set when a searched PIN had no store: these are the nearest stores to its rough centre."""
+
+    pin: str
+    region: str
+    precision: str  # "district" or "circle"
+
+
 class StoreLocatorOut(StoreOut):
     """A store for the store locator. Every extra field is optional."""
 
@@ -82,6 +90,8 @@ class StoreLocatorOut(StoreOut):
     # phone and any hours are samples, not a real store's
     is_sample: bool = False
     hours_are_sample: bool = False
+    # Only when a 6-digit PIN search had no exact branch (nearest stores instead)
+    pin_fallback: PinFallbackOut | None = None
 
 
 class StoreVariantStockOut(ApiModel):

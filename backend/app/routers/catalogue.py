@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.database import get_db
 from app.models import Category, Inventory, Product, ProductVariant, Store
 from app import store_locator
+from app.pin_lookup import resolve_pin
 from app.schemas import ProductOut, StoreDetailOut, StoreLocatorOut, StoreStockOut
 
 router = APIRouter(prefix="/api", tags=["Catalogue"])
@@ -109,6 +110,9 @@ def _variants(db: Session, sku: str | None, product_id: int | None) -> list[int]
     return variant_ids
 
 
+PIN_FALLBACK_LIMIT = 5
+
+
 @router.get("/stores", response_model=list[StoreLocatorOut])
 def list_stores(
     db: DbSession,
@@ -137,11 +141,25 @@ def list_stores(
         raise HTTPException(status_code=422, detail="radius_km needs lat and lng")
     # Live stock and a shopper's position: never cache
     response.headers["Cache-Control"] = "no-store"
-    return store_locator.find_stores(
-        db, q=q, city=city, state=state, variant_ids=_variants(db, sku, product_id),
+    variant_ids = _variants(db, sku, product_id)
+    found = store_locator.find_stores(
+        db, q=q, city=city, state=state, variant_ids=variant_ids,
         in_stock_only=in_stock_only, origin=origin, radius_km=radius_km,
         sort=sort if sort != "distance" or origin else "name",  # no sort: store order
     )
+    # A valid 6-digit PIN with no branch of its own: never "0 stores". Show
+    # the nearest stores to the PIN's rough centre instead (worked out here,
+    # for this request only), and say so.
+    place = resolve_pin(q) if q and not found else None
+    if place:
+        found = store_locator.find_stores(
+            db, city=city, state=state, variant_ids=variant_ids, in_stock_only=in_stock_only,
+            origin=store_locator.Origin(place.lat, place.lng), sort="distance",
+        )[:PIN_FALLBACK_LIMIT]
+        marker = {"pin": place.pin, "region": place.region, "precision": place.precision}
+        for store in found:
+            store["pin_fallback"] = marker
+    return found
 
 
 @router.get("/stores/{store}", response_model=StoreDetailOut)

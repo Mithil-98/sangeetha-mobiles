@@ -306,3 +306,37 @@ def test_india_time_falls_back_to_fixed_offset(monkeypatch):
     monkeypatch.setattr(builtins, "__import__", no_zoneinfo)
     zone = store_locator._india_timezone()
     assert zone.utcoffset(datetime(2026, 6, 1)) == timedelta(hours=5, minutes=30)
+
+
+# --- PIN codes with no branch: the nearest stores, never "0 stores" -------------------
+
+
+def test_pin_with_no_branch_falls_back_to_nearest(db, located):
+    from app.pin_lookup import resolve_pin
+
+    pin = "502319"
+    assert all(row["postal_code"] != pin for row in located)
+    place = resolve_pin(pin)
+    found = stores(db, q=pin)
+    assert found, "a valid PIN with no branch must still list stores"
+    assert all(store["pin_fallback"] == {"pin": pin, "region": place.region, "precision": "district"} for store in found)
+    expected = sorted(located, key=lambda row: haversine(place.lat, place.lng, row["lat"], row["lng"]))
+    assert [store["id"] for store in found] == [row["id"] for row in expected][: len(found)]
+    distances = [store["distance_km"] for store in found]
+    assert distances == sorted(distances)
+
+
+def test_pin_fallback_keeps_the_stock_filter(db, rows):
+    found = stores(db, q="502319", sku=PINK_SKU, in_stock_only=True)
+    assert all(store["stock"]["units"] > 0 for store in found)
+
+
+def test_exact_pin_match_has_no_fallback(db, rows):
+    pin = rows[0]["postal_code"]
+    found = stores(db, q=pin)
+    assert found and all(store.get("pin_fallback") is None for store in found)
+
+
+def test_text_and_invalid_pins_do_not_fall_back(db, rows):
+    assert stores(db, q="no such store zzz") == []
+    assert stores(db, q="902319") == []  # Army Postal Service: no fixed place

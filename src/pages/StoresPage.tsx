@@ -15,6 +15,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useLocatorStores, useStoreDetail } from '../hooks/useStoreLocator'
 import type { LocatorStore } from '../types/stores'
 import { SKU_PATTERN, cityCounts, storeKey } from '../utils/storeLocator'
+import { stockSignals } from '../utils/stockSignals'
 import { supportsWebGL } from '../utils/webgl'
 
 const TYPING_PAUSE_MS = 200
@@ -82,6 +83,8 @@ export function StoresPage() {
   const hasHours = all.some((store) => store.hours !== null)
   const anyHoursSample = all.some((store) => store.hoursAreSample)
 
+  // A 6-digit PIN with no branch of its own: the API sends the nearest stores, marked.
+  const pinFallback = all[0]?.pinFallback ?? null
   const visible = all.filter(
     (store) =>
       (!city || store.city.toLowerCase() === city.toLowerCase()) &&
@@ -101,6 +104,8 @@ export function StoresPage() {
   // list's place (a drawer beside the globe, never over it); focus moves
   // into the drawer and back to the store's card when it closes.
   const backRef = useRef<HTMLButtonElement>(null)
+  // The card under the pointer (or keyboard focus): previewed on the globe.
+  const [previewKey, setPreviewKey] = useState<string | null>(null)
   const focusDrawer = useRef(false)
   const select = (store: LocatorStore) => {
     focusDrawer.current = true
@@ -203,6 +208,16 @@ export function StoresPage() {
           </button>
         </div>
       ) : (
+        <>
+        {pinFallback && (
+          <p role="status" className="mt-4 rounded-2xl border border-[#A86400]/25 bg-[#A86400]/[0.07] px-4 py-3 text-sm">
+            <span className="font-medium">No exact branch in PIN {pinFallback.pin} · Showing nearest stores</span>
+            <span className="block text-xs text-ink-muted">
+              Distances from the {pinFallback.precision === 'district' ? 'area' : 'region'} around {pinFallback.region}{' '}
+              (approximate, worked out offline)
+            </span>
+          </p>
+        )}
         <ul className="mt-4 space-y-3">
           {visible.map((store, index) => (
             <li key={store.id}>
@@ -215,10 +230,15 @@ export function StoresPage() {
                 selected={storeKey(store) === selectedKey}
                 onSelect={() => select(store)}
                 onKeyDown={onCardKey(index)}
+                signals={sku ? stockSignals(store, all) : null}
+                onPreview={(active) =>
+                  setPreviewKey((current) => (active ? storeKey(store) : current === storeKey(store) ? null : current))
+                }
               />
             </li>
           ))}
         </ul>
+        </>
       )}
     </section>
   )
@@ -229,6 +249,8 @@ export function StoresPage() {
         store={selected}
         detail={detail.data}
         detailError={detail.isError}
+        signals={sku && listed ? stockSignals(listed, all) : null}
+        onOpenStore={select}
         onRetry={() => detail.refetch()}
         sku={sku}
         onClose={closeDetail}
@@ -270,6 +292,7 @@ export function StoresPage() {
             selectedKey={selectedKey}
             stockMode={Boolean(sku)}
             location={location}
+            previewKey={previewKey}
             interactive={!isSmall || exploring}
             onSelect={select}
             onOrbit={closeDetail}
