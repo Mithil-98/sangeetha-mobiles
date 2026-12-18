@@ -4,6 +4,7 @@ import { formatStorage } from '../../utils/catalogueFilters'
 import { formatPrice } from '../../utils/formatPrice'
 import { fullProductName } from '../../utils/productName'
 import { closestAvailable } from '../../utils/searchCard'
+import { ListSelect } from '../ui/ListSelect'
 
 interface StockCheckerProps {
   products: Product[]
@@ -16,9 +17,6 @@ interface StockCheckerProps {
 
 const variantLabel = (variant: ProductVariant) =>
   [variant.colorName, variant.storageGb ? formatStorage(variant.storageGb) : null].filter(Boolean).join(' · ')
-
-const SELECT =
-  'h-11 w-full min-w-0 rounded-2xl border border-line bg-surface px-3 text-sm transition focus-visible:border-ink focus-visible:outline-none'
 
 /** Choose a phone and option to see its live stock at every store. */
 export function StockChecker({ products, sku, onChange, summary }: StockCheckerProps) {
@@ -47,42 +45,30 @@ export function StockChecker({ products, sku, onChange, summary }: StockCheckerP
         )}
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <label className="min-w-0">
-          <span className="sr-only">Phone</span>
-          <select
-            className={SELECT}
-            value={product?.slug ?? ''}
-            onChange={(event) => {
-              const next = products.find((item) => item.slug === event.target.value)
-              const first = next ? (next.variants.find((v) => v.available > 0) ?? next.variants[0]) : undefined
-              onChange(first?.sku ?? null)
-            }}
-          >
-            <option value="">Choose a phone…</option>
-            {products.map((item) => (
-              <option key={item.slug} value={item.slug}>
-                {fullProductName(item.brand, item.name)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="min-w-0">
-          <span className="sr-only">Colour and storage</span>
-          <select
-            className={SELECT}
-            value={variant?.sku ?? ''}
-            disabled={!product}
-            onChange={(event) => onChange(event.target.value || null)}
-          >
-            {!product && <option value="">Colour and storage</option>}
-            {product?.variants.map((item) => (
-              <option key={item.sku} value={item.sku}>
-                {variantLabel(item)} · {formatPrice(item.price)}
-                {item.available > 0 ? '' : ' · sold out'}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ListSelect
+          label="Phone"
+          placeholder="Choose a phone…"
+          value={product?.slug ?? ''}
+          options={products.map((item) => ({ value: item.slug, label: fullProductName(item.brand, item.name) }))}
+          onChange={(slug) => {
+            const next = products.find((item) => item.slug === slug)
+            const first = next ? (next.variants.find((v) => v.available > 0) ?? next.variants[0]) : undefined
+            onChange(first?.sku ?? null)
+          }}
+        />
+        <ListSelect
+          label="Colour and storage"
+          placeholder="Colour and storage"
+          disabled={!product}
+          value={variant?.sku ?? ''}
+          options={(product?.variants ?? []).map((item) => ({
+            value: item.sku,
+            label: variantLabel(item),
+            detail: formatPrice(item.price),
+            note: item.available > 0 ? undefined : 'Sold out',
+          }))}
+          onChange={(next) => onChange(next || null)}
+        />
       </div>
 
       <div aria-live="polite" className="mt-3 text-sm">

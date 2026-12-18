@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Globe2, Hand, List, MapPin, RotateCw, Search, Store as StoreIcon, X } from 'lucide-react'
+import { ArrowLeft, Globe2, Hand, List, MapPin, RotateCw, Search, Store as StoreIcon, X } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { PageTitle } from '../components/PageTitle'
 import { Container } from '../components/layout/Container'
@@ -18,8 +18,6 @@ import { SKU_PATTERN, cityCounts, storeKey } from '../utils/storeLocator'
 import { supportsWebGL } from '../utils/webgl'
 
 const TYPING_PAUSE_MS = 200
-/** Width of the store panel laid over the globe on large screens (w-96 plus its margin). */
-const GLOBE_PANEL_INSET = 408
 
 // three.js and the globe load in their own chunk, only when the 3D view is shown.
 const StoreGlobe = lazy(() => import('../components/stores/globe/StoreGlobe'))
@@ -99,16 +97,36 @@ export function StoresPage() {
   const detail = useStoreDetail(selectedKey, query)
   const selected: LocatorStore | null = listed ?? detail.data ?? null
 
+  // On large screens with the globe, a chosen store's details take the
+  // list's place (a drawer beside the globe, never over it); focus moves
+  // into the drawer and back to the store's card when it closes.
+  const backRef = useRef<HTMLButtonElement>(null)
+  const focusDrawer = useRef(false)
   const select = (store: LocatorStore) => {
+    focusDrawer.current = true
     update({ store: storeKey(store) }, true)
     setMobileTab('details')
   }
+  useEffect(() => {
+    if (!focusDrawer.current || !selectedKey) return
+    focusDrawer.current = false
+    backRef.current?.focus({ preventScroll: true })
+  }, [selectedKey])
+  // Focus goes back to the store's card once the list is on screen again
+  // (on large screens it was hidden behind the details drawer).
+  const focusCard = useRef<string | null>(null)
   const closeDetail = () => {
-    const key = selectedKey
+    focusCard.current = selectedKey
     update({ store: null })
     setMobileTab('list')
-    if (key) window.requestAnimationFrame(() => cardRefs.current.get(key)?.focus())
   }
+  useEffect(() => {
+    const key = focusCard.current
+    if (!key || selectedKey) return
+    focusCard.current = null
+    cardRefs.current.get(key)?.focus({ preventScroll: true })
+    cardRefs.current.get(key)?.scrollIntoView({ block: 'nearest' })
+  }, [selectedKey])
 
   // Opening /stores?sku=… in 3D flies to the nearest (or best-stocked)
   // store that has it: the list is already in that order.
@@ -232,7 +250,7 @@ export function StoresPage() {
     </div>
   )
 
-  const overlayPanel = show3d && isLarge ? panel('glass') : null
+  const drawerPanel = show3d && isLarge ? panel('solid') : null
   const globe = show3d ? (
     <div
       className={`relative overflow-hidden rounded-3xl border border-line bg-[radial-gradient(120%_90%_at_30%_25%,#0d1320_0%,#05070c_55%,#020306_100%)] ${
@@ -252,7 +270,6 @@ export function StoresPage() {
             selectedKey={selectedKey}
             stockMode={Boolean(sku)}
             location={location}
-            insetRight={overlayPanel ? GLOBE_PANEL_INSET : 0}
             interactive={!isSmall || exploring}
             onSelect={select}
             onOrbit={closeDetail}
@@ -271,9 +288,6 @@ export function StoresPage() {
           <Hand aria-hidden="true" className="size-3.5" />
           {exploring ? 'Done exploring' : 'Explore globe'}
         </button>
-      )}
-      {overlayPanel && (
-        <div className="absolute top-3 right-3 bottom-3 w-96 overflow-y-auto overscroll-contain rounded-3xl">{overlayPanel}</div>
       )}
     </div>
   ) : null
@@ -409,7 +423,22 @@ export function StoresPage() {
       {globe && !isLarge && <div className="mt-6">{globe}</div>}
 
       <div className="mt-6 grid gap-8 lg:mt-8 lg:grid-cols-[minmax(0,26rem)_1fr]">
-        <div className={mobileTab === 'list' ? '' : 'max-lg:hidden'}>{list}</div>
+        {drawerPanel ? (
+          <section aria-label="Store details" className="fade-in lg:sticky lg:top-24 lg:self-start">
+            <button
+              ref={backRef}
+              type="button"
+              onClick={closeDetail}
+              className="mb-3 inline-flex items-center gap-1.5 rounded-full px-1 text-sm font-medium text-ink-muted transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={1.75} />
+              Back to stores
+            </button>
+            <div className="max-h-[calc(100vh-9.5rem)] overflow-y-auto overscroll-contain rounded-3xl">{drawerPanel}</div>
+          </section>
+        ) : (
+          <div className={mobileTab === 'list' ? '' : 'max-lg:hidden'}>{list}</div>
+        )}
         {globe && isLarge ? (
           <div className="lg:sticky lg:top-24 lg:self-start">{globe}</div>
         ) : (

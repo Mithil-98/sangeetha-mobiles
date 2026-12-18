@@ -10,8 +10,6 @@ interface StoreGlobeProps {
   selectedKey: string | null
   stockMode: boolean
   location: { lat: number; lng: number } | null
-  /** Pixels on the right covered by a panel; the Earth centres in the rest. */
-  insetRight: number
   /** False on small touch screens until the shopper asks to explore, so page scrolling is never trapped. */
   interactive: boolean
   onSelect: (store: LocatorStore) => void
@@ -34,7 +32,6 @@ export default function StoreGlobe({
   selectedKey,
   stockMode,
   location,
-  insetRight,
   interactive,
   onSelect,
   onOrbit,
@@ -111,10 +108,6 @@ export default function StoreGlobe({
   }, [location])
 
   useEffect(() => {
-    sceneRef.current?.setInsetRight(insetRight)
-  }, [insetRight])
-
-  useEffect(() => {
     sceneRef.current?.setInteractive(interactive)
   }, [interactive])
 
@@ -159,8 +152,10 @@ export default function StoreGlobe({
         ) : null}
       </div>
 
-      <p className="pointer-events-none absolute top-3 left-3 rounded-full bg-black/45 px-3 py-1 text-[11px] text-white/80 backdrop-blur-md">
-        Sample store locations · city centres
+      {/* Shorter on phones, so it never runs under the corner button. */}
+      <p className="pointer-events-none absolute top-3 left-3 max-w-[calc(100%-10.5rem)] truncate rounded-full bg-black/45 px-3 py-1 text-[11px] text-white/80 backdrop-blur-md sm:max-w-[calc(100%-1.5rem)]">
+        <span className="sm:hidden">Sample locations</span>
+        <span className="max-sm:hidden">Sample store locations · city centres</span>
       </p>
 
       {stockMode && (

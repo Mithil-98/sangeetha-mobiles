@@ -81,3 +81,40 @@ export function polygonsOf(topology: Topology, objectName: string): Polygon[] {
   if (object) visit(object)
   return polygons
 }
+
+/** Every geometry (with its properties) directly inside a collection object. */
+function geometriesOf(topology: Topology, objectName: string): Geometry[] {
+  const object = topology.objects[objectName]
+  if (!object) return []
+  return object.type === 'GeometryCollection' ? (object.geometries as Geometry[]) : [object]
+}
+
+/** Arc indexes a geometry uses, whatever its type. */
+function arcIndexesOf(geometry: Geometry): number[] {
+  const flat: number[] = []
+  const walk = (value: unknown) => {
+    if (typeof value === 'number') flat.push(value < 0 ? ~value : value)
+    else if (Array.isArray(value)) value.forEach(walk)
+  }
+  walk('arcs' in geometry ? geometry.arcs : [])
+  return flat
+}
+
+/**
+ * Land borders: the arcs shared by two different geometries of a collection
+ * (coastlines belong to one country only, so they are left out). `skip`
+ * can leave out arcs, for example in disputed areas.
+ */
+export function borderLines(topology: Topology, objectName: string, skip?: (line: Position[]) => boolean): Position[][] {
+  const owners = new Map<number, number>()
+  geometriesOf(topology, objectName).forEach((geometry) => {
+    for (const index of new Set(arcIndexesOf(geometry))) owners.set(index, (owners.get(index) ?? 0) + 1)
+  })
+  const arcs = decodeArcs(topology)
+  const lines: Position[][] = []
+  owners.forEach((count, index) => {
+    const line = arcs[index]
+    if (count > 1 && line && line.length > 1 && !skip?.(line)) lines.push(line)
+  })
+  return lines
+}

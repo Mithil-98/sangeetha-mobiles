@@ -15,7 +15,6 @@ import {
   LineBasicMaterial,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
   MeshStandardMaterial,
   Object3D,
   PerspectiveCamera,
@@ -47,8 +46,9 @@ import {
   type Cluster,
   type Vec3,
 } from '../../../utils/globeMath'
-import { paintClouds, paintEarth } from './landTexture'
-import { seededRandom } from './noise'
+import { AirTraffic } from './airTraffic'
+import { paintClouds, paintEarth, paintMoon } from './landTexture'
+import { seededRandom, smoothstep } from './noise'
 
 export type BeaconLevel = 'in' | 'low' | 'out' | null
 
@@ -79,8 +79,11 @@ const MIN_RADIUS = 1.12 // the camera never gets closer than this to the centre
 const BEACON_LIFT = 0.05
 // The sun, as a direction from the camera (upper left, a little in front):
 // the side of the Earth you look at is lit, falling off to night on the right.
-const SUN_FROM_CAMERA = new Vector3(-2.6, 1.2, 1.9)
-const CLOUD_DRIFT = 0.0000055 // radians per millisecond (one turn in ~19 minutes)
+const SUN_FROM_CAMERA = new Vector3(-2.6, 1.1, 1.6)
+const CLOUD_DRIFT = 0.0000075 // radians per millisecond (one turn in ~14 minutes)
+const CLOUD_RADIUS = 1.018 // a little above the land, well below the beacon heads
+const MOON_DEPTH = 12 // in front of the stars, far behind the Earth
+const MOON_SCREEN_RADIUS = 0.05 // in units of half the view's height
 
 interface Pose {
   dir: Vec3 // where the camera is, as a direction from the centre
@@ -94,6 +97,7 @@ interface Flight {
   start: number
   duration: number
   bump: number // extra height mid-way, for long store-to-store hops
+  voyage?: boolean // store to store: up to space, across, and down again
   onDone?: () => void
 }
 
@@ -146,7 +150,6 @@ export class GlobeScene {
   private stockMode = false
   private width = 1
   private height = 1
-  private insetRight = 0
   private running = false
   private onScreen = true
   private active = true
@@ -158,6 +161,10 @@ export class GlobeScene {
   private callbacks: GlobeCallbacks
   private cleanups: (() => void)[] = []
   private clouds: Mesh
+  private moon: Mesh
+  private air: AirTraffic
+  private moonFits = true
+  private starUniforms = { time: { value: 0 }, twinkle: { value: 1 }, pixelRatio: { value: 1 } }
   private lastFrame = -1
 
   constructor(container: HTMLElement, callbacks: GlobeCallbacks, options: { reducedMotion: boolean }) {
@@ -185,30 +192,38 @@ export class GlobeScene {
     colour.colorSpace = SRGBColorSpace
     colour.anisotropy = anisotropy
     const roughness = new CanvasTexture(painted.roughness)
-    this.earth = new Mesh(
-      new SphereGeometry(1, 112, 80),
-      new MeshStandardMaterial({ map: colour, roughnessMap: roughness, roughness: 1, metalness: 0 }),
-    )
+    const lights = new CanvasTexture(painted.lights)
+    lights.colorSpace = SRGBColorSpace
+    lights.anisotropy = anisotropy
+    this.earth = new Mesh(new SphereGeometry(1, 112, 80), this.earthMaterial(colour, roughness, lights))
     this.scene.add(this.earth)
 
-    // A thin layer of procedural clouds just above the surface.
+    // A thin layer of wispy procedural clouds just above the surface.
     const cloudTexture = new CanvasTexture(paintClouds())
-    cloudTexture.colorSpace = SRGBColorSpace
     cloudTexture.anisotropy = anisotropy
-    this.clouds = new Mesh(
-      new SphereGeometry(1.012, 72, 48),
-      // Lambert: soft diffuse light is all clouds need, and it's cheaper.
-      new MeshLambertMaterial({ map: cloudTexture, transparent: true, depthWrite: false, opacity: 0.6 }),
-    )
+    this.clouds = new Mesh(new SphereGeometry(CLOUD_RADIUS, 72, 48), this.cloudMaterial(cloudTexture))
     this.clouds.rotation.y = 0.6
     this.scene.add(this.clouds, this.atmosphere(), this.rim(), this.starfield())
 
-    // Sunlight from one side, a soft cool fill so the night side's coasts
+    // A few tiny planes on great-circle routes, with faint contrails.
+    this.air = new AirTraffic(this.sunInView())
+    this.scene.add(this.air.group)
+
+    // A small, quiet Moon, fixed in the top-right of the view (clear of the
+    // Earth and the controls) and fading away as the camera comes down.
+    this.moon = this.makeMoon()
+    this.camera.add(this.moon)
+
+    // A warm sun from one side, a soft cool fill so the night side's coasts
     // never go completely black. Beacons are unlit, so they glow on both.
-    this.scene.add(new AmbientLight(0x9fb4d8, 0.1))
-    const sun = new DirectionalLight(0xfff3e6, 2.7)
+    this.scene.add(new AmbientLight(0x9fb4d8, 0.32))
+    const sun = new DirectionalLight(0xffe9cf, 3.3)
     sun.position.copy(SUN_FROM_CAMERA)
-    this.camera.add(sun) // the sun keeps its angle to the view as the camera moves
+    // The sun keeps its angle to the view as the camera moves: the light and
+    // its target both ride with the camera, so its direction in view space
+    // is exactly SUN_FROM_CAMERA (what the glow, cloud and night-light
+    // shaders assume).
+    this.camera.add(sun, sun.target)
     this.scene.add(this.camera)
     this.scene.add(this.beaconLayer, this.arcLayer)
 
@@ -271,6 +286,8 @@ export class GlobeScene {
     return {
       cameraDistance: this.camera.position.length(),
       cloudRotation: this.clouds.rotation.y,
+      planes: this.air.count,
+      planesVisible: this.air.group.visible,
       flying: Boolean(this.flight),
     }
   }
@@ -283,6 +300,7 @@ export class GlobeScene {
 
   setReducedMotion(reduced: boolean) {
     this.reducedMotion = reduced
+    this.starUniforms.twinkle.value = reduced ? 0 : 1
     if (reduced && this.flight) this.finishFlight()
   }
 
@@ -297,12 +315,6 @@ export class GlobeScene {
     this.controls.enableRotate = interactive
     this.controls.enableZoom = interactive
     this.renderer.domElement.style.touchAction = interactive ? 'none' : 'pan-y'
-  }
-
-  /** Reserve space on the right (for a panel over the globe), keeping the Earth centred in what is left. */
-  setInsetRight(pixels: number) {
-    this.insetRight = pixels
-    this.resize()
   }
 
   setStores(beacons: GlobeBeacon[], stockMode: boolean) {
@@ -347,10 +359,11 @@ export class GlobeScene {
     if (previous && previous.key !== store.key && this.isNear(previous)) {
       const a = latLngToVector(previous.lat, previous.lng)
       const b = latLngToVector(store.lat, store.lng)
+      // Store to store: pull back to space, swing round, dive back in.
       const angle = angleBetween(a, b)
-      const duration = Math.min(2600, Math.max(1800, 1700 + angle * 3000))
+      const duration = Math.min(3400, 3000 + angle * 900)
       this.drawHopArc(a, b, duration)
-      this.fly(to, duration, { bump: 0.35 + angle * 1.6 })
+      this.fly(to, duration, { voyage: true })
     } else {
       this.fly(to, 2400) // the dive from space
     }
@@ -381,6 +394,7 @@ export class GlobeScene {
     this.resizeObserver.disconnect()
     this.intersectionObserver?.disconnect()
     this.controls.dispose()
+    this.air.dispose()
     const textures = new Set<Texture>()
     this.scene.traverse((object) => {
       const mesh = object as Mesh
@@ -424,7 +438,10 @@ export class GlobeScene {
     // Time since the last frame, capped so a paused tab doesn't jump ahead.
     const delta = this.lastFrame < 0 ? 0 : Math.min(50, time - this.lastFrame)
     this.lastFrame = time
-    if (!this.reducedMotion) this.clouds.rotation.y += delta * CLOUD_DRIFT
+    if (!this.reducedMotion) {
+      this.clouds.rotation.y += delta * CLOUD_DRIFT
+      this.starUniforms.time.value = time / 1000
+    }
     if (this.flight) this.stepFlight(time)
     else {
       this.controls.update()
@@ -435,6 +452,8 @@ export class GlobeScene {
     if (level !== this.clusterLevel) this.rebuildBeacons(level)
     this.animateBeacons(time)
     this.animateHopArc(time)
+    this.updateMoon()
+    this.air.update(this.reducedMotion ? 0 : delta / 1000, this.camera.position.length())
     if (this.pointerFresh) this.updateHover()
     this.positionTooltip()
     this.renderer.render(this.scene, this.camera)
@@ -467,7 +486,7 @@ export class GlobeScene {
     this.camera.lookAt(this.controls.target)
   }
 
-  private fly(to: Pose, duration: number, options: { bump?: number } = {}) {
+  private fly(to: Pose, duration: number, options: { bump?: number; voyage?: boolean } = {}) {
     if (this.reducedMotion || duration <= 0) {
       this.flight = null
       this.applyPose(to)
@@ -478,7 +497,7 @@ export class GlobeScene {
       }
       return
     }
-    this.flight = { from: this.currentPose(), to, start: -1, duration, bump: options.bump ?? 0 }
+    this.flight = { from: this.currentPose(), to, start: -1, duration, bump: options.bump ?? 0, voyage: options.voyage }
     this.controls.enabled = false
   }
 
@@ -487,6 +506,11 @@ export class GlobeScene {
     if (!flight) return
     if (flight.start < 0) flight.start = time
     const raw = Math.min(1, (time - flight.start) / flight.duration)
+    if (flight.voyage) {
+      this.applyPose(this.voyagePose(flight, raw))
+      if (raw >= 1) this.finishFlight()
+      return
+    }
     const t = easeInOutCubic(raw) // where the camera is over the Earth
     const height = easeInOutQuint(raw) // how high: a long glide, then a soft landing
     // The view turns to its new subject a little ahead of the camera, so a
@@ -509,6 +533,27 @@ export class GlobeScene {
     }
     this.applyPose({ dir: slerp(from.dir, to.dir, t), dist, target })
     if (raw >= 1) this.finishFlight()
+  }
+
+  /**
+   * One continuous store-to-store voyage in three overlapping beats:
+   * climb to orbit height looking back at the whole Earth (0-40%), swing
+   * round at that height towards the new store (15-80%), then dive into the
+   * tilted close-up (52-100%). The beats overlap so the camera never stops,
+   * and its top speed stays close to a plain dive's.
+   */
+  private voyagePose(flight: Flight, raw: number): Pose {
+    const { from, to } = flight
+    const span = (start: number, end: number) => Math.min(1, Math.max(0, (raw - start) / (end - start)))
+    const up = easeInOutCubic(span(0, 0.4))
+    const across = easeInOutCubic(span(0.15, 0.8))
+    const down = easeInOutCubic(span(0.52, 1))
+    const lookIn = easeOutCubic(span(0.58, 0.96))
+    const space = Math.max(ORBIT_DISTANCE, from.dist, to.dist)
+    const dist = lerp(lerp(from.dist, space, up), to.dist, down)
+    // In space the view settles on the Earth's centre, then on the new store.
+    const target = from.target.map((value, i) => lerp(lerp(value, 0, up), to.target[i], lookIn)) as Vec3
+    return { dir: slerp(from.dir, to.dir, across), dist, target }
   }
 
   private finishFlight() {
@@ -539,10 +584,8 @@ export class GlobeScene {
     this.height = height
     this.renderer.setSize(width, height, false)
     this.camera.aspect = width / height
-    const inset = Math.min(this.insetRight, width * 0.6)
-    if (inset > 0) this.camera.setViewOffset(width, height, inset / 2, 0, width, height)
-    else this.camera.clearViewOffset()
     this.camera.updateProjectionMatrix()
+    this.placeMoon()
   }
 
   // ------------------------------------------------------------- beacons
@@ -719,7 +762,6 @@ export class GlobeScene {
   }
 
   private beaconAtPointer(): BeaconView | null {
-    // setFromCamera ignores the view offset, so unproject by hand.
     const origin = this.camera.position.clone()
     const direction = new Vector3(this.pointer.x, this.pointer.y, 0.5).unproject(this.camera).sub(origin).normalize()
     this.raycaster.set(origin, direction)
@@ -809,7 +851,7 @@ export class GlobeScene {
         transparent: true,
         depthWrite: false,
         blending: AdditiveBlending,
-        uniforms: { tint: { value: new Color(0x6fa8ff) }, sun: { value: this.sunInView() } },
+        uniforms: { tint: { value: new Color(0x5fa2ff) }, sun: { value: this.sunInView() } },
         vertexShader: `
           varying vec3 vNormal;
           varying vec3 vView;
@@ -825,33 +867,37 @@ export class GlobeScene {
           varying vec3 vNormal;
           varying vec3 vView;
           void main() {
-            float fresnel = pow(1.0 - max(0.0, dot(vNormal, vView)), 3.0);
+            float fresnel = pow(1.0 - max(0.0, dot(vNormal, vView)), 4.0);
             float lit = smoothstep(-0.25, 0.6, dot(vNormal, sun));
-            gl_FragColor = vec4(tint, 1.0) * fresnel * (0.08 + 0.62 * lit);
+            gl_FragColor = vec4(tint, 1.0) * fresnel * (0.1 + 0.95 * lit);
           }`,
       }),
     )
   }
 
   /**
-   * A quiet, seeded starfield far behind the Earth: mostly faint pin-points,
-   * a few brighter ones, faintly warm or cool. No twinkling.
+   * A seeded starfield far behind the Earth: many faint pin-points, some
+   * brighter ones, faintly warm or cool, with an optional slow twinkle.
    */
   private starfield() {
     const random = seededRandom(1977)
-    const count = 2200
+    const count = 3400
     const positions = new Float32Array(count * 3)
     const sizes = new Float32Array(count)
     const colours = new Float32Array(count * 3)
+    const phases = new Float32Array(count)
+    this.starUniforms.pixelRatio.value = this.renderer.getPixelRatio()
+    this.starUniforms.twinkle.value = this.reducedMotion ? 0 : 1
     for (let i = 0; i < count; i++) {
       // Even spread over a sphere
       const u = random() * 2 - 1
       const theta = random() * Math.PI * 2
       const r = Math.sqrt(1 - u * u) * 60
       positions.set([r * Math.cos(theta), u * 60, r * Math.sin(theta)], i * 3)
-      const big = random() ** 6 // mostly small
-      sizes[i] = 0.7 + big * 2.1
-      const brightness = 0.22 + 0.6 * random() ** 2 + big * 0.2
+      const big = random() ** 5 // mostly small
+      sizes[i] = 0.8 + big * 2.4
+      const brightness = 0.3 + 0.62 * random() ** 2 + big * 0.35
+      phases[i] = random()
       const warmth = random() - 0.5
       colours.set([brightness * (1 + warmth * 0.12), brightness, brightness * (1 - warmth * 0.12)], i * 3)
     }
@@ -859,20 +905,26 @@ export class GlobeScene {
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
     geometry.setAttribute('aSize', new Float32BufferAttribute(sizes, 1))
     geometry.setAttribute('aColour', new Float32BufferAttribute(colours, 3))
+    geometry.setAttribute('aPhase', new Float32BufferAttribute(phases, 1))
     return new Points(
       geometry,
       new ShaderMaterial({
         transparent: true,
         depthWrite: false,
         blending: AdditiveBlending,
-        uniforms: { pixelRatio: { value: this.renderer.getPixelRatio() } },
+        uniforms: this.starUniforms,
         vertexShader: `
           attribute float aSize;
           attribute vec3 aColour;
+          attribute float aPhase;
           uniform float pixelRatio;
+          uniform float time;
+          uniform float twinkle;
           varying vec3 vColour;
           void main() {
-            vColour = aColour;
+            // A slow, gentle shimmer (off under reduced motion).
+            float shimmer = 1.0 - twinkle * 0.35 * (0.5 + 0.5 * sin(time * (0.6 + aPhase * 1.7) + aPhase * 40.0));
+            vColour = aColour * shimmer;
             gl_PointSize = aSize * pixelRatio;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
           }`,
@@ -885,6 +937,106 @@ export class GlobeScene {
           }`,
       }),
     )
+  }
+
+  /**
+   * The Earth's surface: the painted day map, water that catches a soft
+   * glint of sun, and city lights that glow only on the night side, fading
+   * in across the terminator.
+   */
+  private earthMaterial(map: Texture, roughnessMap: Texture, lights: Texture) {
+    const material = new MeshStandardMaterial({
+      map,
+      roughnessMap,
+      roughness: 1,
+      metalness: 0,
+      emissive: new Color(0xffffff),
+      emissiveMap: lights,
+      emissiveIntensity: 2.1,
+    })
+    const sun = { value: this.sunInView() }
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.sunView = sun
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 sunView;')
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+          // Lights only where the sun has set (normal and sun in view space).
+          totalEmissiveRadiance *= 1.0 - smoothstep(-0.28, 0.1, dot(normal, sunView));`,
+        )
+    }
+    material.customProgramCacheKey = () => 'store-globe-earth-night-lights'
+    return material
+  }
+
+  /** Wispy clouds: bright and faintly warm at the terminator by day, almost gone by night. */
+  private cloudMaterial(map: Texture) {
+    return new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { map: { value: map }, sun: { value: this.sunInView() } },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        void main() {
+          vUv = uv;
+          vNormal = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        uniform sampler2D map;
+        uniform vec3 sun;
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        void main() {
+          float alpha = texture2D(map, vUv).a;
+          float light = dot(normalize(vNormal), sun);
+          float day = smoothstep(-0.16, 0.32, light);
+          vec3 dusk = vec3(1.0, 0.74, 0.52);
+          vec3 noon = vec3(1.0, 0.99, 0.97);
+          vec3 colour = mix(dusk, noon, smoothstep(0.02, 0.45, light)) * (0.45 + 0.75 * max(light, 0.0));
+          gl_FragColor = vec4(colour, alpha * mix(0.06, 1.0, day));
+          #include <colorspace_fragment>
+        }`,
+    })
+  }
+
+  private makeMoon() {
+    const texture = new CanvasTexture(paintMoon())
+    texture.colorSpace = SRGBColorSpace
+    const moon = new Mesh(
+      new SphereGeometry(1, 48, 32),
+      new MeshStandardMaterial({ map: texture, roughness: 1, metalness: 0, transparent: true, color: 0xd9d6cf }),
+    )
+    moon.rotation.set(0.2, -1.1, 0.1)
+    moon.renderOrder = -1
+    return moon
+  }
+
+  /**
+   * Keep the Moon in the upper right, below the corner button and clear of
+   * the Earth and its glow. On a tall phone view it moves nearer the edge;
+   * where there's no clear spot at all, it isn't shown.
+   */
+  private placeMoon() {
+    const halfHeight = Math.tan((this.camera.fov * Math.PI) / 360) * MOON_DEPTH
+    const aspect = this.camera.aspect
+    const x = aspect < 1 ? 0.84 : 0.74 // in half-widths
+    // Distance from the centre, in half-heights, that clears the Earth's glow.
+    const clear = Math.sqrt(Math.max(0, 0.92 ** 2 - (x * aspect) ** 2))
+    const y = Math.max(0.5, clear)
+    this.moonFits = y <= 0.64 // below the corner button
+    this.moon.position.set(x * aspect * halfHeight, y * halfHeight, -MOON_DEPTH)
+    this.moon.scale.setScalar(MOON_SCREEN_RADIUS * halfHeight * (aspect < 1 ? 0.85 : 1))
+  }
+
+  /** Only in the wide orbit view: it fades out as the camera comes down. */
+  private updateMoon() {
+    const fade = this.moonFits ? smoothstep(2.7, 3.7, this.camera.position.length()) : 0
+    const material = this.moon.material as MeshStandardMaterial
+    material.opacity = fade * 0.92
+    this.moon.visible = fade > 0.01
   }
 
   private glowCanvas: HTMLCanvasElement | null = null

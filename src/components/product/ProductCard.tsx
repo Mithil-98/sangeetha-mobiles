@@ -6,6 +6,7 @@ import type { Product, ProductVariant } from '../../types/catalogue'
 import { useVariantSwatches } from '../../hooks/useVariantSwatches'
 import { formatStorage, storesWithStock } from '../../utils/catalogueFilters'
 import { formatPrice } from '../../utils/formatPrice'
+import { tintedCanvas } from '../../utils/pageTint'
 import { getColours, getStorageOptionsGb } from '../../utils/product'
 import { fullProductName } from '../../utils/productName'
 import { allSoldOut, describeStock, fromPrice, isInStock, soldOutColours, soldOutStorage } from '../../utils/stock'
@@ -80,10 +81,14 @@ function LiveProductCard({ product, variants, displayColour, storeLabels, action
     <div className={hoverLift}>
       <div className="rounded-3xl border border-line bg-surface p-5 transition duration-500 ease-premium group-hover:shadow-[0_24px_48px_-24px_rgba(0,0,0,0.25)] sm:p-6">
         <Link to={href} className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
+          {/* The same soft colour tint as Quick View, Cart and Checkout: it
+              follows the chosen colour (instantly under reduced motion). */}
           <div
-            className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-2xl bg-canvas ${
+            data-tint={chosen.colorHex ?? undefined}
+            className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-2xl bg-canvas transition-colors duration-700 ease-premium motion-reduce:transition-none ${
               soldOut ? 'grayscale-[0.6]' : ''
             }`}
+            style={chosen.colorHex ? { backgroundColor: tintedCanvas(chosen.colorHex) } : undefined}
           >
             <PhoneVisual
               colorHex={heroColour}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { easePremium } from '../../utils/motion'
+import { tintedCanvas } from '../../utils/pageTint'
 import type { PhoneView } from './PhoneVisual'
 import { PhoneVisual } from './PhoneVisual'
 
@@ -16,18 +17,25 @@ const views: { id: PhoneView; label: string }[] = [
   { id: 'front', label: 'Front' },
 ]
 
-/** Large product view with thumbnails. Cross-fades when the colour or view changes. */
+/**
+ * Large product view with thumbnails. Cross-fades when the colour or view
+ * changes, on the same soft colour tint as the product cards, Quick View,
+ * Cart and Checkout (instant under reduced motion).
+ */
 export function ProductGallery({ productName, colorName, colorHex, lensCount }: ProductGalleryProps) {
   const [view, setView] = useState<PhoneView>('back')
+  const tint = { backgroundColor: tintedCanvas(colorHex) }
 
   return (
     <div>
       <div
         role="img"
         aria-label={`${productName} in ${colorName}, ${view} view`}
-        className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[2rem] border border-line bg-surface lg:aspect-square"
+        data-tint={colorHex}
+        style={tint}
+        className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[2rem] border border-line bg-surface transition-colors duration-700 ease-premium motion-reduce:transition-none lg:aspect-square"
       >
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-canvas to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-white/45 to-transparent" />
         <AnimatePresence mode="wait">
           <motion.div
             key={`${colorHex}-${view}`}
@@ -50,7 +58,8 @@ export function ProductGallery({ productName, colorName, colorHex, lensCount }: 
             aria-pressed={view === option.id}
             aria-label={`${option.label} view`}
             onClick={() => setView(option.id)}
-            className={`flex size-16 items-center justify-center rounded-2xl border bg-surface transition duration-300 ease-premium sm:size-24 ${
+            style={tint}
+            className={`flex size-16 items-center justify-center rounded-2xl border bg-surface transition duration-300 ease-premium motion-reduce:transition-none sm:size-24 ${
               view === option.id ? 'border-ink' : 'border-line hover:border-ink-subtle'
             }`}
           >
