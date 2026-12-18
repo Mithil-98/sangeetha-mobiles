@@ -239,8 +239,8 @@ export class GlobeScene {
     // The real sun, placed from the clock (see sunPosition.ts), and a soft
     // cool fill so the night side's coasts never go completely black.
     // Beacons are unlit, so they glow by day and by night.
-    this.scene.add(new AmbientLight(0x9fb4d8, 0.32))
-    this.sun = new DirectionalLight(0xffe9cf, 3.3)
+    this.scene.add(new AmbientLight(0x8ea6cc, 0.17))
+    this.sun = new DirectionalLight(0xfff0dc, 3.6)
     this.scene.add(this.sun, this.sun.target) // the target stays at the centre
     this.placeSun()
     this.scene.add(this.camera)
@@ -981,8 +981,13 @@ export class GlobeScene {
           varying vec3 vView;
           void main() {
             float fresnel = pow(1.0 - max(0.0, dot(vNormal, vView)), 4.0);
-            float lit = smoothstep(-0.25, 0.6, dot(vNormal, sun));
-            gl_FragColor = vec4(tint, 1.0) * fresnel * (0.1 + 0.95 * lit);
+            float facing = dot(vNormal, sun);
+            float lit = smoothstep(-0.25, 0.6, facing);
+            // Twilight: a faint blue-cyan scatter along the terminator, so day
+            // fades into night through air instead of at a hard edge.
+            float dusk = exp(-pow(facing / 0.2, 2.0));
+            vec3 scatter = vec3(0.45, 0.78, 1.0) * dusk * 0.09;
+            gl_FragColor = vec4(tint * fresnel * (0.1 + 0.95 * lit) + scatter, 1.0);
           }`,
       }),
     )
@@ -1066,7 +1071,7 @@ export class GlobeScene {
       metalness: 0,
       emissive: new Color(0xffffff),
       emissiveMap: lights,
-      emissiveIntensity: 1.5,
+      emissiveIntensity: 0.6,
     })
     const sun = { value: this.sunInView() }
     material.onBeforeCompile = (shader) => {
@@ -1074,10 +1079,35 @@ export class GlobeScene {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform vec3 sunView;')
         .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          // A little more colour: land tones and ocean blues separate
+          // instead of reading as one flat olive-tan.
+          float grey = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+          diffuseColor.rgb = max(mix(vec3(grey), diffuseColor.rgb, 1.25), 0.0);`,
+        )
+        .replace(
+          '#include <lights_fragment_end>',
+          `#include <lights_fragment_end>
+          // Depth: sunlight eases off from the subsolar point to the
+          // terminator (on top of the usual cosine), so the day side isn't
+          // flat and day fades into night gradually instead of at an edge
+          // that sRGB output would otherwise make look abrupt.
+          float sunHeight = dot(normal, sunView);
+          float ease = 0.3 + 0.7 * smoothstep(-0.05, 0.8, sunHeight);
+          reflectedLight.directDiffuse *= ease;
+          reflectedLight.directSpecular *= ease;
+          // Faint cool moonlight on the night side only, so it stays dark
+          // but never darker than space around it (day side unaffected).
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(0.55, 0.66, 0.92) * 0.03
+            * (1.0 - smoothstep(-0.25, 0.12, sunHeight));`,
+        )
+        .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
-          // Lights only where the sun has set (normal and sun in view space).
-          totalEmissiveRadiance *= 1.0 - smoothstep(-0.28, 0.1, dot(normal, sunView));`,
+          // Lights only on the true night side, fading out quickly past the
+          // terminator (normal and sun in view space).
+          totalEmissiveRadiance *= 1.0 - smoothstep(-0.2, -0.04, dot(normal, sunView));`,
         )
     }
     material.customProgramCacheKey = () => 'store-globe-earth-night-lights'

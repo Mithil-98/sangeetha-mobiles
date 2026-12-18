@@ -170,12 +170,12 @@ export function paintEarth(width: number): EarthTextures {
     context.stroke()
   }
 
-  // Roughness (three.js reads the green channel): water 0.42 for a soft
+  // Roughness (three.js reads the green channel): water 0.32 for a tight
   // sun glint, land 0.95 so coastlines never shine.
   const roughness = makeCanvas(1024, 512)
   const rough = roughness.getContext('2d')
   if (rough) {
-    rough.fillStyle = 'rgb(107, 107, 107)'
+    rough.fillStyle = 'rgb(82, 82, 82)'
     rough.fillRect(0, 0, 1024, 512)
     rough.drawImage(landMask, 0, 0, 1024, 512)
     rough.globalCompositeOperation = 'source-atop'
@@ -183,7 +183,8 @@ export function paintEarth(width: number): EarthTextures {
     rough.fillRect(0, 0, 1024, 512)
   }
 
-  const textures = { colour, roughness, lights: paintCityLights(Math.min(width, 2048)) }
+  // Same resolution as the day map, so lights stay pinpoints up close.
+  const textures = { colour, roughness, lights: paintCityLights(width) }
   cache.set(width, textures)
   return textures
 }
@@ -427,8 +428,10 @@ function dotSprite(colour: string, size: number) {
   if (context) {
     const r = size / 2
     const gradient = context.createRadialGradient(r, r, 0, r, r, r)
+    // A crisp core with a short falloff: a pinpoint, not a blob.
     gradient.addColorStop(0, colour)
-    gradient.addColorStop(0.35, colour + '99')
+    gradient.addColorStop(0.22, colour + 'cc')
+    gradient.addColorStop(0.55, colour + '2e')
     gradient.addColorStop(1, colour + '00')
     context.fillStyle = gradient
     context.fillRect(0, 0, size, size)
@@ -467,18 +470,18 @@ export function paintCityLights(width: number): HTMLCanvasElement {
 
   const hub = ([lat, lng, weight]: Hub, boost: number) => {
     // Halo first, then a cluster of bright points.
-    const h = (26 + 34 * weight) * scale * boost
-    context.globalAlpha = 0.1 + 0.14 * weight
+    const h = (12 + 16 * weight) * scale * boost
+    context.globalAlpha = 0.035 + 0.05 * weight
     context.drawImage(halo, px(lng) - h / 2, py(lat) - h / 2, h, h)
-    const spread = 0.35 + weight * 0.75 * boost
+    const spread = 0.22 + weight * 0.45 * boost
     const count = Math.round((40 + 160 * weight) * boost)
     for (let i = 0; i < count; i++) {
       const r = Math.abs(gauss())
-      dot(lat + gauss() * spread, lng + gauss() * spread, 2 + (1 - r) * 3 * weight, 0.16 + 0.4 * (1 - r))
+      dot(lat + gauss() * spread, lng + gauss() * spread, 1.1 + (1 - r) * 1.5 * weight, 0.12 + 0.3 * (1 - r))
     }
-    dot(lat, lng, 5 + 4 * weight, 0.6)
+    dot(lat, lng, 1.8 + 1.1 * weight, 0.38)
   }
-  INDIA_HUBS.forEach((h) => hub(h, 1.15))
+  INDIA_HUBS.forEach((h) => hub(h, 1))
   WORLD_HUBS.forEach((h) => hub(h, 0.85))
 
   // Corridors: speckles along each road and rail line.
@@ -486,24 +489,24 @@ export function paintCityLights(width: number): HTMLCanvasElement {
     const steps = Math.round(Math.hypot(lat2 - lat1, lng2 - lng1) * 9)
     for (let i = 0; i < steps; i++) {
       const t = random()
-      dot(lat1 + (lat2 - lat1) * t + gauss() * 0.35, lng1 + (lng2 - lng1) * t + gauss() * 0.35, 2 + random() * 2, 0.18 + random() * 0.3)
+      dot(lat1 + (lat2 - lat1) * t + gauss() * 0.35, lng1 + (lng2 - lng1) * t + gauss() * 0.3, 1.1 + random() * 1.1, 0.1 + random() * 0.2)
     }
   }
 
   // Towns: denser over South Asia, sparse elsewhere in the lived-in latitudes.
   for (let i = 0; i < 2600; i++) {
-    dot(8 + random() * 24, 69 + random() * 20, 1.6 + random() * 2.2, 0.12 + random() * 0.32)
+    dot(8 + random() * 24, 69 + random() * 20, 1 + random() * 1.2, 0.07 + random() * 0.2)
   }
   for (let i = 0; i < 3800; i++) {
     const lat = -38 + random() * 98
-    dot(lat, -180 + random() * 360, 1.4 + random() * 1.8, 0.06 + random() * 0.18)
+    dot(lat, -180 + random() * 360, 0.9 + random() * 1, 0.04 + random() * 0.12)
   }
   // Coasts: a faint string of lights on the shoreline.
   for (const polygon of landPolygons()) {
     const ring = polygon[0]
     for (const [lng, lat] of ring) {
       if (lat > 62 || lat < -45 || random() > 0.4) continue
-      dot(lat + gauss() * 0.25, lng + gauss() * 0.25, 1.6 + random() * 1.6, 0.1 + random() * 0.22)
+      dot(lat + gauss() * 0.25, lng + gauss() * 0.25, 1 + random() * 0.9, 0.06 + random() * 0.14)
     }
   }
 
