@@ -1,0 +1,948 @@
+{
+  "batch": "B",
+  "title": "10 budget, mid-range and upper-mid-range smartphones",
+  "seedFile": "004_catalog_budget_midrange.sql",
+  "products": [
+    {
+      "slug": "samsung-galaxy-m15-5g",
+      "brand": "Samsung",
+      "name": "Galaxy M15 5G",
+      "category": "smartphones",
+      "shortDescription": "6.5-inch Super AMOLED 90Hz · MediaTek Dimensity 6100+ · 50 MP main main camera · 6000 mAh, 25W charging",
+      "description": "Samsung Galaxy M15 5G. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "MediaTek Dimensity 6100+",
+          "display": {
+            "sizeIn": 6.5,
+            "type": "Super AMOLED",
+            "resolution": "2340 x 1080",
+            "refreshHz": 90,
+            "peakBrightnessNits": 800
+          },
+          "rearCamera": "50 MP main + 5 MP ultra-wide + 2 MP macro",
+          "frontCamera": "13 MP",
+          "batteryMah": 6000,
+          "wiredChargingW": 25,
+          "os": "Android 14, One UI 6 (at launch)",
+          "weightG": 217
+        },
+        "launchedInIndiaOn": "2024-04-08",
+        "sources": [
+          {
+            "url": "https://news.samsung.com/in/samsung-unveils-galaxy-m55-5g-galaxy-m15-5g-with-segment-leading-super-amoled-plus-display-powerful-processor-and-stylish-design-in-india",
+            "usedFor": "India variants, colours (via search snippet; page fetch failed)"
+          },
+          {
+            "url": "https://www.fonearena.com/blog/421122/samsung-galaxy-m15-5g-price-india-specifications.html",
+            "usedFor": "India launch prices (via search snippet)"
+          },
+          {
+            "url": "https://www.sammobile.com/news/galaxy-m15-launched-india/",
+            "usedFor": "launch date, prices (via search snippet)"
+          },
+          {
+            "url": "https://www.gsmarena.com/samsung_galaxy_m15-12833.php",
+            "usedFor": "display, cameras, battery, weight (via search snippet)"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Blue Topaz",
+            "hex": "#2F5E8C",
+            "code": "BTO",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Celestial Blue",
+            "hex": "#A9C6E3",
+            "code": "CBL",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Stone Grey",
+            "hex": "#4A4D52",
+            "code": "SGR",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": 4,
+            "storageGb": 128,
+            "mrp": 13299
+          },
+          {
+            "ramGb": 6,
+            "storageGb": 128,
+            "mrp": 14799
+          }
+        ],
+        "unverified": [
+          "ipRating",
+          "wirelessChargingW",
+          "batteryNote",
+          "mrpInr (launch price, not labelled MRP)"
+        ],
+        "researchNotes": "Rs 13,299 / 14,799 are the April 2024 launch prices (Rs 1,000 HDFC offer on top); not explicitly labelled MRP. 91mobiles reported Rs 12,999 / 14,499 (likely offer prices). An 8+128 option arrived only with the separate 'M15 5G Prime Edition' (Sep 2024), so it is excluded. No IP rating is advertised. 800 nits is the HBM figure. All 3 colours on both variants."
+      },
+      "dev": {
+        "code": "M155G",
+        "skuStyle": "ram",
+        "discountPct": 10,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "redmi-note-14-5g",
+      "brand": "Redmi",
+      "name": "Redmi Note 14 5G",
+      "category": "smartphones",
+      "shortDescription": "6.67-inch AMOLED 120Hz · MediaTek Dimensity 7025-Ultra · 50 MP Sony LYT-600 main (OIS) main camera · 5110 mAh, 45W charging",
+      "description": "Redmi Redmi Note 14 5G. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "MediaTek Dimensity 7025-Ultra",
+          "display": {
+            "sizeIn": 6.67,
+            "type": "AMOLED",
+            "resolution": "2400 x 1080",
+            "refreshHz": 120,
+            "peakBrightnessNits": 2100
+          },
+          "rearCamera": "50 MP Sony LYT-600 main (OIS) + 8 MP ultra-wide + 2 MP macro",
+          "frontCamera": "20 MP",
+          "batteryMah": 5110,
+          "wiredChargingW": 45,
+          "os": "Android 14, Xiaomi HyperOS (at launch)",
+          "ipRating": "IP64",
+          "weightG": 190
+        },
+        "launchedInIndiaOn": "2024-12-09",
+        "sources": [
+          {
+            "url": "https://www.fonearena.com/blog/441779/redmi-note-14-5g-price-india-specifications.html",
+            "usedFor": "India launch prices, specs (via search snippet)"
+          },
+          {
+            "url": "https://m.gsmarena.com/xiaomi_redmi_note_14_5g_(india)-ampp-13559.php",
+            "usedFor": "display, cameras, IP64, weight, battery (via search snippet)"
+          },
+          {
+            "url": "https://www.gsmarena.com/redmi_note_14_5g_ivy_green_india_price_sale_date-news-66551.php",
+            "usedFor": "Ivy Green colour, same pricing (via search snippet)"
+          },
+          {
+            "url": "https://mobiletelco.in/mobile/redmi-note-14-5g-price-in-india-specifications/",
+            "usedFor": "Sony LYT-600 main sensor, 20 MP front (via search snippet)"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Titan Black",
+            "hex": "#1E1F22",
+            "code": "TBL",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Mystique White",
+            "hex": "#E9E6EC",
+            "code": "MWH",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Phantom Purple",
+            "hex": "#8E7BB5",
+            "code": "PPU",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Ivy Green",
+            "hex": "#5E7B5A",
+            "code": "IGR",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": 6,
+            "storageGb": 128,
+            "mrp": 18999
+          },
+          {
+            "ramGb": 8,
+            "storageGb": 128,
+            "mrp": 19999
+          },
+          {
+            "ramGb": 8,
+            "storageGb": 256,
+            "mrp": 21999
+          }
+        ],
+        "unverified": [
+          "wirelessChargingW",
+          "batteryNote",
+          "mrpInr (launch price, not labelled MRP)"
+        ],
+        "researchNotes": "India model, not the Pro/Pro+. Launched 9 Dec 2024, first sale 13 Dec 2024. Rs 18,999 / 19,999 / 21,999 are launch prices; Rs 17,999-20,999 figures seen elsewhere are effective prices after a Rs 1,000 bank offer. Ivy Green was added in Feb 2025 on all 3 variants at the same prices. Some aggregators list a dual 50+2 MP rear or 16 MP front; GSMArena and others list 50+8+2 and 20 MP, which is used here. Resolution is written long side first."
+      },
+      "dev": {
+        "code": "RN145G",
+        "skuStyle": "ram",
+        "discountPct": 12,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "cmf-phone-1",
+      "brand": "CMF",
+      "name": "CMF Phone 1",
+      "category": "smartphones",
+      "shortDescription": "6.67-inch AMOLED 120Hz · MediaTek Dimensity 7300 · 50 MP Sony main main camera · 5000 mAh, 33W charging",
+      "description": "CMF CMF Phone 1. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "MediaTek Dimensity 7300",
+          "display": {
+            "sizeIn": 6.67,
+            "type": "AMOLED",
+            "resolution": "2400 x 1080",
+            "refreshHz": 120,
+            "peakBrightnessNits": 2000
+          },
+          "rearCamera": "50 MP Sony main + 2 MP depth",
+          "frontCamera": "16 MP",
+          "batteryMah": 5000,
+          "wiredChargingW": 33,
+          "os": "Android 14, Nothing OS 2.6 (at launch)",
+          "ipRating": "IP52"
+        },
+        "launchedInIndiaOn": "2024-07-08",
+        "sources": [
+          {
+            "url": "https://www.fonearena.com/blog/428132/cmf-phone-1-price-india-specifications.html",
+            "usedFor": "India prices, Blue as India-only (via search snippet)"
+          },
+          {
+            "url": "https://gadgets.beebom.com/mobile/cmf-phone-1",
+            "usedFor": "colours (via search snippet)"
+          },
+          {
+            "url": "https://www.gsmarena.com/nothing_cmf_phone_1-13122.php",
+            "usedFor": "display, cameras, battery, IP52, weight (via search snippet)"
+          },
+          {
+            "url": "https://business-standard.com/technology/gadgets/nothing-launches-cmf-phone-1-in-india-watch-pro-2-and-buds-pro-2-tag-along-124070800448_1.html",
+            "usedFor": "launch date, sale date (via search snippet)"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Black",
+            "hex": "#2A2A2C",
+            "code": "BLC",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Blue",
+            "hex": "#3A5BA0",
+            "code": "BLE",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Orange",
+            "hex": "#F06A23",
+            "code": "ORN",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Light Green",
+            "hex": "#C9DDB0",
+            "code": "LGR",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": 6,
+            "storageGb": 128,
+            "mrp": 15999
+          },
+          {
+            "ramGb": 8,
+            "storageGb": 128,
+            "mrp": 17999
+          }
+        ],
+        "unverified": [
+          "weightG",
+          "wirelessChargingW",
+          "batteryNote",
+          "mrpInr (launch price, not labelled MRP)"
+        ],
+        "researchNotes": "Brand on box is 'CMF by Nothing'. Launched 8 Jul 2024, first sale 12 Jul 2024. Weight is 197 g or 202 g depending on back-panel material, so left null. Rs 15,999 / 17,999 are launch prices (Rs 1,000 bank offer on day one). Blue was reported as an India-exclusive shade. Some sources say OS 2.6, while GSMArena shows the later OS 4.0 update. An 8+256 model exists globally but was not found in India coverage."
+      },
+      "dev": {
+        "code": "CMFP1",
+        "skuStyle": "ram",
+        "discountPct": 19,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "nothing-phone-3a",
+      "brand": "Nothing",
+      "name": "Phone (3a)",
+      "category": "smartphones",
+      "shortDescription": "6.77-inch Flexible AMOLED 120Hz · Qualcomm Snapdragon 7s Gen 3 · 50 MP main main camera · 5000 mAh, 50W charging",
+      "description": "Nothing Phone (3a). Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "Qualcomm Snapdragon 7s Gen 3",
+          "display": {
+            "sizeIn": 6.77,
+            "type": "Flexible AMOLED",
+            "resolution": "2392 x 1080",
+            "refreshHz": 120,
+            "peakBrightnessNits": 3000
+          },
+          "rearCamera": "50 MP main + 50 MP 2x telephoto + 8 MP ultra-wide",
+          "frontCamera": "32 MP",
+          "batteryMah": 5000,
+          "wiredChargingW": 50,
+          "os": "Android 15, Nothing OS 3.1 (at launch)",
+          "ipRating": "IP64",
+          "weightG": 201
+        },
+        "launchedInIndiaOn": "2025-03-04",
+        "sources": [
+          {
+            "url": "https://technosports.co.in/nothing-phone-3a-3a-pro-launched-in-india/",
+            "usedFor": "India prices, colours, chipset, brightness (via search snippet)"
+          },
+          {
+            "url": "https://www.comparos.in/mobiles/nothing/phone-3a",
+            "usedFor": "256 GB price, IP64, sale date (via search snippet)"
+          },
+          {
+            "url": "https://www.gsmarena.com/nothing_phone_(3a)-13672.php",
+            "usedFor": "resolution, weight, cameras, OS (via search snippet)"
+          },
+          {
+            "url": "https://devicehelp.optus.com.au/nothing/phone-3a-android-15/specifications",
+            "usedFor": "32 MP front camera (via search snippet)"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Black",
+            "hex": "#1C1C1E",
+            "code": "BLC",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "White",
+            "hex": "#EDEDEB",
+            "code": "WHT",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Blue",
+            "hex": "#7FA3C8",
+            "code": "BLE",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": 8,
+            "storageGb": 128,
+            "mrp": 24999
+          },
+          {
+            "ramGb": 8,
+            "storageGb": 256,
+            "mrp": 26999
+          }
+        ],
+        "unverified": [
+          "wirelessChargingW",
+          "batteryNote",
+          "mrpInr (launch price, not labelled MRP)"
+        ],
+        "researchNotes": "Not the 3a Pro or 3a Lite. Announced 4 Mar 2025, India sale from 11 Mar 2025. Rs 24,999 / 26,999 are launch prices. Charger is not in the box. GSMArena lists the resolution as 1080 x 2392; some sources say 1084 x 2392. Beebom lists 208 g, but GSMArena and PhoneArena list 201 g, which is used here. A 12+256 option was not found in India launch coverage."
+      },
+      "dev": {
+        "code": "NP3A",
+        "skuStyle": "ram",
+        "discountPct": 4,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "oneplus-nord-4",
+      "brand": "OnePlus",
+      "name": "Nord 4",
+      "category": "smartphones",
+      "shortDescription": "6.74-inch AMOLED 120Hz · Qualcomm Snapdragon 7+ Gen 3 · 50 MP Sony LYTIA main (OIS) main camera · 5500 mAh, 100W charging",
+      "description": "OnePlus Nord 4. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "Qualcomm Snapdragon 7+ Gen 3",
+          "display": {
+            "sizeIn": 6.74,
+            "type": "AMOLED",
+            "resolution": "2772 x 1240",
+            "refreshHz": 120,
+            "peakBrightnessNits": 2150
+          },
+          "rearCamera": "50 MP Sony LYTIA main (OIS) + 8 MP ultra-wide",
+          "frontCamera": "16 MP",
+          "batteryMah": 5500,
+          "wiredChargingW": 100,
+          "os": "Android 14, OxygenOS 14.1 (at launch)",
+          "ipRating": "IP65",
+          "weightG": 199.5
+        },
+        "launchedInIndiaOn": "2024-07-16",
+        "sources": [
+          {
+            "url": "https://www.mobigyaan.com/oneplus-nord-4-india-global",
+            "usedFor": "India prices, specs (via search snippet)"
+          },
+          {
+            "url": "https://www.business-standard.com/technology/tech-news/oneplus-nord-4-goes-on-open-sale-in-india-check-price-offers-and-specs-124080200436_1.html",
+            "usedFor": "open sale date, colours (via search snippet)"
+          },
+          {
+            "url": "https://www.oneplus.com/ie/nord-4/specs",
+            "usedFor": "display, brightness, cameras, IP65, weight, OS (official, via search snippet)"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Mercurial Silver",
+            "hex": "#C9CBCE",
+            "code": "MSI",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Oasis Green",
+            "hex": "#4F7A6A",
+            "code": "OGR",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Obsidian Midnight",
+            "hex": "#25272D",
+            "code": "OMI",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": 8,
+            "storageGb": 128,
+            "mrp": 29999
+          },
+          {
+            "ramGb": 8,
+            "storageGb": 256,
+            "mrp": 32999
+          },
+          {
+            "ramGb": 12,
+            "storageGb": 256,
+            "mrp": 35999
+          }
+        ],
+        "unverified": [
+          "wirelessChargingW",
+          "batteryNote",
+          "mrpInr (launch price, not labelled MRP)"
+        ],
+        "researchNotes": "Announced 16 Jul 2024; India pre-orders from 20 Jul and open sale from 2 Aug 2024. Prices are launch prices. 2150 nits is peak; HBM is 1100 nits. OnePlus names the main sensor 'Sony LYTIA' (1/1.95\"). Some outlets say LYT-600, but this was not confirmed on the official page. Weight is 199.5 g (decimal)."
+      },
+      "dev": {
+        "code": "NORD4",
+        "skuStyle": "ram",
+        "discountPct": 15,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "samsung-galaxy-a55-5g",
+      "brand": "Samsung",
+      "name": "Galaxy A55 5G",
+      "category": "smartphones",
+      "shortDescription": "6.6-inch Super AMOLED 120Hz · Samsung Exynos 1480 · 50 MP main (OIS) main camera · 5000 mAh, 25W charging",
+      "description": "Samsung Galaxy A55 5G. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "Samsung Exynos 1480",
+          "display": {
+            "sizeIn": 6.6,
+            "type": "Super AMOLED",
+            "resolution": "2340 x 1080",
+            "refreshHz": 120,
+            "peakBrightnessNits": 1000
+          },
+          "rearCamera": "50 MP main (OIS) + 12 MP ultra-wide + 5 MP macro",
+          "frontCamera": "32 MP",
+          "batteryMah": 5000,
+          "wiredChargingW": 25,
+          "os": "Android 14, One UI 6.1 (at launch)",
+          "ipRating": "IP67",
+          "weightG": 213,
+          "notes": [
+            "Awesome Lilac is left out: its India availability could not be confirmed."
+          ]
+        },
+        "launchedInIndiaOn": "2024-03-11",
+        "sources": [
+          {
+            "url": "https://news.samsung.com/in/samsung-launches-galaxy-a55-5g-and-galaxy-a35-5g-with-flagship-like-camera-innovations-and-samsung-knox-vault-protection",
+            "usedFor": "India prices (official press release, via search snippet; direct fetch not possible)"
+          },
+          {
+            "url": "https://www.zeebiz.com/technology/news-samsung-galaxy-a55-a35-5g-price-in-india-check-camera-specs-battery-processor-launch-offer-amazon-280169",
+            "usedFor": "prices, 3 colours (via search snippet)"
+          },
+          {
+            "url": "https://www.gsmarena.com/samsung_galaxy_a55-12824.php",
+            "usedFor": "display, battery, weight, OS (via search snippet)"
+          },
+          {
+            "url": "https://m.gsmarena.com/samsung_galaxy_a55-review-2684.php",
+            "usedFor": "cameras (via search snippet)"
+          },
+          {
+            "url": "https://www.samsung.com/uk/business/smartphones/galaxy-a/galaxy-a55-5g-awesome-lilac-128gb-sm-a556blvaeub/",
+            "usedFor": "IP67 (official, via search snippet)"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Awesome Iceblue",
+            "hex": "#B9D3E8",
+            "code": "AIC",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Awesome Navy",
+            "hex": "#2B3346",
+            "code": "ANA",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": 8,
+            "storageGb": 128,
+            "mrp": 36999
+          },
+          {
+            "ramGb": 8,
+            "storageGb": 256,
+            "mrp": 39999
+          },
+          {
+            "ramGb": 12,
+            "storageGb": 256,
+            "mrp": 42999
+          }
+        ],
+        "unverified": [
+          "wirelessChargingW",
+          "batteryNote",
+          "mrpInr (launch prices conflict; see notes)",
+          "colours (Lilac availability in India conflicts)"
+        ],
+        "researchNotes": "Launch prices conflict. Samsung India's press release (per search snippet), Business Today and Zeebiz give 36,999 / 39,999 / 42,999, which are used here. SamMobile and MySmartPrice give 39,999 / 42,999 / 45,999, possibly MRP before the launch price. Re-check the official release if possible. Launched 11 Mar 2024, sale from 14 Mar 2024. Zeebiz lists Iceblue, Lilac and Navy. Aish4aish and Bajaj list only Iceblue and Navy on Samsung India, so Lilac may be limited. 1000 nits is the HBM figure."
+      },
+      "dev": {
+        "code": "A555G",
+        "skuStyle": "ram",
+        "discountPct": 21,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "iqoo-z9s-pro-5g",
+      "brand": "iQOO",
+      "name": "Z9s Pro 5G",
+      "category": "smartphones",
+      "shortDescription": "6.77-inch Curved AMOLED 120Hz · Qualcomm Snapdragon 7 Gen 3 · 50 MP Sony IMX882 main (OIS) main camera · 5500 mAh, 80W charging",
+      "description": "iQOO Z9s Pro 5G. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "Qualcomm Snapdragon 7 Gen 3",
+          "display": {
+            "sizeIn": 6.77,
+            "type": "Curved AMOLED",
+            "resolution": "2392 x 1080",
+            "refreshHz": 120,
+            "peakBrightnessNits": 4500
+          },
+          "rearCamera": "50 MP Sony IMX882 main (OIS) + 8 MP ultra-wide",
+          "frontCamera": "16 MP",
+          "batteryMah": 5500,
+          "wiredChargingW": 80,
+          "os": "Android 14, Funtouch OS 14 (at launch)",
+          "ipRating": "IP64"
+        },
+        "launchedInIndiaOn": "2024-08-21",
+        "sources": [
+          {
+            "url": "https://www.androbranch.in/post/iqoo-z9s-pro-5g-launches-in-india-with-top-tier-specs-and-competitive-pricing",
+            "usedFor": "India prices, colours (via search snippet)"
+          },
+          {
+            "url": "https://m.gsmarena.com/iqoo_z9s_z9s_pro_key_specs_price-amp-63984.php",
+            "usedFor": "base price, display, battery, charging (via search snippet)"
+          },
+          {
+            "url": "https://www.iqoo.com/in/products/Z9spro?id=53",
+            "usedFor": "IP64 (official, via search snippet)"
+          },
+          {
+            "url": "https://gadgets.beebom.com/mobile/iqoo-z9s-pro-12gb-256gb",
+            "usedFor": "IMX882 main sensor (via search snippet)"
+          },
+          {
+            "url": "https://www.gizbot.com/new-mobiles/iqoo-z9s-pro-10833/",
+            "usedFor": "resolution, front camera (via search snippet)"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Flamboyant Orange",
+            "hex": "#E8622C",
+            "code": "FOR",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Luxe Marble",
+            "hex": "#E4E1DC",
+            "code": "LMA",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": 8,
+            "storageGb": 128,
+            "mrp": 24999
+          },
+          {
+            "ramGb": 8,
+            "storageGb": 256,
+            "mrp": 26999
+          },
+          {
+            "ramGb": 12,
+            "storageGb": 256,
+            "mrp": 28999
+          }
+        ],
+        "unverified": [
+          "weightG",
+          "wirelessChargingW",
+          "batteryNote",
+          "mrpInr (launch price, not labelled MRP)"
+        ],
+        "researchNotes": "Launched 21 Aug 2024 (sold on Amazon.in and iqoo.com). Rs 24,999 / 26,999 / 28,999 are launch prices; Smartprix's 22,999-26,999 are later or offer prices. 4500 nits is a 'local peak' claim. Weight varies by finish (sources give 180, 185 and 190 g; the orange version is reportedly 190 g), so left null."
+      },
+      "dev": {
+        "code": "Z9SP",
+        "skuStyle": "ram",
+        "discountPct": 17,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "oneplus-13r",
+      "brand": "OnePlus",
+      "name": "13R",
+      "category": "smartphones",
+      "shortDescription": "6.78-inch LTPO AMOLED (1.5K) 120Hz · Qualcomm Snapdragon 8 Gen 3 · 50 MP Sony LYT-700 main (OIS) main camera · 6000 mAh, 80W charging",
+      "description": "OnePlus 13R. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "Qualcomm Snapdragon 8 Gen 3",
+          "display": {
+            "sizeIn": 6.78,
+            "type": "LTPO AMOLED (1.5K)",
+            "resolution": "2780 x 1264",
+            "refreshHz": 120,
+            "peakBrightnessNits": 4500
+          },
+          "rearCamera": "50 MP Sony LYT-700 main (OIS) + 50 MP 2x telephoto + 8 MP ultra-wide",
+          "frontCamera": "16 MP",
+          "batteryMah": 6000,
+          "batteryNote": "Rated capacity 5,860 mAh (typical 6,000 mAh)",
+          "wiredChargingW": 80,
+          "os": "Android 15, OxygenOS 15 (at launch)",
+          "ipRating": "IP65",
+          "weightG": 206
+        },
+        "launchedInIndiaOn": "2025-01-07",
+        "sources": [
+          {
+            "url": "https://zeenews.india.com/technology/oneplus-13-oneplus-13r-launched-in-india-with-ai-powered-features-prices-start-at-rs-42999-check-specs-and-bank-offers-2840825.html",
+            "usedFor": "India prices, colours (via search snippet)"
+          },
+          {
+            "url": "https://www.gizbot.com/mobile/news/oneplus-13r-launched-india-snapdragon-8-gen-3-soc-6000-mah-battery-price-specifications-offers-107981.html",
+            "usedFor": "chipset, battery, charging (via search snippet)"
+          },
+          {
+            "url": "https://www.oneplus.com/pt/13r/specs",
+            "usedFor": "display, brightness, cameras (official, via search snippet)"
+          },
+          {
+            "url": "https://www.oneplus.com/ae/13r/specs",
+            "usedFor": "OS, battery rated capacity (official, via search snippet)"
+          },
+          {
+            "url": "https://www.adwaitx.com/oneplus-13r-price-specs-review-india/",
+            "usedFor": "IP65, weight (via search snippet)"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Astral Trail",
+            "hex": "#D8D4CC",
+            "code": "ATR",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Nebula Noir",
+            "hex": "#1F2126",
+            "code": "NNO",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": 12,
+            "storageGb": 256,
+            "mrp": 42999
+          },
+          {
+            "ramGb": 16,
+            "storageGb": 512,
+            "mrp": 49999
+          }
+        ],
+        "unverified": [
+          "wirelessChargingW",
+          "mrpInr (launch price, not labelled MRP)",
+          "display.type (LTPO wording not confirmed; 1-120 Hz confirmed)"
+        ],
+        "researchNotes": "Launched in India 7 Jan 2025. 4500 nits is a peak claim; HBM is 1600 nits. Charging is 80W in India. No wireless charging was found in sources. The telephoto sensor is a Samsung JN5."
+      },
+      "dev": {
+        "code": "OP13R",
+        "skuStyle": "ram",
+        "discountPct": 3,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "google-pixel-9a",
+      "brand": "Google",
+      "name": "Pixel 9a",
+      "category": "smartphones",
+      "shortDescription": "6.3-inch Actua pOLED 120Hz · Google Tensor G4 · 48 MP wide main camera · 5100 mAh, 23W charging",
+      "description": "Google Pixel 9a. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "Google Tensor G4",
+          "display": {
+            "sizeIn": 6.3,
+            "type": "Actua pOLED",
+            "resolution": "2424 x 1080",
+            "refreshHz": 120,
+            "peakBrightnessNits": 2700
+          },
+          "rearCamera": "48 MP wide + 13 MP ultra-wide",
+          "frontCamera": "13 MP",
+          "batteryMah": 5100,
+          "batteryNote": "Typical 5,100 mAh (minimum 5,000 mAh)",
+          "wiredChargingW": 23,
+          "wirelessChargingW": 7.5,
+          "os": "Android 15 (at launch)",
+          "ipRating": "IP68",
+          "weightG": 186
+        },
+        "launchedInIndiaOn": "2025-04-16",
+        "sources": [
+          {
+            "url": "https://store.google.com/in/product/pixel_9a_specs?hl=en-IN",
+            "usedFor": "official specs (via search snippet)"
+          },
+          {
+            "url": "https://store.google.com/us/product/pixel_9a_specs",
+            "usedFor": "display, cameras, battery, IP68, weight, OS (official, via search snippet)"
+          },
+          {
+            "url": "https://www.business-standard.com/technology/gadgets/pixel-9a-set-to-go-on-sale-in-india-from-april-16-confirms-google-details-125032801287_1.html",
+            "usedFor": "India price, single variant, colours, sale date (via search snippet)"
+          },
+          {
+            "url": "https://www.androidcentral.com/phones/google/how-fast-is-the-google-pixel-9a-charging-speed",
+            "usedFor": "23W wired / 7.5W wireless (via search snippet)"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Obsidian",
+            "hex": "#232427",
+            "code": "OBS",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Porcelain",
+            "hex": "#EDE8DF",
+            "code": "PRC",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Iris",
+            "hex": "#9FA6D9",
+            "code": "IRS",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": 8,
+            "storageGb": 256,
+            "mrp": 49999
+          }
+        ],
+        "unverified": [
+          "mrpInr (launch price, not labelled MRP)"
+        ],
+        "researchNotes": "India got only 8+256 at launch (Rs 49,999). India sale began 16 Apr 2025 (Flipkart and partner retailers). A later Rs 10,000 price cut was reported, but only by Smartprix; launch price is used here. 23W wired needs a 45W PD PPS charger, which is not in the box. Wireless is Qi, not Qi2."
+      },
+      "dev": {
+        "code": "PX9A",
+        "skuStyle": "ram",
+        "discountPct": 1,
+        "isNewArrival": true
+      }
+    },
+    {
+      "slug": "vivo-v50-5g",
+      "brand": "vivo",
+      "name": "V50 5G",
+      "category": "smartphones",
+      "shortDescription": "6.77-inch Quad-curved AMOLED 120Hz · Qualcomm Snapdragon 7 Gen 3 · 50 MP ZEISS main (OIS) main camera · 6000 mAh, 90W charging",
+      "description": "vivo V50 5G. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "Qualcomm Snapdragon 7 Gen 3",
+          "display": {
+            "sizeIn": 6.77,
+            "type": "Quad-curved AMOLED",
+            "resolution": "2392 x 1080",
+            "refreshHz": 120,
+            "peakBrightnessNits": 4500
+          },
+          "rearCamera": "50 MP ZEISS main (OIS) + 50 MP ultra-wide",
+          "frontCamera": "50 MP autofocus",
+          "batteryMah": 6000,
+          "wiredChargingW": 90,
+          "os": "Android 15, Funtouch OS 15 (at launch)",
+          "ipRating": "IP68 + IP69"
+        },
+        "launchedInIndiaOn": "2025-02-17",
+        "sources": [
+          {
+            "url": "https://www.smartprix.com/bytes/vivo-v50-5g-launched-in-india/",
+            "usedFor": "India prices, colours, sale date (via search snippet)"
+          },
+          {
+            "url": "https://themobileindian.com/news/vivo-v50-5g-launched-in-india-price-specs-availability",
+            "usedFor": "India prices, memory (via search snippet)"
+          },
+          {
+            "url": "https://www.fonearena.com/blog/446265/vivo-v50-price-india-specifications.html",
+            "usedFor": "display, brightness, front camera (via search snippet)"
+          },
+          {
+            "url": "https://www.gsmarena.com/vivo_v50-13656.php",
+            "usedFor": "weight range, OS (via search snippet)"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Rose Red",
+            "hex": "#B5455A",
+            "code": "RRE",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Titanium Grey",
+            "hex": "#8A8C8E",
+            "code": "TGR",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Starry Night",
+            "hex": "#2C3550",
+            "code": "SNI",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": 8,
+            "storageGb": 128,
+            "mrp": 34999
+          },
+          {
+            "ramGb": 8,
+            "storageGb": 256,
+            "mrp": 36999
+          },
+          {
+            "ramGb": 12,
+            "storageGb": 512,
+            "mrp": 40999
+          }
+        ],
+        "unverified": [
+          "weightG",
+          "wirelessChargingW",
+          "batteryNote",
+          "mrpInr (launch price, not labelled MRP)"
+        ],
+        "researchNotes": "Launched in India 17 Feb 2025, sale from 25 Feb 2025. Starry Night is an India-exclusive colour. Weight is 189 g or 199 g depending on finish (GSMArena), so left null; most sources quote 189 g. Prices are launch prices."
+      },
+      "dev": {
+        "code": "V50",
+        "skuStyle": "ram",
+        "discountPct": 16,
+        "isNewArrival": false
+      }
+    }
+  ],
+  "failedFetches": [
+    {
+      "url": "https://www.gsmarena.com/samsung_galaxy_m15-12950.php",
+      "reason": "getaddrinfo ENOTFOUND: host not in this session's allowed network domains"
+    },
+    {
+      "url": "https://news.samsung.com/in/samsung-unveils-galaxy-m55-5g-galaxy-m15-5g-with-segment-leading-super-amoled-plus-display-powerful-processor-and-stylish-design-in-india",
+      "reason": "getaddrinfo ENOTFOUND: host not in this session's allowed network domains"
+    },
+    {
+      "url": "https://www.fonearena.com/blog/421122/samsung-galaxy-m15-5g-price-india-specifications.html",
+      "reason": "getaddrinfo ENOTFOUND: host not in this session's allowed network domains"
+    }
+  ]
+}
