@@ -4,10 +4,11 @@ SQLAlchemy models: Python classes that map to the existing PostgreSQL tables
 Only the columns the API currently needs are mapped.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, LargeBinary, Numeric, func
+from sqlalchemy import Column, DateTime, ForeignKey, LargeBinary, Numeric, Table, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -24,6 +25,17 @@ class Category(Base):
     slug: Mapped[str]
     is_active: Mapped[bool]
 
+    parent: Mapped["Category | None"] = relationship(remote_side=[id], lazy="selectin")
+
+
+# Which phones an accessory is made for (migration 006). Read-only here.
+product_compatibility = Table(
+    "product_compatibility",
+    Base.metadata,
+    Column("accessory_product_id", ForeignKey("products.id"), primary_key=True),
+    Column("phone_product_id", ForeignKey("products.id"), primary_key=True),
+)
+
 
 class Product(Base):
     __tablename__ = "products"
@@ -35,15 +47,48 @@ class Product(Base):
     slug: Mapped[str]
     short_description: Mapped[str | None]
     is_active: Mapped[bool]
+    # Migration 006: real specs (JSON), where they came from, sample flags
+    specs: Mapped[dict | None] = mapped_column(JSONB)
+    spec_sources: Mapped[list | None] = mapped_column(JSONB)
+    is_new_arrival: Mapped[bool] = mapped_column(server_default="false")
+    launched_in_india_on: Mapped[date | None]
 
     category: Mapped[Category] = relationship()
     all_variants: Mapped[list["ProductVariant"]] = relationship(
-        order_by="(ProductVariant.storage_gb, ProductVariant.id)"
+        order_by="(ProductVariant.storage_gb, ProductVariant.ram_gb, ProductVariant.option_label, ProductVariant.id)"
+    )
+    # Phones this accessory is made for, and accessories made for this phone
+    compatible_phones: Mapped[list["Product"]] = relationship(
+        secondary=product_compatibility,
+        primaryjoin="Product.id == product_compatibility.c.accessory_product_id",
+        secondaryjoin="Product.id == product_compatibility.c.phone_product_id",
+        order_by="Product.id",
+        viewonly=True,
+        lazy="selectin",  # loaded in one extra query for a whole list
+    )
+    compatible_accessories: Mapped[list["Product"]] = relationship(
+        secondary=product_compatibility,
+        primaryjoin="Product.id == product_compatibility.c.phone_product_id",
+        secondaryjoin="Product.id == product_compatibility.c.accessory_product_id",
+        order_by="Product.id",
+        viewonly=True,
     )
 
     @property
     def category_slug(self) -> str:
         return self.category.slug
+
+    @property
+    def parent_category_slug(self) -> str | None:
+        return self.category.parent.slug if self.category.parent else None
+
+    @property
+    def compatible_with(self) -> list["Product"]:
+        return [p for p in self.compatible_phones if p.is_active]
+
+    @property
+    def accessories(self) -> list["Product"]:
+        return [p for p in self.compatible_accessories if p.is_active]
 
     @property
     def variants(self) -> list["ProductVariant"]:
@@ -58,6 +103,8 @@ class ProductVariant(Base):
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
     sku: Mapped[str]
     storage_gb: Mapped[int | None]
+    ram_gb: Mapped[int | None]
+    option_label: Mapped[str | None]
     color_name: Mapped[str | None]
     color_hex: Mapped[str | None]
     mrp: Mapped[Decimal] = mapped_column(Numeric(12, 2))

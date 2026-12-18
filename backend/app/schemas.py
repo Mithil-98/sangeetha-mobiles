@@ -7,7 +7,7 @@ internal on-hand and reserved counts). Field names are converted to
 camelCase (storage_gb -> storageGb) to match JavaScript conventions.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated
 
@@ -29,6 +29,8 @@ class VariantOut(ApiModel):
     id: int
     sku: str
     storage_gb: int | None
+    ram_gb: int | None = None  # None when not published (iPhones) or not applicable
+    option_label: str | None = None  # e.g. the phone a case fits, or a cable length
     color_name: str | None
     color_hex: str | None
     mrp: float  # rupees; sent as a JSON number
@@ -38,6 +40,20 @@ class VariantOut(ApiModel):
     in_stock_at: list[int]  # ids of the active stores with at least one unit
 
 
+class ProductLinkOut(ApiModel):
+    """A short reference to another product (e.g. a phone a case fits)."""
+
+    slug: str
+    brand: str
+    name: str
+    category_slug: str
+
+
+class SpecSourceOut(ApiModel):
+    url: str
+    used_for: str | None = None
+
+
 class ProductOut(ApiModel):
     id: int
     slug: str
@@ -45,7 +61,23 @@ class ProductOut(ApiModel):
     name: str
     short_description: str | None
     category_slug: str
+    # e.g. "accessories" for a charger in "chargers"; None for top-level categories
+    parent_category_slug: str | None = None
     variants: list[VariantOut]
+    # Manufacturer specs (migration 006). Unverified values are simply absent.
+    specs: dict | None = None
+    spec_sources: list[SpecSourceOut] | None = None
+    launched_in_india_on: date | None = None
+    # Sample flag (development data)
+    is_new_arrival: bool = False
+    # Accessories only: the phones it is made for
+    compatible_with: list[ProductLinkOut] = []
+
+
+class ProductDetailOut(ProductOut):
+    """One product page: also lists accessories made for this phone."""
+
+    accessories: list[ProductLinkOut] = []
 
 
 class StoreOut(ApiModel):
@@ -326,7 +358,8 @@ class ProductSuggestion(ApiModel):
 
 class BrandSuggestion(ApiModel):
     name: str
-    product_count: int
+    product_count: int  # phones of this brand
+    accessory_count: int = 0  # accessories of this brand
 
 
 class CategorySuggestion(ApiModel):

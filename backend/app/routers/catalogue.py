@@ -3,14 +3,14 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
-from sqlalchemy import and_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models import Category, Inventory, Product, ProductVariant, Store
 from app import store_locator
 from app.pin_lookup import resolve_pin
-from app.schemas import ProductOut, StoreDetailOut, StoreLocatorOut, StoreStockOut
+from app.schemas import ProductDetailOut, ProductOut, StoreDetailOut, StoreLocatorOut, StoreStockOut
 
 router = APIRouter(prefix="/api", tags=["Catalogue"])
 
@@ -66,19 +66,24 @@ def list_products(
     db: DbSession,
     category: Annotated[
         str | None,
-        Query(max_length=120, pattern=SLUG_PATTERN, description="Category slug, e.g. smartphones"),
+        Query(
+            max_length=120,
+            pattern=SLUG_PATTERN,
+            description="Category slug, e.g. smartphones. A parent (accessories) includes its subcategories.",
+        ),
     ] = None,
 ) -> list[Product]:
     """Active products with their on-sale variants, optionally for one category."""
     query = _active_products_query()
     if category:
-        query = query.where(Category.slug == category)
+        parent_ids = select(Category.id).where(Category.slug == category, Category.is_active)
+        query = query.where(or_(Category.slug == category, Category.parent_id.in_(parent_ids)))
     products = db.scalars(query).all()
     # Hide products that have nothing on sale.
     return attach_availability(db, [product for product in products if product.variants])
 
 
-@router.get("/products/{slug}", response_model=ProductOut)
+@router.get("/products/{slug}", response_model=ProductDetailOut)
 def get_product(
     db: DbSession,
     slug: Annotated[str, Path(max_length=220, pattern=SLUG_PATTERN)],
