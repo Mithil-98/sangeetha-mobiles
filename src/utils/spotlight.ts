@@ -4,7 +4,7 @@
 import { searchDevTools } from '../config/devTools'
 
 export interface SlashCommand {
-  id: 'compare' | 'wishlist' | 'xray' | 'store'
+  id: 'compare' | 'wishlist' | 'xray' | 'store' | 'stock' | 'globe' | '2d'
   label: string
   description: string
   href?: string
@@ -13,7 +13,10 @@ export interface SlashCommand {
 /** Typed after "/" in the search box. "/store hyderabad" searches the stores for "hyderabad". */
 export const SLASH_COMMANDS: SlashCommand[] = [
   { id: 'store', label: '/store', description: 'Find a store and check live stock', href: '/stores' },
+  { id: 'stock', label: '/stock', description: 'Live stock at stores in a city: /stock hyderabad', href: '/stores' },
   { id: 'compare', label: '/compare', description: 'Open the phones you chose to compare', href: '/compare' },
+  { id: 'globe', label: '/globe', description: 'Store locator on the 3D globe', href: '/stores' },
+  { id: '2d', label: '/2d', description: 'Store locator as a plain list (no 3D)', href: '/stores?view=2d' },
   { id: 'wishlist', label: '/wishlist', description: 'Open your wishlist', href: '/wishlist' },
   ...(searchDevTools
     ? [{ id: 'xray', label: '/xray', description: 'Dev only: show how results are ranked' } as SlashCommand]
@@ -21,7 +24,7 @@ export const SLASH_COMMANDS: SlashCommand[] = [
 ]
 
 // Other spellings that run a command
-const ALIASES: Record<string, SlashCommand['id']> = { '/stores': 'store' }
+const ALIASES: Record<string, SlashCommand['id']> = { '/stores': 'store', '/list': '2d', '/3d': 'globe' }
 
 export function matchingCommands(typed: string): SlashCommand[] {
   const text = typed.trim().toLowerCase()
@@ -35,7 +38,7 @@ export function matchingCommands(typed: string): SlashCommand[] {
 /** Where a command goes, with any words after it: "/store hyderabad" -> "/stores?q=hyderabad". */
 export function commandHref(command: SlashCommand, typed: string): string {
   const rest = typed.trim().split(/\s+/).slice(1).join(' ').slice(0, 100)
-  if (command.id === 'store' && rest) return `/stores?q=${encodeURIComponent(rest)}`
+  if ((command.id === 'store' || command.id === 'stock') && rest) return `/stores?q=${encodeURIComponent(rest)}`
   return command.href ?? '/'
 }
 

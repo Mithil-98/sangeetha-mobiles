@@ -468,15 +468,15 @@ export function paintCityLights(width: number): HTMLCanvasElement {
   const hub = ([lat, lng, weight]: Hub, boost: number) => {
     // Halo first, then a cluster of bright points.
     const h = (26 + 34 * weight) * scale * boost
-    context.globalAlpha = 0.22 + 0.25 * weight
+    context.globalAlpha = 0.1 + 0.14 * weight
     context.drawImage(halo, px(lng) - h / 2, py(lat) - h / 2, h, h)
     const spread = 0.35 + weight * 0.75 * boost
     const count = Math.round((40 + 160 * weight) * boost)
     for (let i = 0; i < count; i++) {
       const r = Math.abs(gauss())
-      dot(lat + gauss() * spread, lng + gauss() * spread, 2.2 + (1 - r) * 3.5 * weight, 0.25 + 0.55 * (1 - r))
+      dot(lat + gauss() * spread, lng + gauss() * spread, 2 + (1 - r) * 3 * weight, 0.16 + 0.4 * (1 - r))
     }
-    dot(lat, lng, 6 + 6 * weight, 0.9)
+    dot(lat, lng, 5 + 4 * weight, 0.6)
   }
   INDIA_HUBS.forEach((h) => hub(h, 1.15))
   WORLD_HUBS.forEach((h) => hub(h, 0.85))
@@ -507,19 +507,26 @@ export function paintCityLights(width: number): HTMLCanvasElement {
     }
   }
 
-  // Keep the lights on land (with a slight margin for coastal cities).
-  context.globalAlpha = 1
-  context.globalCompositeOperation = 'destination-in'
-  context.fillStyle = '#fff'
-  context.strokeStyle = '#fff'
-  context.lineWidth = 4 * scale
-  context.lineJoin = 'round'
-  // One path for all the land: with destination-in, each separate fill
-  // would wipe out everything outside its own polygon.
-  context.beginPath()
-  for (const polygon of landPolygons()) polygon.forEach((ring) => traceRing(context, ring, width, height))
-  context.fill('evenodd')
-  context.stroke()
+  // Keep the lights on land (with a slight margin for coastal cities). The
+  // mask is painted one polygon at a time, like the day map: one combined
+  // even-odd path would cancel out where the antimeridian copies overlap.
+  const mask = makeCanvas(width, height)
+  const maskContext = mask.getContext('2d')
+  if (maskContext) {
+    maskContext.fillStyle = '#fff'
+    maskContext.strokeStyle = '#fff'
+    maskContext.lineWidth = 4 * scale
+    maskContext.lineJoin = 'round'
+    for (const polygon of landPolygons()) {
+      maskContext.beginPath()
+      polygon.forEach((ring) => traceRing(maskContext, ring, width, height))
+      maskContext.fill('evenodd')
+      maskContext.stroke()
+    }
+    context.globalAlpha = 1
+    context.globalCompositeOperation = 'destination-in'
+    context.drawImage(mask, 0, 0)
+  }
   context.globalCompositeOperation = 'source-over'
   lightsCache.set(width, canvas)
   return canvas

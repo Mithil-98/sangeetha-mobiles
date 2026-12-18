@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, X } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowRight, ChevronUp, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { getPlaceholderArt } from '../../config/placeholderArt'
 import { useCompare } from '../../hooks/useCompare'
@@ -8,6 +9,7 @@ import { easePremium } from '../../utils/motion'
 import { tintedCanvas } from '../../utils/pageTint'
 import { fullProductName } from '../../utils/productName'
 import { PhoneVisual } from '../product/PhoneVisual'
+import { CompareQuickLook } from './CompareQuickLook'
 
 /**
  * A small glass bar at the bottom of the screen while phones are chosen to
@@ -18,6 +20,8 @@ export function CompareTray() {
   const { pathname } = useLocation()
   // Not shown on the compare page itself, or at checkout.
   const visible = compare.items.length > 0 && !['/compare', '/checkout'].includes(pathname)
+  // The quick look: the chosen phones side by side, above the bar.
+  const [lookOpen, setLookOpen] = useState(false)
 
   return (
     <>
@@ -37,7 +41,27 @@ export function CompareTray() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
             transition={{ duration: 0.35, ease: easePremium }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && lookOpen) {
+                event.stopPropagation()
+                setLookOpen(false)
+              }
+            }}
           >
+            <AnimatePresence>
+              {lookOpen && (
+                <motion.div
+                  id="compare-quick-look"
+                  className="glass-panel absolute inset-x-0 bottom-full mb-2 max-h-[min(60vh,26rem)] overflow-y-auto overscroll-contain rounded-[1.5rem] p-4"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 8 }}
+                  transition={{ duration: 0.25, ease: easePremium }}
+                >
+                  <CompareQuickLook items={compare.items} />
+                </motion.div>
+              )}
+            </AnimatePresence>
             <ul className="flex shrink-0 gap-1.5" aria-label={`${compare.items.length} of ${MAX_COMPARE} phones chosen`}>
               {Array.from({ length: MAX_COMPARE }, (_, index) => {
                 const item = compare.items[index]
@@ -76,9 +100,20 @@ export function CompareTray() {
             <p className="min-w-0 flex-1 text-sm leading-tight text-ink-muted max-[22rem]:hidden">
               {compare.items.length < 2 ? 'Choose another phone to compare' : `${compare.items.length} phones chosen`}
             </p>
+            <button
+              type="button"
+              onClick={() => setLookOpen((open) => !open)}
+              aria-expanded={lookOpen}
+              aria-controls="compare-quick-look"
+              aria-label="Quick look at the chosen phones"
+              title="Quick look"
+              className="ml-auto inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-black/10 bg-white/70 transition duration-300 ease-premium hover:bg-white"
+            >
+              <ChevronUp aria-hidden="true" className={`size-4 transition duration-300 ease-premium motion-reduce:transition-none ${lookOpen ? 'rotate-180' : ''}`} />
+            </button>
             <Link
               to="/compare"
-              className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-3 text-sm font-medium text-canvas transition duration-300 ease-premium hover:bg-ink/85"
+              className=" inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-3 text-sm font-medium text-canvas transition duration-300 ease-premium hover:bg-ink/85"
             >
               Compare
               <ArrowRight aria-hidden="true" className="size-4" />

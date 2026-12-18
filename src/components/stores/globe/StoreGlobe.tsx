@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
-import { LocateFixed, Minus, Orbit, Plus } from 'lucide-react'
+import { LocateFixed, Minus, Moon, Orbit, Plus, Sun } from 'lucide-react'
 import type { LocatorStore } from '../../../types/stores'
 import { STOCK_STYLES, formatDistance, stockText, storeKey } from '../../../utils/storeLocator'
-import { GlobeScene, type GlobeBeacon, type GlobeHover } from './GlobeScene'
+import { GlobeScene, type GlobeBeacon, type GlobeHover, type SunMode } from './GlobeScene'
+import { isNightAt, subsolarPoint } from './sunPosition'
 
 interface StoreGlobeProps {
   stores: LocatorStore[]
   selectedKey: string | null
   stockMode: boolean
   location: { lat: number; lng: number } | null
+  /** A store card hovered or focused in the list: the globe previews the trip to it. */
+  previewKey?: string | null
   /** False on small touch screens until the shopper asks to explore, so page scrolling is never trapped. */
   interactive: boolean
   onSelect: (store: LocatorStore) => void
@@ -32,6 +35,7 @@ export default function StoreGlobe({
   selectedKey,
   stockMode,
   location,
+  previewKey,
   interactive,
   onSelect,
   onOrbit,
@@ -43,6 +47,9 @@ export default function StoreGlobe({
   const sceneRef = useRef<GlobeScene | null>(null)
   const reducedMotion = Boolean(useReducedMotion())
   const [hover, setHover] = useState<GlobeHover | null>(null)
+  const [sunMode, setSunMode] = useState<SunMode>('live')
+  // Whether it's night in India right now (for the toggle's label); checked when the toggle renders.
+  const [nightInIndia] = useState(() => isNightAt(20.5, 79, subsolarPoint()))
 
   // Callbacks change every render; the scene reads the latest through a ref.
   const latest = useRef({ stores, onSelect, onFail })
@@ -110,6 +117,14 @@ export default function StoreGlobe({
   useEffect(() => {
     sceneRef.current?.setInteractive(interactive)
   }, [interactive])
+
+  useEffect(() => {
+    sceneRef.current?.setPreview(previewKey ?? null)
+  }, [previewKey])
+
+  useEffect(() => {
+    sceneRef.current?.setSunMode(sunMode)
+  }, [sunMode])
 
   const hovered = (hover?.keys ?? []).map((key) => stores.find((s) => storeKey(s) === key)).filter((s) => s !== undefined)
   const located = stores.filter((s) => s.latitude !== null).length
@@ -185,6 +200,21 @@ export default function StoreGlobe({
         </button>
         <button type="button" className={hudButton} onClick={() => sceneRef.current?.zoom(-1)} aria-label="Zoom out" title="Zoom out">
           <Minus className="size-4" strokeWidth={1.75} />
+        </button>
+        {/* Live sun (by the clock, India time) or a demo night over India's city lights. */}
+        <button
+          type="button"
+          className={`${hudButton} ${sunMode === 'night' ? 'bg-white/20' : ''}`}
+          onClick={() => setSunMode((mode) => (mode === 'live' ? 'night' : 'live'))}
+          aria-pressed={sunMode === 'night'}
+          aria-label="Demo night over India"
+          title={
+            sunMode === 'night'
+              ? 'Demo night · back to the live sun'
+              : `Live sun (it's ${nightInIndia ? 'night' : 'day'} in India now) · show a demo night`
+          }
+        >
+          {sunMode === 'night' ? <Sun className="size-4" strokeWidth={1.75} /> : <Moon className="size-4" strokeWidth={1.75} />}
         </button>
       </div>
     </div>

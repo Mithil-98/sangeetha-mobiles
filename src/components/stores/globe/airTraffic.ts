@@ -165,7 +165,7 @@ export class AirTraffic {
     this.trailMaterial = new ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { sun: { value: sunInView.clone() }, opacity: { value: 1 } },
+      uniforms: { sun: { value: sunInView }, opacity: { value: 1 } }, // the scene's shared sun vector
       vertexShader: `
         attribute float aFade;
         varying float vFade;
@@ -193,6 +193,11 @@ export class AirTraffic {
 
     this.group.add(this.trails, this.mesh)
     this.layout()
+  }
+
+  /** Contrails on or off (off on slow devices). */
+  setTrails(visible: boolean) {
+    this.trails.visible = visible
   }
 
   get count() {

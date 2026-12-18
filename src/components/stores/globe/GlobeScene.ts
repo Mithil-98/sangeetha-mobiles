@@ -47,6 +47,10 @@ import {
   type Vec3,
 } from '../../../utils/globeMath'
 import { AirTraffic } from './airTraffic'
+import { Aurora } from './aurora'
+import { Orbiters } from './orbiters'
+import { QualityGuard } from './qualityGuard'
+import { DEMO_NIGHT_SUN, subsolarPoint, type SunPoint } from './sunPosition'
 import { paintClouds, paintEarth, paintMoon } from './landTexture'
 import { seededRandom, smoothstep } from './noise'
 
@@ -58,6 +62,9 @@ export interface GlobeBeacon {
   lng: number
   level: BeaconLevel
 }
+
+/** Live: the real sun for the current time. Night: India on the night side, for a demo. */
+export type SunMode = 'live' | 'night'
 
 export interface GlobeHover {
   keys: string[]
@@ -77,9 +84,6 @@ const REGION_DISTANCE = 1.95
 const STORE_DISTANCE = 1.42
 const MIN_RADIUS = 1.12 // the camera never gets closer than this to the centre
 const BEACON_LIFT = 0.05
-// The sun, as a direction from the camera (upper left, a little in front):
-// the side of the Earth you look at is lit, falling off to night on the right.
-const SUN_FROM_CAMERA = new Vector3(-2.6, 1.1, 1.6)
 const CLOUD_DRIFT = 0.0000075 // radians per millisecond (one turn in ~14 minutes)
 const CLOUD_RADIUS = 1.018 // a little above the land, well below the beacon heads
 const MOON_DEPTH = 12 // in front of the stars, far behind the Earth
@@ -163,6 +167,18 @@ export class GlobeScene {
   private clouds: Mesh
   private moon: Mesh
   private air: AirTraffic
+  private orbiters: Orbiters
+  private aurora: Aurora
+  private quality = new QualityGuard()
+  private sun: DirectionalLight
+  private sunMode: SunMode = 'live'
+  private sunPoint: SunPoint = subsolarPoint()
+  private sunWorld = new Vector3()
+  private sunView = new Vector3() // shared by every shader that needs the sun
+  private sunCheckedAt = -Infinity
+  private stars: Points | null = null
+  private previewKey: string | null = null
+  private previewArc: Line | null = null
   private moonFits = true
   private starUniforms = { time: { value: 0 }, twinkle: { value: 1 }, pixelRatio: { value: 1 } }
   private lastFrame = -1
@@ -209,21 +225,24 @@ export class GlobeScene {
     this.air = new AirTraffic(this.sunInView())
     this.scene.add(this.air.group)
 
+    // Satellites on high slow orbits (with pulses over store hubs), and
+    // aurora round both poles.
+    this.orbiters = new Orbiters()
+    this.aurora = new Aurora(this.sunInView())
+    this.scene.add(this.orbiters.group, ...this.aurora.meshes)
+
     // A small, quiet Moon, fixed in the top-right of the view (clear of the
     // Earth and the controls) and fading away as the camera comes down.
     this.moon = this.makeMoon()
     this.camera.add(this.moon)
 
-    // A warm sun from one side, a soft cool fill so the night side's coasts
-    // never go completely black. Beacons are unlit, so they glow on both.
+    // The real sun, placed from the clock (see sunPosition.ts), and a soft
+    // cool fill so the night side's coasts never go completely black.
+    // Beacons are unlit, so they glow by day and by night.
     this.scene.add(new AmbientLight(0x9fb4d8, 0.32))
-    const sun = new DirectionalLight(0xffe9cf, 3.3)
-    sun.position.copy(SUN_FROM_CAMERA)
-    // The sun keeps its angle to the view as the camera moves: the light and
-    // its target both ride with the camera, so its direction in view space
-    // is exactly SUN_FROM_CAMERA (what the glow, cloud and night-light
-    // shaders assume).
-    this.camera.add(sun, sun.target)
+    this.sun = new DirectionalLight(0xffe9cf, 3.3)
+    this.scene.add(this.sun, this.sun.target) // the target stays at the centre
+    this.placeSun()
     this.scene.add(this.camera)
     this.scene.add(this.beaconLayer, this.arcLayer)
 
@@ -278,7 +297,11 @@ export class GlobeScene {
     if (this.reducedMotion) this.applyPose(this.orbitPose(INDIA))
     else this.fly(this.orbitPose(INDIA), 3800)
     this.updateRunning()
-    if (import.meta.env.DEV) (window as unknown as { __storeGlobe?: unknown }).__storeGlobe = this
+    if (import.meta.env.DEV) {
+      const debug = window as unknown as { __storeGlobe?: unknown; __globeQualityLock?: unknown }
+      debug.__storeGlobe = this
+      if (typeof debug.__globeQualityLock === 'number') this.quality.locked = debug.__globeQualityLock
+    }
   }
 
   /** For development checks only (camera distance, cloud drift, flight). */
@@ -288,6 +311,11 @@ export class GlobeScene {
       cloudRotation: this.clouds.rotation.y,
       planes: this.air.count,
       planesVisible: this.air.group.visible,
+      sunMode: this.sunMode,
+      sun: { lat: Math.round(this.sunPoint.lat * 10) / 10, lng: Math.round(this.sunPoint.lng * 10) / 10 },
+      quality: this.quality.level,
+      auroraVisible: this.aurora.meshes[0].visible,
+      satellitesVisible: this.orbiters.group.visible,
       flying: Boolean(this.flight),
     }
   }
@@ -302,6 +330,41 @@ export class GlobeScene {
     this.reducedMotion = reduced
     this.starUniforms.twinkle.value = reduced ? 0 : 1
     if (reduced && this.flight) this.finishFlight()
+  }
+
+  /** Light the Earth by the real clock, or put India on the night side for a demo. */
+  setSunMode(mode: SunMode) {
+    if (mode === this.sunMode) return
+    this.sunMode = mode
+    this.placeSun()
+    // Reduced motion: no animated change, just a quick fade to the new light.
+    if (this.reducedMotion) this.renderer.domElement.animate?.([{ opacity: 0.4 }, { opacity: 1 }], { duration: 220 })
+  }
+
+  /**
+   * Preview the trip to a store (a card hovered or focused in the list):
+   * an arc from the chosen store, or the shopper's location, to it. With
+   * neither, its beacon is highlighted instead.
+   */
+  setPreview(key: string | null) {
+    if (key === this.previewKey) return
+    this.previewKey = key
+    const target = key ? this.data.find((b) => b.key === key) : null
+    const chosen = this.selectedKey ? this.data.find((b) => b.key === this.selectedKey) : null
+    const from = chosen && chosen.key !== key ? chosen : this.location
+    const arc =
+      target && from
+        ? this.makeArc(latLngToVector(from.lat, from.lng), latLngToVector(target.lat, target.lng), 0xdfeaff, 0.55)
+        : null
+    this.previewArc = this.replace(this.previewArc, arc)
+    if (!target) {
+      this.setHovered(null)
+      return
+    }
+    if (!from) {
+      const beacon = this.beacons.find((b) => b.cluster.members.some((m) => m.key === target.key))
+      this.setHovered(beacon ? beacon.cluster.key : null)
+    }
   }
 
   setActive(active: boolean) {
@@ -319,6 +382,10 @@ export class GlobeScene {
 
   setStores(beacons: GlobeBeacon[], stockMode: boolean) {
     this.data = beacons
+    // One pulse point per city (stores within about half a degree).
+    const hubs = new Map<string, Vector3>()
+    for (const b of beacons) hubs.set(`${Math.round(b.lat * 2)}:${Math.round(b.lng * 2)}`, new Vector3(...latLngToVector(b.lat, b.lng)))
+    this.orbiters.setHubs([...hubs.values()])
     this.stockMode = stockMode
     this.clusterLevel = -1 // rebuild on the next frame
     this.updateLocationArc()
@@ -395,6 +462,8 @@ export class GlobeScene {
     this.intersectionObserver?.disconnect()
     this.controls.dispose()
     this.air.dispose()
+    this.orbiters.dispose()
+    this.aurora.dispose()
     const textures = new Set<Texture>()
     this.scene.traverse((object) => {
       const mesh = object as Mesh
@@ -426,6 +495,7 @@ export class GlobeScene {
     if (shouldRun === this.running) return
     this.running = shouldRun
     this.lastFrame = -1
+    this.quality.reset()
     this.renderer.setAnimationLoop(shouldRun ? (time) => this.frame(time) : null)
   }
 
@@ -453,7 +523,15 @@ export class GlobeScene {
     this.animateBeacons(time)
     this.animateHopArc(time)
     this.updateMoon()
-    this.air.update(this.reducedMotion ? 0 : delta / 1000, this.camera.position.length())
+    const seconds = this.reducedMotion ? 0 : delta / 1000
+    const distance = this.camera.position.length()
+    const full = this.quality.level < 3
+    this.air.update(seconds, distance)
+    this.orbiters.update(seconds, distance, full)
+    this.aurora.update(seconds, distance, full)
+    this.updateSun(time)
+    const changed = this.quality.sample(delta)
+    if (changed !== null) this.applyQuality(changed)
     if (this.pointerFresh) this.updateHover()
     this.positionTooltip()
     this.renderer.render(this.scene, this.camera)
@@ -806,9 +884,44 @@ export class GlobeScene {
 
   // ------------------------------------------------------------- looks
 
-  /** The sun's direction in view space (constant: the sun moves with the camera). */
+  /**
+   * The sun's direction in view space: one shared vector, handed to every
+   * shader that needs it and updated in place each frame (updateSun).
+   */
   private sunInView() {
-    return SUN_FROM_CAMERA.clone().normalize()
+    return this.sunView
+  }
+
+  /** Put the sun where the clock (or the demo) says, as a world direction. */
+  private placeSun() {
+    this.sunPoint = this.sunMode === 'live' ? subsolarPoint() : DEMO_NIGHT_SUN
+    this.sunWorld.set(...latLngToVector(this.sunPoint.lat, this.sunPoint.lng))
+    this.sun.position.copy(this.sunWorld).multiplyScalar(10)
+    this.sunCheckedAt = performance.now()
+    this.updateSunView()
+  }
+
+  private updateSunView() {
+    this.camera.updateMatrixWorld()
+    this.sunView.copy(this.sunWorld).transformDirection(this.camera.matrixWorldInverse)
+  }
+
+  /** Each frame: follow the camera; every half minute, follow the clock. */
+  private updateSun(time: number) {
+    if (this.sunMode === 'live' && time - this.sunCheckedAt > 30_000) this.placeSun()
+    else this.updateSunView()
+  }
+
+  /** Step quality down for slow devices (see qualityGuard.ts). */
+  private applyQuality(level: number) {
+    const device = Math.min(window.devicePixelRatio || 1, 2)
+    this.renderer.setPixelRatio(level >= 2 ? 1 : level >= 1 ? Math.min(device, 1.5) : device)
+    this.starUniforms.pixelRatio.value = this.renderer.getPixelRatio()
+    this.resize()
+    const stars = this.stars?.geometry
+    if (stars) stars.setDrawRange(0, level >= 2 ? Math.floor(stars.attributes.position.count / 2) : Infinity)
+    this.air.setTrails(level < 2)
+    this.clouds.visible = level < 3
   }
 
   /** The atmosphere: a soft blue glow beyond the horizon, brightest on the sunlit edge. */
@@ -906,7 +1019,7 @@ export class GlobeScene {
     geometry.setAttribute('aSize', new Float32BufferAttribute(sizes, 1))
     geometry.setAttribute('aColour', new Float32BufferAttribute(colours, 3))
     geometry.setAttribute('aPhase', new Float32BufferAttribute(phases, 1))
-    return new Points(
+    this.stars = new Points(
       geometry,
       new ShaderMaterial({
         transparent: true,
@@ -937,6 +1050,7 @@ export class GlobeScene {
           }`,
       }),
     )
+    return this.stars
   }
 
   /**
@@ -952,7 +1066,7 @@ export class GlobeScene {
       metalness: 0,
       emissive: new Color(0xffffff),
       emissiveMap: lights,
-      emissiveIntensity: 2.1,
+      emissiveIntensity: 1.5,
     })
     const sun = { value: this.sunInView() }
     material.onBeforeCompile = (shader) => {
