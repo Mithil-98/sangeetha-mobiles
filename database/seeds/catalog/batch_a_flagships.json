@@ -1,0 +1,971 @@
+{
+  "batch": "A",
+  "title": "Real specs for the 10 existing flagship phones",
+  "seedFile": "003_catalog_flagship_specs.sql",
+  "skipInventory": true,
+  "products": [
+    {
+      "slug": "apple-iphone-16",
+      "brand": "Apple",
+      "name": "iPhone 16",
+      "category": "smartphones",
+      "shortDescription": "6.1-inch Super Retina XDR OLED · A18 · 48 MP Fusion main camera",
+      "description": "Apple iPhone 16. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "A18",
+          "display": {
+            "sizeIn": 6.1,
+            "type": "Super Retina XDR OLED",
+            "resolution": "2556 x 1179",
+            "peakBrightnessNits": 2000
+          },
+          "rearCamera": "48 MP Fusion (main) + 12 MP ultra-wide",
+          "frontCamera": "12 MP TrueDepth",
+          "batteryNote": "Up to 22 hours video playback",
+          "wiredChargingW": 20,
+          "wirelessChargingW": 25,
+          "os": "iOS 18 (at launch)",
+          "ipRating": "IP68",
+          "weightG": 170
+        },
+        "launchedInIndiaOn": "2024-09-20",
+        "sources": [
+          {
+            "url": "https://www.apple.com/in/iphone-16/specs/",
+            "usedFor": "chip, display, cameras, brightness, video playback, MagSafe 25W, IP68, weight (via search snippets; direct fetch blocked)"
+          },
+          {
+            "url": "https://www.digit.in/news/mobile-phones/iphone-16-series-prices-revealed-in-india-iphone-16-pro-models-will-be-15000-cheaper-this-time.html",
+            "usedFor": "India MRP 128/256 GB, colours"
+          },
+          {
+            "url": "https://www.smartprix.com/bytes/iphone-16-series-goes-on-sale-in-india-check-prices-offers-and-where-to-buy/",
+            "usedFor": "India sale date 2024-09-20"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Pink",
+            "hex": "#EDB3D1",
+            "code": "PNK",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "White",
+            "hex": "#F4F4F1",
+            "code": "WHT",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Black",
+            "hex": "#3B3C3A",
+            "code": "BLK",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": null,
+            "storageGb": 128,
+            "mrp": 79900,
+            "mrpIsSample": false
+          },
+          {
+            "ramGb": null,
+            "storageGb": 256,
+            "mrp": 89900,
+            "mrpIsSample": false
+          }
+        ],
+        "unverified": [
+          "batteryMah",
+          "display.refreshHz"
+        ],
+        "researchNotes": "Apple does not publish RAM or mAh. refreshHz 60 = no ProMotion (Apple does not state 60Hz explicitly). peakBrightnessNits is outdoor peak (1000 typical, 1600 HDR). wiredChargingW is the adapter Apple cites (50% in ~30 min with 20W adapter). MagSafe 25W needs 30W+ adapter. Also sold in 512 GB (Rs 1,09,900) and Teal/Ultramarine in India. MRPs are Sept 2024 launch prices; Apple cut prices in Sept 2025."
+      },
+      "dev": {
+        "code": "IP16",
+        "skuStyle": "legacy",
+        "discountPct": 6,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "apple-iphone-16-pro",
+      "brand": "Apple",
+      "name": "iPhone 16 Pro",
+      "category": "smartphones",
+      "shortDescription": "6.3-inch Super Retina XDR OLED, ProMotion 120Hz · A18 Pro · 48 MP Fusion main camera",
+      "description": "Apple iPhone 16 Pro. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "A18 Pro",
+          "display": {
+            "sizeIn": 6.3,
+            "type": "Super Retina XDR OLED, ProMotion",
+            "resolution": "2622 x 1206",
+            "refreshHz": 120,
+            "peakBrightnessNits": 2000
+          },
+          "rearCamera": "48 MP Fusion (main) + 48 MP ultra-wide + 12 MP 5x telephoto",
+          "batteryNote": "Up to 27 hours video playback",
+          "wirelessChargingW": 25,
+          "os": "iOS 18 (at launch)",
+          "ipRating": "IP68",
+          "weightG": 199
+        },
+        "launchedInIndiaOn": "2024-09-20",
+        "sources": [
+          {
+            "url": "https://apple.com/iphone-16-pro/specs",
+            "usedFor": "chip, cameras, MagSafe 25W, IP68 (via search snippets)"
+          },
+          {
+            "url": "https://www.techradar.com/phones/iphone/iphone-16-pro-specs",
+            "usedFor": "6.3-inch 2622 x 1206, 120Hz, 199 g"
+          },
+          {
+            "url": "https://www.idownloadblog.com/2024/09/09/iphone-16-pro-16-pro-max-tech-specs/",
+            "usedFor": "27 hours video playback"
+          },
+          {
+            "url": "https://www.republicworld.com/tech/iphone-16-iphone-16-pro-india-prices-sale-date-announced",
+            "usedFor": "India MRP 128 GB Rs 1,19,900 / 256 GB Rs 1,29,900, sale date"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Desert Titanium",
+            "hex": "#BFA48C",
+            "code": "DTI",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Black Titanium",
+            "hex": "#3C3C3E",
+            "code": "BTI",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": null,
+            "storageGb": 128,
+            "mrp": 119900,
+            "mrpIsSample": false
+          },
+          {
+            "ramGb": null,
+            "storageGb": 256,
+            "mrp": 129900,
+            "mrpIsSample": false
+          }
+        ],
+        "unverified": [
+          "batteryMah",
+          "frontCamera",
+          "wiredChargingW"
+        ],
+        "researchNotes": "Front camera 12 MP not confirmed in fetched snippets (well-known spec; please spot-check). 2000 nits is outdoor/HBM peak. wiredChargingW = adapter Apple cites for fast charge (20W); unverified for this model. One outlet listed 256 GB at Rs 1,29,999; Apple India pricing pattern is Rs 1,29,900. Also 512 GB / 1 TB and Natural/White Titanium in India."
+      },
+      "dev": {
+        "code": "IP16P",
+        "skuStyle": "legacy",
+        "discountPct": 8,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "apple-iphone-15",
+      "brand": "Apple",
+      "name": "iPhone 15",
+      "category": "smartphones",
+      "shortDescription": "6.1-inch Super Retina XDR OLED · A16 Bionic · 48 MP main main camera",
+      "description": "Apple iPhone 15. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "A16 Bionic",
+          "display": {
+            "sizeIn": 6.1,
+            "type": "Super Retina XDR OLED",
+            "resolution": "2556 x 1179",
+            "refreshHz": 60
+          },
+          "rearCamera": "48 MP main + 12 MP ultra-wide",
+          "batteryNote": "Up to 20 hours video playback",
+          "os": "iOS 17 (at launch)",
+          "ipRating": "IP68",
+          "weightG": 171
+        },
+        "launchedInIndiaOn": "2023-09-22",
+        "sources": [
+          {
+            "url": "https://www.apple.com/kw/iphone-15/specs",
+            "usedFor": "A16 Bionic, 6.1-inch 2556 x 1179, cameras (via search snippets)"
+          },
+          {
+            "url": "https://www.apple.com/ge/iphone-15/",
+            "usedFor": "20 hours video playback"
+          },
+          {
+            "url": "https://www.yugatech.com/spec/apple-iphone-15/",
+            "usedFor": "171 g"
+          },
+          {
+            "url": "https://www.tomsguide.com/news/iphone-15",
+            "usedFor": "60Hz refresh"
+          },
+          {
+            "url": "https://www.businesstoday.in/technology/news/story/apple-iphone-15-iphone-15-pro-india-price-availability-features-all-you-need-to-know-398146-2023-09-13",
+            "usedFor": "India MRP Rs 79,900 (128 GB), colours"
+          },
+          {
+            "url": "https://www.thequint.com/tech-and-auto/gadgets/apple-iphone-15-series-sale-in-india-starts-today-22-september-check-price-details-and-availability-here",
+            "usedFor": "India sale date 2023-09-22"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Blue",
+            "hex": "#D3E2EA",
+            "code": "BLU",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Black",
+            "hex": "#35393B",
+            "code": "BLK",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": null,
+            "storageGb": 128,
+            "mrp": 79900,
+            "mrpIsSample": false
+          }
+        ],
+        "unverified": [
+          "batteryMah",
+          "display.peakBrightnessNits",
+          "frontCamera",
+          "wirelessChargingW",
+          "wiredChargingW"
+        ],
+        "researchNotes": "peakBrightnessNits 2000 (outdoor) and MagSafe 15W are Apple's standard figures but were not confirmed in fetched snippets. 128 GB launch MRP Rs 79,900 (Sept 2023); later cut by Apple. Also Pink/Yellow/Green and 256/512 GB in India."
+      },
+      "dev": {
+        "code": "IP15",
+        "skuStyle": "legacy",
+        "discountPct": 14,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "apple-iphone-17-pro",
+      "brand": "Apple",
+      "name": "iPhone 17 Pro",
+      "category": "smartphones",
+      "shortDescription": "6.3-inch Super Retina XDR OLED, ProMotion 120Hz · A19 Pro · 48 MP Fusion main camera",
+      "description": "Apple iPhone 17 Pro. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "A19 Pro",
+          "display": {
+            "sizeIn": 6.3,
+            "type": "Super Retina XDR OLED, ProMotion",
+            "resolution": "2622 x 1206",
+            "refreshHz": 120,
+            "peakBrightnessNits": 3000
+          },
+          "rearCamera": "48 MP Fusion (main) + 48 MP ultra-wide + 48 MP 4x telephoto",
+          "frontCamera": "18 MP Center Stage",
+          "batteryNote": "Up to 31 hours video playback (nano-SIM + eSIM model)",
+          "wiredChargingW": 40,
+          "wirelessChargingW": 25,
+          "os": "iOS 26 (at launch)",
+          "ipRating": "IP68",
+          "weightG": 204
+        },
+        "launchedInIndiaOn": "2025-09-19",
+        "sources": [
+          {
+            "url": "https://www.apple.com/mz/iphone-17-pro/specs/",
+            "usedFor": "6.3-inch 2622 x 1206, ProMotion 120Hz, IP68, 3000 nits outdoor, A19 Pro, cameras, 18 MP front, 31 h video, MagSafe 25W, 40W wired (via search snippets)"
+          },
+          {
+            "url": "https://www.apple.com/il/iphone-17-pro/specs/",
+            "usedFor": "weights 204 g / 231 g"
+          },
+          {
+            "url": "https://www.croma.com/unboxed/iphone-17-iphone-17-pro-prices-in-india",
+            "usedFor": "India MRP 256 GB / 512 GB / 1 TB, colours"
+          },
+          {
+            "url": "https://www.digit.in/news/mobile-phones/apple-iphone-17-series-goes-on-sale-check-price-variants-offers-colours-availability-and-more.html",
+            "usedFor": "India sale date 2025-09-19"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Cosmic Orange",
+            "hex": "#E2733A",
+            "code": "ORG",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Deep Blue",
+            "hex": "#2F3C58",
+            "code": "DBL",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Silver",
+            "hex": "#E2E3E4",
+            "code": "SLV",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": null,
+            "storageGb": 256,
+            "mrp": 134900,
+            "mrpIsSample": false
+          },
+          {
+            "ramGb": null,
+            "storageGb": 512,
+            "mrp": 154900,
+            "mrpIsSample": false
+          },
+          {
+            "ramGb": null,
+            "storageGb": 1024,
+            "mrp": 174900,
+            "mrpIsSample": false
+          }
+        ],
+        "unverified": [
+          "batteryMah"
+        ],
+        "researchNotes": "Specs page groups 17 Pro and 17 Pro Max; 204 g assigned to 17 Pro (231 g to Pro Max) by inference from paired values. India units have nano-SIM + eSIM (eSIM-only regions list slightly different weight/battery). wiredChargingW = Apple's 'up to 50% in 20 min with 40W adapter'. 3000 nits is outdoor peak."
+      },
+      "dev": {
+        "code": "IP17P",
+        "skuStyle": "legacy",
+        "discountPct": 2,
+        "isNewArrival": true
+      }
+    },
+    {
+      "slug": "apple-iphone-17-pro-max",
+      "brand": "Apple",
+      "name": "iPhone 17 Pro Max",
+      "category": "smartphones",
+      "shortDescription": "6.9-inch Super Retina XDR OLED, ProMotion 120Hz · A19 Pro · 48 MP Fusion main camera",
+      "description": "Apple iPhone 17 Pro Max. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "A19 Pro",
+          "display": {
+            "sizeIn": 6.9,
+            "type": "Super Retina XDR OLED, ProMotion",
+            "resolution": "2868 x 1320",
+            "refreshHz": 120,
+            "peakBrightnessNits": 3000
+          },
+          "rearCamera": "48 MP Fusion (main) + 48 MP ultra-wide + 48 MP 4x telephoto",
+          "frontCamera": "18 MP Center Stage",
+          "wiredChargingW": 40,
+          "wirelessChargingW": 25,
+          "os": "iOS 26 (at launch)",
+          "ipRating": "IP68",
+          "weightG": 231
+        },
+        "launchedInIndiaOn": "2025-09-19",
+        "sources": [
+          {
+            "url": "https://www.apple.com/mz/iphone-17-pro/specs/",
+            "usedFor": "shared Pro/Pro Max specs: A19 Pro, ProMotion 120Hz, 3000 nits, cameras, 18 MP front, IP68, MagSafe 25W, 40W wired; 37 h video row (via search snippets)"
+          },
+          {
+            "url": "https://www.apple.com/il/iphone-17-pro/specs/",
+            "usedFor": "weight 231 g"
+          },
+          {
+            "url": "https://www.smartprix.com/mobiles/apple-iphone-17-pro-max-ppd1mutp9pmm",
+            "usedFor": "6.9-inch 2868 x 1320"
+          },
+          {
+            "url": "https://www.businesstoday.in/technology/news/story/apple-iphone-17-series-india-pricing-heres-how-much-iphone-17-air-iphone-17-pro-iphone-17-pro-max-will-cost-you-493296-2025-09-10",
+            "usedFor": "India MRP 256 GB / 512 GB / 1 TB / 2 TB"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Cosmic Orange",
+            "hex": "#E2733A",
+            "code": "ORG",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Deep Blue",
+            "hex": "#2F3C58",
+            "code": "DBL",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Silver",
+            "hex": "#E2E3E4",
+            "code": "SLV",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": null,
+            "storageGb": 256,
+            "mrp": 149900,
+            "mrpIsSample": false
+          },
+          {
+            "ramGb": null,
+            "storageGb": 512,
+            "mrp": 169900,
+            "mrpIsSample": false
+          },
+          {
+            "ramGb": null,
+            "storageGb": 1024,
+            "mrp": 189900,
+            "mrpIsSample": false
+          }
+        ],
+        "unverified": [
+          "batteryMah",
+          "batteryNote"
+        ],
+        "researchNotes": "37 h video playback attributed to Pro Max (SIM model) from an Apple regional page row that also lists 31 h for 17 Pro; eSIM-only models list 39 h. Smartprix lists 233 g (eSIM-only weight); India SIM-tray model is 231 g. 2 TB variant (Rs 2,29,900) exists in India but is not in this shop."
+      },
+      "dev": {
+        "code": "IP17PM",
+        "skuStyle": "legacy",
+        "discountPct": 0,
+        "isNewArrival": true
+      }
+    },
+    {
+      "slug": "google-pixel-10-pro",
+      "brand": "Google",
+      "name": "Pixel 10 Pro",
+      "category": "smartphones",
+      "shortDescription": "6.3-inch Super Actua LTPO OLED 120Hz · Google Tensor G5 · 50 MP wide main camera · 4870 mAh",
+      "description": "Google Pixel 10 Pro. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "Google Tensor G5",
+          "display": {
+            "sizeIn": 6.3,
+            "type": "Super Actua LTPO OLED",
+            "resolution": "2856 x 1280",
+            "refreshHz": 120,
+            "peakBrightnessNits": 3300
+          },
+          "rearCamera": "50 MP wide + 48 MP ultra-wide (macro) + 48 MP 5x telephoto",
+          "frontCamera": "42 MP with autofocus",
+          "batteryMah": 4870,
+          "batteryNote": "Typical 4870 mAh (minimum 4707 mAh)",
+          "os": "Android 16 (at launch)",
+          "ipRating": "IP68",
+          "weightG": 207,
+          "notes": [
+            "India sells only the 16 GB + 256 GB model. The 512 GB option here is sample data with a sample MRP."
+          ]
+        },
+        "launchedInIndiaOn": "2025-08-28",
+        "sources": [
+          {
+            "url": "https://store.google.com/us/product/pixel_10_pro_specs",
+            "usedFor": "Tensor G5, display, brightness, cameras, battery, 30W wired, Qi2 15W, 207 g, Android 16 (via search snippets)"
+          },
+          {
+            "url": "https://fi.google.com/about/phones/pixel-10-pro-specs",
+            "usedFor": "IP68"
+          },
+          {
+            "url": "https://www.digit.in/news/mobile-phones/google-pixel-10-pixel-10-pro-pixel-10-pro-xl-pixel-10-pro-fold-india-price-offers-availability-and-more-details.html",
+            "usedFor": "India MRP 16/256 GB Rs 1,09,999"
+          },
+          {
+            "url": "https://www.gizbot.com/mobile/news/google-pixel-10-pro-launch-india-features-pricing-011-117885.html",
+            "usedFor": "India colours (Moonstone, Jade, Porcelain, Obsidian)"
+          },
+          {
+            "url": "https://gadgets.beebom.com/mobile/google-pixel-10-pro",
+            "usedFor": "availability 2025-08-28"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Moonstone",
+            "hex": "#6D7885",
+            "code": "MST",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Obsidian",
+            "hex": "#202124",
+            "code": "OBS",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Porcelain",
+            "hex": "#ECE6DC",
+            "code": "POR",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": 16,
+            "storageGb": 256,
+            "mrp": 109999,
+            "mrpIsSample": false
+          },
+          {
+            "ramGb": 16,
+            "storageGb": 512,
+            "mrp": 124999,
+            "mrpIsSample": true
+          }
+        ],
+        "unverified": [
+          "variants[512].mrpInr",
+          "wirelessChargingW",
+          "wiredChargingW"
+        ],
+        "researchNotes": "India sells only 16 GB/256 GB; the shop's 512 GB variant has no India MRP (null, ramGb 16 per global spec). Google regional pages mix Pro/Pro XL charging figures: 30W wired + 15W Qi2 is the Pro figure; 45W / 25W is the Pro XL. Launched in India 2025-08-20 (pre-orders); availability 2025-08-28. Jade colour also sold in India."
+      },
+      "dev": {
+        "code": "PX10P",
+        "skuStyle": "legacy",
+        "discountPct": 7,
+        "isNewArrival": true
+      }
+    },
+    {
+      "slug": "oneplus-13",
+      "brand": "OnePlus",
+      "name": "OnePlus 13",
+      "category": "smartphones",
+      "shortDescription": "6.82-inch LTPO AMOLED 120Hz · Qualcomm Snapdragon 8 Elite · 50 MP main main camera",
+      "description": "OnePlus OnePlus 13. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "Qualcomm Snapdragon 8 Elite",
+          "display": {
+            "sizeIn": 6.82,
+            "type": "LTPO AMOLED",
+            "refreshHz": 120,
+            "peakBrightnessNits": 4500
+          },
+          "rearCamera": "50 MP main + 50 MP ultra-wide + 50 MP 3x periscope telephoto (Hasselblad)",
+          "frontCamera": "32 MP (Sony IMX615)",
+          "wiredChargingW": 100,
+          "wirelessChargingW": 50,
+          "os": "OxygenOS 15 (Android 15) at launch",
+          "ipRating": "IP68 + IP69",
+          "weightG": 213
+        },
+        "launchedInIndiaOn": "2025-01-10",
+        "sources": [
+          {
+            "url": "https://www.oneplus.in/13/specs",
+            "usedFor": "front camera IMX615 32 MP, weight 213 g / 210 g, OxygenOS 15 (via search snippets)"
+          },
+          {
+            "url": "https://www.oneplus.com/global/13/specs",
+            "usedFor": "front camera, OS"
+          },
+          {
+            "url": "https://www.techradar.com/phones/oneplus-phones/oneplus-13",
+            "usedFor": "6.82-inch 1440p 4500 nits 120Hz, 100W wired / 50W wireless"
+          },
+          {
+            "url": "https://www.androidauthority.com/oneplus-13-global-launch-3513394/",
+            "usedFor": "IP68/IP69, cameras"
+          },
+          {
+            "url": "https://www.croma.com/unboxed/oneplus-13-price-in-india-revealed",
+            "usedFor": "India MRP 12/256 Rs 69,999, 16/512 Rs 76,999"
+          },
+          {
+            "url": "https://www.gsmarena.com/oneplus_13_goes_on_open_sale_in_india_with_launch_offers-news-66040.php",
+            "usedFor": "India sale date 2025-01-10, colours"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Black Eclipse",
+            "hex": "#1C1C1F",
+            "code": "BEC",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Arctic Dawn",
+            "hex": "#E8E3EA",
+            "code": "ADW",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Midnight Ocean",
+            "hex": "#1E2D4C",
+            "code": "MOC",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": 12,
+            "storageGb": 256,
+            "mrp": 69999,
+            "mrpIsSample": false
+          },
+          {
+            "ramGb": 16,
+            "storageGb": 512,
+            "mrp": 76999,
+            "mrpIsSample": false
+          }
+        ],
+        "unverified": [
+          "display.resolution",
+          "batteryMah"
+        ],
+        "researchNotes": "weightG 213 for Black Eclipse / Arctic Dawn; Midnight Ocean (vegan leather) is 210 g. 6000 mAh and 3168 x 1440 widely reported (one China listing says 3120 x 1440); not confirmed from oneplus.in directly. India also sells 24 GB/1 TB (Rs 89,999, Black Eclipse only)."
+      },
+      "dev": {
+        "code": "OP13",
+        "skuStyle": "legacy",
+        "discountPct": 11,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "samsung-galaxy-s25-ultra",
+      "brand": "Samsung",
+      "name": "Galaxy S25 Ultra",
+      "category": "smartphones",
+      "shortDescription": "6.9-inch Dynamic AMOLED 2X 120Hz · Snapdragon 8 Elite for Galaxy · 200 MP wide main camera · 5000 mAh, 45W charging",
+      "description": "Samsung Galaxy S25 Ultra. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "Snapdragon 8 Elite for Galaxy",
+          "display": {
+            "sizeIn": 6.9,
+            "type": "Dynamic AMOLED 2X",
+            "resolution": "3120 x 1440",
+            "refreshHz": 120,
+            "peakBrightnessNits": 2600
+          },
+          "rearCamera": "200 MP wide + 50 MP ultra-wide + 10 MP 3x telephoto + 50 MP 5x telephoto",
+          "frontCamera": "12 MP",
+          "batteryMah": 5000,
+          "batteryNote": "Typical 5000 mAh (rated 4855 mAh)",
+          "wiredChargingW": 45,
+          "wirelessChargingW": 15,
+          "ipRating": "IP68",
+          "weightG": 218,
+          "notes": [
+            "In India the 1 TB model is sold in Titanium Silverblue only; other 1 TB colours here are sample options."
+          ]
+        },
+        "launchedInIndiaOn": "2025-02-07",
+        "sources": [
+          {
+            "url": "https://news.samsung.com/in/samsung-india-launches-galaxy-s25-series-your-true-ai-companion-pre-order-now-for-exciting-offers",
+            "usedFor": "India MRP per variant, official colour spelling 'Titanium Gray', 1 TB Silverblue-only"
+          },
+          {
+            "url": "https://www.samsung.com/nz/smartphones/galaxy-s25-ultra/specs/",
+            "usedFor": "rated 4855 mAh (via search snippet)"
+          },
+          {
+            "url": "https://www.techradar.com/phones/samsung-galaxy-phones/samsung-galaxy-s25-ultra-specs",
+            "usedFor": "camera array, 45W wired / 15W wireless"
+          },
+          {
+            "url": "https://www.digit.in/news/mobile-phones/samsung-galaxy-s25-ultra-launched-with-snapdragon-8-elite-chipset-check-price-specs.html",
+            "usedFor": "6.9-inch QHD+ Dynamic AMOLED 2X 120Hz, chipset"
+          },
+          {
+            "url": "https://www.smartprix.com/bytes/samsung-galaxy-s25-series-launched-in-india/",
+            "usedFor": "India sale date 2025-02-07"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Titanium Silverblue",
+            "hex": "#A6B3C3",
+            "code": "SBL",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Titanium Black",
+            "hex": "#2A2B2D",
+            "code": "BLK",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Titanium Gray",
+            "hex": "#8A8984",
+            "code": "GRY",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": 12,
+            "storageGb": 256,
+            "mrp": 129999,
+            "mrpIsSample": false
+          },
+          {
+            "ramGb": 12,
+            "storageGb": 512,
+            "mrp": 141999,
+            "mrpIsSample": false
+          },
+          {
+            "ramGb": 12,
+            "storageGb": 1024,
+            "mrp": 165999,
+            "mrpIsSample": false
+          }
+        ],
+        "unverified": [
+          "os"
+        ],
+        "researchNotes": "Samsung India spells it 'Titanium Gray' (matches DB). In India the 1 TB variant is Titanium Silverblue only; Titanium Black / Gray are 256/512 GB only. Titanium Whitesilver plus samsung.com-exclusive Jadegreen/Jetblack/Pinkgold also exist. 2600 nits is marketing peak. Pre-orders opened 2025-01-22/23."
+      },
+      "dev": {
+        "code": "S25U",
+        "skuStyle": "legacy",
+        "discountPct": 13,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "samsung-galaxy-z-fold7",
+      "brand": "Samsung",
+      "name": "Galaxy Z Fold7",
+      "category": "smartphones",
+      "shortDescription": "8.0-inch Dynamic AMOLED 2X (main 8.0\" + cover 6.5\") 120Hz · Snapdragon 8 Elite for Galaxy · 200 MP wide main camera · 4400 mAh, 25W charging",
+      "description": "Samsung Galaxy Z Fold7. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "Snapdragon 8 Elite for Galaxy",
+          "display": {
+            "sizeIn": 8.0,
+            "type": "Dynamic AMOLED 2X (main 8.0\" + cover 6.5\")",
+            "resolution": "2184 x 1968 (main); 2520 x 1080 (cover)",
+            "refreshHz": 120,
+            "peakBrightnessNits": 2600
+          },
+          "rearCamera": "200 MP wide + 12 MP ultra-wide + 10 MP 3x telephoto",
+          "frontCamera": "10 MP (cover) + 10 MP (main screen)",
+          "batteryMah": 4400,
+          "batteryNote": "Typical 4400 mAh (rated 4272 mAh)",
+          "wiredChargingW": 25,
+          "wirelessChargingW": 15,
+          "ipRating": "IP48",
+          "weightG": 215
+        },
+        "launchedInIndiaOn": "2025-07-25",
+        "sources": [
+          {
+            "url": "https://www.samsung.com/uk/smartphones/galaxy-z-fold7/compare/",
+            "usedFor": "displays, brightness, rated 4272 mAh (via search snippets)"
+          },
+          {
+            "url": "https://www.techradar.com/phones/samsung-galaxy-phones/samsung-galaxy-z-fold-7-specs",
+            "usedFor": "resolutions, cameras, 4400 mAh, 25W/15W, 215 g"
+          },
+          {
+            "url": "https://gadgets.beebom.com/news/samsung-galaxy-z-fold-7-launched-key-specs-price-availability",
+            "usedFor": "IP48"
+          },
+          {
+            "url": "https://www.croma.com/unboxed/samsung-galaxy-z-fold-7-z-flip-7-price-in-india",
+            "usedFor": "India MRP 12/256 Rs 1,74,999, 12/512 Rs 1,86,999"
+          },
+          {
+            "url": "https://news.samsung.com/in/samsung-india-begins-pre-orders-for-galaxy-z-fold7-galaxy-z-flip7-the-most-advanced-galaxy-z-series-yet",
+            "usedFor": "India colours, pre-orders 2025-07-09"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Blue Shadow",
+            "hex": "#3C4D6A",
+            "code": "BSH",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Jetblack",
+            "hex": "#141416",
+            "code": "JBK",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "Silver Shadow",
+            "hex": "#C5C7CA",
+            "code": "SSH",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": 12,
+            "storageGb": 256,
+            "mrp": 174999,
+            "mrpIsSample": false
+          },
+          {
+            "ramGb": 12,
+            "storageGb": 512,
+            "mrp": 186999,
+            "mrpIsSample": false
+          }
+        ],
+        "unverified": [
+          "os"
+        ],
+        "researchNotes": "Retail sale in India from 2025-07-25 (pre-orders 2025-07-09). India also sells 16 GB/1 TB (Rs 2,10,999 per most sources; some say Rs 2,16,999) and a samsung.com-exclusive Mint colour. Display peak 2600 nits is the main screen."
+      },
+      "dev": {
+        "code": "ZF7",
+        "skuStyle": "legacy",
+        "discountPct": 5,
+        "isNewArrival": true
+      }
+    },
+    {
+      "slug": "xiaomi-15-ultra",
+      "brand": "Xiaomi",
+      "name": "Xiaomi 15 Ultra",
+      "category": "smartphones",
+      "shortDescription": "6.73-inch WQHD+ LTPO AMOLED 120Hz · Qualcomm Snapdragon 8 Elite · 5410 mAh, 90W charging",
+      "description": "Xiaomi Xiaomi 15 Ultra. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chipset": "Qualcomm Snapdragon 8 Elite",
+          "display": {
+            "sizeIn": 6.73,
+            "type": "WQHD+ LTPO AMOLED",
+            "resolution": "3200 x 1440",
+            "refreshHz": 120,
+            "peakBrightnessNits": 3200
+          },
+          "frontCamera": "32 MP",
+          "batteryMah": 5410,
+          "wiredChargingW": 90,
+          "wirelessChargingW": 80,
+          "os": "Xiaomi HyperOS 2 (Android 15) at launch",
+          "ipRating": "IP68",
+          "weightG": 229,
+          "notes": [
+            "India sells Silver Chrome only. Black and White are shown as sample options."
+          ]
+        },
+        "launchedInIndiaOn": null,
+        "sources": [
+          {
+            "url": "https://www.mi.com/in/product/xiaomi-15-ultra/specs/",
+            "usedFor": "display, chipset, battery, charging, weights, cameras, HyperOS 2 (via search snippets)"
+          },
+          {
+            "url": "https://m.gsmarena.com/xiaomi_15_ultra-review-2802.php",
+            "usedFor": "IP68, 32 MP front"
+          },
+          {
+            "url": "https://www.gizmochina.com/2025/03/11/xiaomi-15-ultra-launch-india-for-rs-109999/",
+            "usedFor": "India MRP 16/512 GB Rs 1,09,999"
+          },
+          {
+            "url": "https://www.indiatvnews.com/technology/news/xiaomi-15-ultra-xiaomi-15-now-on-sale-in-india-get-rs-10-000-off-and-more-2025-04-03-983771",
+            "usedFor": "India sale ~2025-04-03"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Silver Chrome",
+            "hex": "#C8C9CB",
+            "code": "SLC",
+            "hexBasis": "approximation of official finish (not published by manufacturer); real finish is two-tone silver/black"
+          },
+          {
+            "name": "Black",
+            "hex": "#1D1D1F",
+            "code": "BLK",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          },
+          {
+            "name": "White",
+            "hex": "#F1F1EE",
+            "code": "WHT",
+            "hexBasis": "approximation of official finish (not published by manufacturer)"
+          }
+        ],
+        "variants": [
+          {
+            "ramGb": 16,
+            "storageGb": 512,
+            "mrp": 109999,
+            "mrpIsSample": false
+          }
+        ],
+        "unverified": [
+          "indiaLaunchDate",
+          "rearCamera"
+        ],
+        "researchNotes": "IMPORTANT: India sells Xiaomi 15 Ultra in Silver Chrome ONLY; Black and White are global colours not sold in India (DB colours kept, flag as non-India if needed). Weight 229 g is Silver Chrome; Black/White are 226 g. India launch 2025-03-11, pre-booking from 2025-03-19, general sale ~2025-04-02/03 (sources differ). 50 MP ultra-wide/3x tele detail from general knowledge of global spec, not confirmed in snippets. China version has 6000 mAh."
+      },
+      "dev": {
+        "code": "XI15U",
+        "skuStyle": "legacy",
+        "discountPct": 9,
+        "isNewArrival": true
+      }
+    }
+  ],
+  "failedFetches": [
+    {
+      "url": "https://support.apple.com/en-in/121029",
+      "reason": "DNS blocked (host not in session network allowlist)"
+    },
+    {
+      "url": "https://support.apple.com/en-in/121031",
+      "reason": "DNS blocked (host not in session network allowlist)"
+    },
+    {
+      "url": "https://support.apple.com/en-in/111831",
+      "reason": "DNS blocked (host not in session network allowlist)"
+    },
+    {
+      "url": "https://www.apple.com/in/iphone-16/specs/",
+      "reason": "DNS blocked (host not in session network allowlist)"
+    },
+    {
+      "url": "https://www.gsmarena.com/apple_iphone_16-13317.php",
+      "reason": "DNS blocked (host not in session network allowlist)"
+    },
+    {
+      "url": "https://www.samsung.com/in/smartphones/galaxy-s25-ultra/specs/",
+      "reason": "DNS blocked (host not in session network allowlist)"
+    }
+  ]
+}
