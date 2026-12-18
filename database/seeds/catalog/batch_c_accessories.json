@@ -1,0 +1,978 @@
+{
+  "batch": "C",
+  "title": "10 accessories (chargers, audio, protection, power, cables)",
+  "seedFile": "005_catalog_accessories.sql",
+  "categories": [
+    {
+      "slug": "accessories",
+      "name": "Accessories",
+      "parent": null,
+      "description": "Chargers, audio, protection, power and cables.",
+      "sortOrder": 2
+    },
+    {
+      "slug": "chargers",
+      "name": "Chargers",
+      "parent": "accessories",
+      "description": "Wall chargers and power adapters.",
+      "sortOrder": 1
+    },
+    {
+      "slug": "audio",
+      "name": "Audio",
+      "parent": "accessories",
+      "description": "True wireless earbuds.",
+      "sortOrder": 2
+    },
+    {
+      "slug": "cases",
+      "name": "Cases",
+      "parent": "accessories",
+      "description": "Phone cases.",
+      "sortOrder": 3
+    },
+    {
+      "slug": "screen-protectors",
+      "name": "Screen protectors",
+      "parent": "accessories",
+      "description": "Tempered glass screen protectors.",
+      "sortOrder": 4
+    },
+    {
+      "slug": "power-banks",
+      "name": "Power banks",
+      "parent": "accessories",
+      "description": "Portable power banks.",
+      "sortOrder": 5
+    },
+    {
+      "slug": "cables",
+      "name": "Cables",
+      "parent": "accessories",
+      "description": "Charging and data cables.",
+      "sortOrder": 6
+    }
+  ],
+  "products": [
+    {
+      "slug": "apple-20w-usb-c-power-adapter",
+      "brand": "Apple",
+      "name": "20W USB-C Power Adapter",
+      "category": "chargers",
+      "shortDescription": "20W USB-C wall charger for fast-charging iPhones. Cable not included.",
+      "description": "Apple 20W USB-C Power Adapter. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "outputW": 20,
+          "ports": "1 x USB-C",
+          "modelNumber": "A2305",
+          "partNumbers": [
+            "MUVR3HN/A",
+            "MHJD3HN/A"
+          ],
+          "features": [
+            "iPhone fast charging (iPhone 8 or later)",
+            "Cable not included"
+          ],
+          "type": "charger"
+        },
+        "launchedInIndiaOn": null,
+        "sources": [
+          {
+            "url": "https://www.apple.com/in/shop/product/MUVR3HN/A/20w-usb-c-power-adapter",
+            "usedFor": "India part number (search snippet only; fetch blocked)"
+          },
+          {
+            "url": "https://www.flipkart.com/apple-mhjd3hn-a-20-w-3-mobile-charger/p/itm692bb2cec57f7",
+            "usedFor": "MRP 1900 (struck-through list price), MHJD3HN/A code"
+          },
+          {
+            "url": "https://stores.storeking.in/product/F105663/apple-mhjd3hna-usb-c-type-power-adapter-20w-white-6a54ca3f7d8f5a7491d88b5d",
+            "usedFor": "Rs 1900 incl. taxes, white"
+          },
+          {
+            "url": "https://support.apple.com/en-us/HT210133",
+            "usedFor": "model A2305 (search snippet)"
+          }
+        ],
+        "colours": [
+          {
+            "name": "White",
+            "hex": "#F5F5F7",
+            "code": "WHT",
+            "hexBasis": "approximation of Apple white polycarbonate"
+          }
+        ],
+        "variants": [
+          {
+            "mrp": 1900,
+            "mrpIsSample": false
+          }
+        ],
+        "compatibleWith": [
+          "apple-iphone-17-pro",
+          "apple-iphone-17-pro-max",
+          "apple-iphone-16-pro",
+          "apple-iphone-16",
+          "apple-iphone-15"
+        ],
+        "unverified": [
+          "specs.protocols",
+          "indiaLaunchDate"
+        ],
+        "researchNotes": "MRP 1900 taken from retailer list prices (Apple IN page price not readable). USB PD protocol not confirmed from a fetched source, so left null. iPhone 17 Pro / Pro Max can charge faster with Apple's higher-wattage adapters; 20W still fast-charges every iPhone listed."
+      },
+      "dev": {
+        "code": "APL20W",
+        "skuStyle": "accessory",
+        "discountPct": 5,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "samsung-45w-power-adapter",
+      "brand": "Samsung",
+      "name": "45W Power Adapter (Super Fast Charging 2.0)",
+      "category": "chargers",
+      "shortDescription": "45W USB-C PD 3.0 / PPS charger with Super Fast Charging 2.0. Cable not included.",
+      "description": "Samsung 45W Power Adapter (Super Fast Charging 2.0). Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "outputW": 45,
+          "ports": "1 x USB-C",
+          "protocols": [
+            "USB PD 3.0",
+            "PPS",
+            "Super Fast Charging 2.0"
+          ],
+          "modelNumber": "EP-T4511 (India SKU EP-T4511NBNGIN, without cable)",
+          "features": [
+            "Cable not included (EP-T4511XBEGIN variant bundles a 5A USB-C cable)"
+          ],
+          "type": "charger"
+        },
+        "launchedInIndiaOn": null,
+        "sources": [
+          {
+            "url": "https://www.samsung.com/in/mobile-accessories/45w-power-adapter-black-ep-t4511nbngin",
+            "usedFor": "India SKU/name (search snippet; price placeholder, fetch blocked)"
+          },
+          {
+            "url": "https://www.reliancedigital.in/samsung-original-45-w-adapter-type-c-to-c-black/p/493664748",
+            "usedFor": "MRP 3499, PD 3.0, Super Fast Charging 2.0"
+          },
+          {
+            "url": "https://www.samsung.com/sg/mobile-accessories/45w-power-adapter-black-ep-t4511xbeggb",
+            "usedFor": "PD 3.0 PPS 45W max"
+          },
+          {
+            "url": "https://www.phonearena.com/news/galaxy-s25-battery-and-charging_id163798",
+            "usedFor": "S25 Ultra 45W wired (needs 45W adapter + 5A cable)"
+          },
+          {
+            "url": "https://www.gsmarena.com/the_samsung_galaxy_z_flip7_and_z_fold7_are_not_getting_faster_charging-news-67020.php",
+            "usedFor": "Z Fold7 25W"
+          },
+          {
+            "url": "https://www.samsung.com/uk/support/mobile-devices/which-type-of-charger-does-my-galaxy-device-accept/",
+            "usedFor": "A55 Super Fast (25W) tier"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Black",
+            "hex": "#1C1C1E",
+            "code": "BLC",
+            "hexBasis": "approximation of matte black housing"
+          }
+        ],
+        "variants": [
+          {
+            "mrp": 3499,
+            "mrpIsSample": false
+          }
+        ],
+        "compatibleWith": [
+          "samsung-galaxy-s25-ultra",
+          "samsung-galaxy-z-fold7",
+          "samsung-galaxy-a55-5g"
+        ],
+        "unverified": [
+          "indiaLaunchDate",
+          "specs.protocols (PPS confirmed only on Singapore listing)"
+        ],
+        "researchNotes": "MRP 3499 is the Reliance Digital MRP for the without-cable India model; Samsung IN page price did not render. Only S25 Ultra reaches 45W; Z Fold7 and A55 top out at 25W, which this adapter also delivers. Galaxy M15 5G omitted because its charging rate was not verified in this batch (add it if Batch B confirms 25W). With-cable variant EP-T4511XBEGIN listed by Samsung IN with launch date 2024-07-29. White is sold in other markets, not confirmed for India."
+      },
+      "dev": {
+        "code": "SAM45W",
+        "skuStyle": "accessory",
+        "discountPct": 23,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "oneplus-100w-supervooc-power-adapter",
+      "brand": "OnePlus",
+      "name": "SUPERVOOC 100W Dual Ports Power Adapter",
+      "category": "chargers",
+      "shortDescription": "100W SUPERVOOC GaN charger with USB-C and USB-A ports (65W USB PD).",
+      "description": "OnePlus SUPERVOOC 100W Dual Ports Power Adapter. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "outputW": 100,
+          "ports": "1 x USB-C + 1 x USB-A",
+          "protocols": [
+            "SUPERVOOC 100W",
+            "USB PD 65W",
+            "PPS 63W",
+            "QC 30W"
+          ],
+          "dualPortOutput": "50W + 50W",
+          "modelNumber": "VCBAUAIH",
+          "features": [
+            "GaN",
+            "Single port up to 100W SUPERVOOC or 65W PD"
+          ],
+          "type": "charger"
+        },
+        "launchedInIndiaOn": null,
+        "sources": [
+          {
+            "url": "https://www.oneplus.com/uk/product/oneplus-supervooc-100w-dual-ports-power-adapter",
+            "usedFor": "outputs per protocol, dual-port 50W+50W, USB-A + USB-C"
+          },
+          {
+            "url": "https://www.reliancedigital.in/product/oneplus-supervooc-vcbauaih-100w-dual-ports-power-adapter-white-lt4760-7536747",
+            "usedFor": "India MRP 3999, model VCBAUAIH, white (search snippet; fetch blocked)"
+          },
+          {
+            "url": "https://www.croma.com/unboxed/oneplus-supervooc-100w-gan-charger-launched-with-dual-ports-and-compact-design",
+            "usedFor": "India price Rs 3,499 (selling), GaN"
+          },
+          {
+            "url": "https://www.oneplus.in/13r/specs",
+            "usedFor": "13R 80W SUPERVOOC"
+          },
+          {
+            "url": "https://www.businesstoday.in/amp/technology/news/story/oneplus-13-and-oneplus-13r-launched-check-specifications-price-and-details-here-459944-2025-01-07",
+            "usedFor": "OnePlus 13 100W SUPERVOOC (India)"
+          },
+          {
+            "url": "https://www.oneplus.in/nord-4/specs",
+            "usedFor": "Nord 4 100W SUPERVOOC (28 min to 100%)"
+          }
+        ],
+        "colours": [
+          {
+            "name": "White",
+            "hex": "#F2F2F0",
+            "code": "WHT",
+            "hexBasis": "approximation of white housing"
+          }
+        ],
+        "variants": [
+          {
+            "mrp": 3999,
+            "mrpIsSample": false
+          }
+        ],
+        "compatibleWith": [
+          "oneplus-13",
+          "oneplus-nord-4",
+          "oneplus-13r"
+        ],
+        "unverified": [
+          "indiaLaunchDate"
+        ],
+        "researchNotes": "Dual-port (USB-A + USB-C) version, the one sold on oneplus.in. MRP 3999 is Reliance Digital's MRP; Croma reports Rs 3,499 price. OnePlus 13 and Nord 4 charge at 100W; 13R at its 80W max. OnePlus's own compatibility list names 12/12R/11 and older, not the 13-series, so 13-series compatibility is practical (same SUPERVOOC protocol), not officially listed. Specs may vary by market per OnePlus."
+      },
+      "dev": {
+        "code": "OP100W",
+        "skuStyle": "accessory",
+        "discountPct": 12,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "apple-airpods-pro-2",
+      "brand": "Apple",
+      "name": "AirPods Pro (2nd generation) with MagSafe Charging Case (USB-C)",
+      "category": "audio",
+      "shortDescription": "Active Noise Cancellation, H2 chip, MagSafe USB-C case, IP54.",
+      "description": "Apple AirPods Pro (2nd generation) with MagSafe Charging Case (USB-C). Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "chip": "H2",
+          "anc": true,
+          "modes": [
+            "Active Noise Cancellation",
+            "Transparency",
+            "Adaptive Audio (iOS 17+)"
+          ],
+          "batteryLifeHours": "Up to 6 h earbuds (5.5 h with Spatial Audio); up to 30 h with case",
+          "quickCharge": "5 min in case = about 1 h listening",
+          "bluetooth": "5.3",
+          "ipRating": "IP54 (earbuds and case)",
+          "charging": [
+            "USB-C",
+            "MagSafe",
+            "Qi wireless"
+          ],
+          "type": "earbuds"
+        },
+        "launchedInIndiaOn": "2023-09-22",
+        "sources": [
+          {
+            "url": "https://apple.com/ca/airpods-pro/specs",
+            "usedFor": "battery, IP54, Bluetooth 5.3, Adaptive Audio, charging"
+          },
+          {
+            "url": "https://www.businessinsider.in/tech/gadgets/news/apple-airpods-pro-2nd-gen-with-usb-c-charging-launched-in-india-for-24900/articleshow/103625118.cms",
+            "usedFor": "India launch price 24900, sale from 22 Sep 2023"
+          },
+          {
+            "url": "https://www.macrumors.com/2025/09/10/apples-new-look-airpods-lineup/",
+            "usedFor": "discontinued Sept 2025"
+          }
+        ],
+        "colours": [
+          {
+            "name": "White",
+            "hex": "#F4F4F4",
+            "code": "WHT",
+            "hexBasis": "approximation of Apple white gloss"
+          }
+        ],
+        "variants": [
+          {
+            "mrp": 24900,
+            "mrpIsSample": false
+          }
+        ],
+        "compatibleWith": [
+          "apple-iphone-17-pro",
+          "apple-iphone-17-pro-max",
+          "apple-iphone-16-pro",
+          "apple-iphone-16",
+          "apple-iphone-15",
+          "google-pixel-10-pro",
+          "oneplus-13",
+          "samsung-galaxy-s25-ultra",
+          "samsung-galaxy-z-fold7",
+          "xiaomi-15-ultra",
+          "samsung-galaxy-m15-5g",
+          "redmi-note-14-5g",
+          "cmf-phone-1",
+          "nothing-phone-3a",
+          "oneplus-nord-4",
+          "samsung-galaxy-a55-5g",
+          "iqoo-z9s-pro-5g",
+          "oneplus-13r",
+          "google-pixel-9a",
+          "vivo-v50-5g"
+        ],
+        "unverified": [
+          "specs.codecs"
+        ],
+        "researchNotes": "MRP is the India launch price (Rs 24,900). Apple discontinued AirPods Pro 2 in Sept 2025 when AirPods Pro 3 launched (Rs 25,900); stock still sold by retailers. iPhones listed first: Adaptive Audio, auto-switching and Spatial Audio head tracking need Apple devices; other phones work as standard Bluetooth earbuds."
+      },
+      "dev": {
+        "code": "APP2",
+        "skuStyle": "accessory",
+        "discountPct": 18,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "nothing-ear-a",
+      "brand": "Nothing",
+      "name": "Ear (a)",
+      "category": "audio",
+      "shortDescription": "45 dB smart ANC, LDAC, up to 42.5 h with case, IP54 earbuds.",
+      "description": "Nothing Ear (a). Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "anc": true,
+          "ancDepthDb": 45,
+          "driver": "11 mm dynamic (PMI + TPU diaphragm)",
+          "bluetooth": "5.3",
+          "codecs": [
+            "SBC",
+            "AAC",
+            "LDAC"
+          ],
+          "batteryLifeHours": "ANC off: 9.5 h buds / 42.5 h with case; ANC on: 5.5 h / 24.5 h",
+          "batteryMah": "46 mAh per bud, 500 mAh case",
+          "ipRating": "IP54 earbuds, IPX2 case",
+          "weightG": "4.8 g per bud, 39.6 g case",
+          "features": [
+            "Smart ANC",
+            "ChatGPT integration (with Nothing phones)",
+            "LDAC off by default"
+          ],
+          "type": "earbuds"
+        },
+        "launchedInIndiaOn": "2024-04-22",
+        "sources": [
+          {
+            "url": "https://www.91mobiles.com/hub/?p=579804",
+            "usedFor": "India price 7999 (launch offer 5999)"
+          },
+          {
+            "url": "https://business-standard.com/technology/gadgets/nothing-ear-and-ear-a-earphones-with-chatgpt-integration-launched-details-124041800721_1.html",
+            "usedFor": "colours, sale from 22 Apr 2024"
+          },
+          {
+            "url": "https://support.nothing.tech/hc/en-us/articles/23726182764305-What-is-the-battery-life-of-Ear-a",
+            "usedFor": "battery life"
+          },
+          {
+            "url": "https://zeenews.india.com/technology/nothing-ear-ear-a-tws-earbuds-with-chatgpt-ai-integration-launched-in-india-check-price-specs-2741828.html/amp",
+            "usedFor": "battery mAh, IP54 / IPX2"
+          },
+          {
+            "url": "https://hk.nothing.tech/pages/audio",
+            "usedFor": "weight"
+          },
+          {
+            "url": "https://www.gsmarena.com/nothing_ear_and_ear_a_announced-news-62496.php",
+            "usedFor": "driver, codecs, 45dB ANC"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Black",
+            "hex": "#1A1A1A",
+            "code": "BLC",
+            "hexBasis": "approximation of black transparent case"
+          },
+          {
+            "name": "White",
+            "hex": "#EDEDED",
+            "code": "WHT",
+            "hexBasis": "approximation of white transparent case"
+          },
+          {
+            "name": "Yellow",
+            "hex": "#F3C318",
+            "code": "YLL",
+            "hexBasis": "approximation of Nothing yellow case"
+          }
+        ],
+        "variants": [
+          {
+            "mrp": 7999,
+            "mrpIsSample": false
+          }
+        ],
+        "compatibleWith": [
+          "nothing-phone-3a",
+          "cmf-phone-1",
+          "apple-iphone-17-pro",
+          "apple-iphone-17-pro-max",
+          "apple-iphone-16-pro",
+          "apple-iphone-16",
+          "apple-iphone-15",
+          "google-pixel-10-pro",
+          "oneplus-13",
+          "samsung-galaxy-s25-ultra",
+          "samsung-galaxy-z-fold7",
+          "xiaomi-15-ultra",
+          "samsung-galaxy-m15-5g",
+          "redmi-note-14-5g",
+          "oneplus-nord-4",
+          "samsung-galaxy-a55-5g",
+          "iqoo-z9s-pro-5g",
+          "oneplus-13r",
+          "google-pixel-9a",
+          "vivo-v50-5g"
+        ],
+        "unverified": [],
+        "researchNotes": "Nothing Phone (3a) and CMF Phone 1 listed first (Nothing X features, ChatGPT shortcut with Nothing phones). LDAC needs an Android phone; iPhones use AAC. One retailer lists Bluetooth 5.2 (outlier)."
+      },
+      "dev": {
+        "code": "NEARA",
+        "skuStyle": "accessory",
+        "discountPct": 25,
+        "isNewArrival": true
+      }
+    },
+    {
+      "slug": "oneplus-buds-3",
+      "brand": "OnePlus",
+      "name": "Buds 3",
+      "category": "audio",
+      "shortDescription": "49 dB ANC, dual drivers, LHDC 5.0, up to 44 h with case, IP55.",
+      "description": "OnePlus Buds 3. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "anc": true,
+          "ancDepthDb": 49,
+          "driver": "10.4 mm woofer + 6 mm tweeter",
+          "bluetooth": "5.3",
+          "codecs": [
+            "AAC",
+            "LHDC 5.0"
+          ],
+          "batteryLifeHours": "AAC, ANC off: 10 h buds / 44 h with case; ANC on: 6.5 h / 28 h",
+          "batteryMah": "58 mAh per bud, 520 mAh case",
+          "quickCharge": "10 min = about 2 h buds / 7 h with case",
+          "ipRating": "IP55 (earbuds)",
+          "type": "earbuds"
+        },
+        "launchedInIndiaOn": "2024-02-06",
+        "sources": [
+          {
+            "url": "https://www.fonearena.com/blog/414714/oneplus-buds-3-price-india-features.html",
+            "usedFor": "India price 5499, 49dB ANC, LHDC 5.0, colours, sale 6 Feb 2024"
+          },
+          {
+            "url": "https://www.oneplus.com/mt/oneplus-buds-3/specs",
+            "usedFor": "drivers, BT 5.3, IP55, battery, fast charge"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Splendid Blue",
+            "hex": "#3E5F8A",
+            "code": "SBL",
+            "hexBasis": "approximation of official blue finish"
+          },
+          {
+            "name": "Metallic Gray",
+            "hex": "#5E6266",
+            "code": "MGR",
+            "hexBasis": "approximation of official grey finish"
+          }
+        ],
+        "variants": [
+          {
+            "mrp": 5499,
+            "mrpIsSample": false
+          }
+        ],
+        "compatibleWith": [
+          "oneplus-13",
+          "oneplus-13r",
+          "oneplus-nord-4",
+          "apple-iphone-17-pro",
+          "apple-iphone-17-pro-max",
+          "apple-iphone-16-pro",
+          "apple-iphone-16",
+          "apple-iphone-15",
+          "google-pixel-10-pro",
+          "samsung-galaxy-s25-ultra",
+          "samsung-galaxy-z-fold7",
+          "xiaomi-15-ultra",
+          "samsung-galaxy-m15-5g",
+          "redmi-note-14-5g",
+          "cmf-phone-1",
+          "nothing-phone-3a",
+          "samsung-galaxy-a55-5g",
+          "iqoo-z9s-pro-5g",
+          "google-pixel-9a",
+          "vivo-v50-5g"
+        ],
+        "unverified": [
+          "specs.codecs (SBC not confirmed)"
+        ],
+        "researchNotes": "OnePlus phones listed first (one-tap pairing / HeyMelody integration; LHDC needs a supporting Android phone). Spec page used is a OnePlus Malta regional page."
+      },
+      "dev": {
+        "code": "OPB3",
+        "skuStyle": "accessory",
+        "discountPct": 27,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "spigen-ultra-hybrid-case",
+      "brand": "Spigen",
+      "name": "Ultra Hybrid Case",
+      "category": "cases",
+      "shortDescription": "Clear polycarbonate back with a TPU bumper and Air Cushion corners.",
+      "description": "Spigen Ultra Hybrid Case. Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "material": "Polycarbonate back + TPU bumper",
+          "features": [
+            "Air Cushion Technology corners",
+            "Raised edges for screen and camera",
+            "Anti-yellowing coating",
+            "Wireless charging compatible",
+            "Non-MagSafe (MagFit is a separate SKU)"
+          ],
+          "skus": {
+            "iPhone 16 / Crystal Clear": "ACS08197",
+            "iPhone 17 Pro / Crystal Clear": "ACS10064",
+            "iPhone 17 Pro / Black": "ACS10065"
+          },
+          "type": "case"
+        },
+        "launchedInIndiaOn": null,
+        "sources": [
+          {
+            "url": "https://spigen.in/collections/iphone-16-series",
+            "usedFor": "iPhone 16 Crystal Clear ACS08197, MRP 1999"
+          },
+          {
+            "url": "https://spigen.in/products/iphone-17-series-case-ultra-hybrid",
+            "usedFor": "iPhone 17 series Ultra Hybrid Crystal Clear, regular price 2499"
+          },
+          {
+            "url": "https://www.spigen.com/products/iphone-17-series-case-ultra-hybrid",
+            "usedFor": "materials, Air Cushion, anti-yellowing, wireless charging"
+          },
+          {
+            "url": "https://www.jbhifi.com.au/products/spigen-ultra-hybrid-case-for-iphone-18-pro-17-pro-black",
+            "usedFor": "17 Pro Black ACS10065 / Clear ACS10064 exist"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Crystal Clear",
+            "hex": "#E6EEF2",
+            "code": "CCL",
+            "hexBasis": "light grey-blue stand-in for transparent case"
+          },
+          {
+            "name": "Black",
+            "hex": "#1E1E1E",
+            "code": "BLC",
+            "hexBasis": "approximation of black bumper/back; iPhone 17 Pro fit only"
+          }
+        ],
+        "variants": [
+          {
+            "optionLabel": "iPhone 16",
+            "optionCode": "IP16",
+            "mrp": 1999,
+            "mrpIsSample": false,
+            "colours": [
+              "Crystal Clear"
+            ]
+          },
+          {
+            "optionLabel": "iPhone 17 Pro",
+            "optionCode": "IP17P",
+            "mrp": 2499,
+            "mrpIsSample": false
+          }
+        ],
+        "compatibleWith": [
+          "apple-iphone-16",
+          "apple-iphone-17-pro"
+        ],
+        "unverified": [
+          "indiaLaunchDate",
+          "Black colour availability in India",
+          "second colour for iPhone 16 fit"
+        ],
+        "researchNotes": "Colours per fit: iPhone 16 = Crystal Clear (confirmed on spigen.in; Frost variants seen only for 16 Pro/16 Plus, not base 16). iPhone 17 Pro = Crystal Clear (spigen.in) and Black (ACS10065, confirmed only on an Australian retailer). Spigen's own spec text for ACS10064 is inconsistent about Pro vs Pro Max fit; captions say iPhone 17 Pro. Spigen.in shows heavy sale prices (Rs 949-1499); option MRPs above are spigen.in regular/MRP figures."
+      },
+      "dev": {
+        "code": "SPUH",
+        "skuStyle": "accessory",
+        "discountPct": 40,
+        "isNewArrival": true
+      }
+    },
+    {
+      "slug": "tempered-glass-screen-protector-2-pack",
+      "brand": "Spigen",
+      "name": "GLAS.tR EZ Fit Tempered Glass Screen Protector (2-Pack)",
+      "category": "screen-protectors",
+      "shortDescription": "9H tempered glass 2-pack with an EZ Fit alignment tray.",
+      "description": "Spigen GLAS.tR EZ Fit Tempered Glass Screen Protector (2-Pack). Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "productLine": "GLAS.tR EZ Fit",
+          "hardness": "9H",
+          "packCount": 2,
+          "alignmentKit": "EZ Fit auto-alignment tray + cleaning kit",
+          "coating": "Oleophobic",
+          "skus": {
+            "iPhone 16": "AGL06903 (Sensor Protected)",
+            "Galaxy S25 Ultra": "AGL09082"
+          },
+          "fingerprintSensorS25Ultra": "Compatible; Spigen advises re-registering fingerprint at least twice after install",
+          "features": [
+            "Case-friendly (compatible with Spigen cases)",
+            "iPhone 16 version covers sensors and front camera"
+          ],
+          "type": "screen-protector",
+          "notes": [
+            "India MRP for the Galaxy S25 Ultra option could not be verified; the MRP shown is sample data."
+          ]
+        },
+        "launchedInIndiaOn": null,
+        "sources": [
+          {
+            "url": "https://www.spigen.com/products/iphone-16-series-glas-tr-ez-fit-sensor-protected",
+            "usedFor": "iPhone 16 SKU AGL06903, 9H, alignment tray"
+          },
+          {
+            "url": "https://spigen.in/search?q=iphone+16",
+            "usedFor": "iPhone 16 Sensor Protected 2-pack MRP 2899 (sale 1399)"
+          },
+          {
+            "url": "https://www.spigen.com/products/galaxy-s25-series-screen-protector-glas-tr-ez-fit",
+            "usedFor": "S25 Ultra-only fit, 9H, oleophobic, 2 protectors + cleaning kit + tray"
+          },
+          {
+            "url": "https://spigen.in/products/galaxy-s25-series-screen-protector-glas-tr-ez-fit",
+            "usedFor": "S25 Ultra listing, fingerprint re-registration note (price blank)"
+          },
+          {
+            "url": "https://www.jbhifi.com.au/products/spigen-samsung-galaxy-s25-ultra-ez-fit-glas-tr-slim-hd-2pcs-glass-screen-protector-clear",
+            "usedFor": "S25 Ultra 2-pack SKU AGL09082"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Clear",
+            "hex": "#E6EEF2",
+            "code": "CLR",
+            "hexBasis": "light grey-blue stand-in for transparent glass"
+          }
+        ],
+        "variants": [
+          {
+            "optionLabel": "iPhone 16",
+            "optionCode": "IP16",
+            "mrp": 2899,
+            "mrpIsSample": false
+          },
+          {
+            "optionLabel": "Galaxy S25 Ultra",
+            "optionCode": "S25U",
+            "mrp": 2899,
+            "mrpIsSample": true
+          }
+        ],
+        "compatibleWith": [
+          "apple-iphone-16",
+          "samsung-galaxy-s25-ultra"
+        ],
+        "unverified": [
+          "specs.thicknessMm",
+          "options[Galaxy S25 Ultra].mrpInr",
+          "indiaLaunchDate"
+        ],
+        "researchNotes": "One product line covers both fits. S25 Ultra India MRP not shown on spigen.in (privacy variant lists Rs 3,399 regular; US single-pack $34.99) - set a dev MRP or leave null. Ultrasonic fingerprint support inferred from Spigen's install note, not an explicit compatibility claim. Thickness not published."
+      },
+      "dev": {
+        "code": "GLEZ",
+        "skuStyle": "accessory",
+        "discountPct": 45,
+        "isNewArrival": false
+      }
+    },
+    {
+      "slug": "anker-20000mah-power-bank",
+      "brand": "Anker",
+      "name": "Power Bank (20K, 30W)",
+      "category": "power-banks",
+      "shortDescription": "20,000 mAh, 30W USB-C PD, 2 x USB-C + 1 x USB-A.",
+      "description": "Anker Power Bank (20K, 30W). Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "modelNumber": "A1384",
+          "capacityMah": 20000,
+          "outputW": 30,
+          "ports": "2 x USB-C + 1 x USB-A",
+          "inputW": 30,
+          "protocols": [
+            "USB PD"
+          ],
+          "weightG": 462,
+          "dimensionsMm": "153.4 x 71.6 x 28.1",
+          "features": [
+            "USB-C cable included, doubles as lanyard",
+            "Not built-in cable (that is A1383)"
+          ],
+          "type": "power-bank",
+          "notes": [
+            "India MRP could not be verified; the MRP shown is sample data."
+          ]
+        },
+        "launchedInIndiaOn": null,
+        "sources": [
+          {
+            "url": "https://service.anker.com/product-description/a08J1000000YcHbIAK/anker-power-bank-20k-30w",
+            "usedFor": "model A1384, ports, 30W input, 462 g, dimensions"
+          },
+          {
+            "url": "https://www.notebookcheck.net/Anker-releases-new-20K-30W-Power-Bank-with-USB-C-cable.841880.0.html",
+            "usedFor": "included USB-C cable as lanyard"
+          },
+          {
+            "url": "https://www.pickaboo.com/product-detail/anker-30w-20000mah-power-bank-a1384h11-black",
+            "usedFor": "USB-C ports 30W max each, black"
+          },
+          {
+            "url": "https://www.smartprix.com/mobile_power_banks/anker-brand",
+            "usedFor": "India listed price Rs 3,797 (not MRP)"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Black",
+            "hex": "#1F1F21",
+            "code": "BLC",
+            "hexBasis": "approximation of black matte shell"
+          }
+        ],
+        "variants": [
+          {
+            "mrp": 3799,
+            "mrpIsSample": true
+          }
+        ],
+        "compatibleWith": [
+          "apple-iphone-17-pro",
+          "apple-iphone-17-pro-max",
+          "apple-iphone-16-pro",
+          "apple-iphone-16",
+          "apple-iphone-15",
+          "google-pixel-10-pro",
+          "google-pixel-9a",
+          "samsung-galaxy-z-fold7",
+          "samsung-galaxy-a55-5g",
+          "samsung-galaxy-s25-ultra",
+          "oneplus-13",
+          "xiaomi-15-ultra",
+          "samsung-galaxy-m15-5g",
+          "redmi-note-14-5g",
+          "cmf-phone-1",
+          "nothing-phone-3a",
+          "oneplus-nord-4",
+          "iqoo-z9s-pro-5g",
+          "oneplus-13r",
+          "vivo-v50-5g"
+        ],
+        "unverified": [
+          "mrpInr",
+          "indiaLaunchDate",
+          "specs.protocols (PD per retailers, not Anker page)"
+        ],
+        "researchNotes": "Anker India MRP not found (anker.in / Amazon.in not reachable); Smartprix shows Rs 3,797 listed price - use as dev baseline only. 30W fully fast-charges phones up to ~30W (iPhones, Pixels, Fold7, A55); S25 Ultra/OnePlus/Xiaomi/iQOO/vivo charge at standard PD rates, not their proprietary max."
+      },
+      "dev": {
+        "code": "ANK20K",
+        "skuStyle": "accessory",
+        "discountPct": 30,
+        "isNewArrival": true
+      }
+    },
+    {
+      "slug": "usb-c-to-usb-c-100w-braided-cable",
+      "brand": "UGREEN",
+      "name": "100W USB-C to USB-C Braided Cable (E-Marker)",
+      "category": "cables",
+      "shortDescription": "100W (5A) e-marker USB-C to USB-C nylon braided cable.",
+      "description": "UGREEN 100W USB-C to USB-C Braided Cable (E-Marker). Specifications are from public manufacturer and spec pages (see sources). Prices, offers and stock in this portfolio shop are sample data.",
+      "real": {
+        "specs": {
+          "maxW": 100,
+          "currentA": 5,
+          "eMarker": true,
+          "dataSpeed": "USB 2.0, 480 Mbps",
+          "video": false,
+          "material": "Nylon braided",
+          "skus": {
+            "1 m": "45063",
+            "2 m": "45064"
+          },
+          "warrantyIndia": "2 years",
+          "type": "cable"
+        },
+        "launchedInIndiaOn": null,
+        "sources": [
+          {
+            "url": "https://ugreenindia.com/products/ugreen-2m-100w-usb-c-to-usb-c-charger-cable-fast-charge-for-phone-laptop-compatible-with-macbook-pro-m3-air-ipad-pro-2024-air-6-iphone-16-pro-max-galaxy-s24-ultra-45064",
+            "usedFor": "2 m: 100W, USB 2.0 480 Mbps, nylon braided, E-Marker, regular price 3331, 2-yr warranty"
+          },
+          {
+            "url": "https://www.ugreenindia.com/products/ugreen-2m-100w-usb-c-to-usb-c-charger-cable-fast-charge-for-phone-laptop-compatible-with-macbook-pro-m3-air-ipad-pro-2024-air-6-iphone-16-pro-max-galaxy-s24-ultra-45064-copy",
+            "usedFor": "1 m (45063) regular price 1999, E-Marker"
+          }
+        ],
+        "colours": [
+          {
+            "name": "Black",
+            "hex": "#2B2B2B",
+            "code": "BLC",
+            "hexBasis": "approximation; colour name not confirmed on India page"
+          }
+        ],
+        "variants": [
+          {
+            "optionLabel": "1 m",
+            "optionCode": "1M",
+            "mrp": 1999,
+            "mrpIsSample": false
+          },
+          {
+            "optionLabel": "2 m",
+            "optionCode": "2M",
+            "mrp": 3331,
+            "mrpIsSample": false
+          }
+        ],
+        "compatibleWith": [
+          "apple-iphone-17-pro",
+          "apple-iphone-17-pro-max",
+          "apple-iphone-16-pro",
+          "apple-iphone-16",
+          "apple-iphone-15",
+          "google-pixel-10-pro",
+          "oneplus-13",
+          "samsung-galaxy-s25-ultra",
+          "samsung-galaxy-z-fold7",
+          "xiaomi-15-ultra",
+          "samsung-galaxy-m15-5g",
+          "redmi-note-14-5g",
+          "cmf-phone-1",
+          "nothing-phone-3a",
+          "oneplus-nord-4",
+          "samsung-galaxy-a55-5g",
+          "iqoo-z9s-pro-5g",
+          "oneplus-13r",
+          "google-pixel-9a",
+          "vivo-v50-5g"
+        ],
+        "unverified": [
+          "colours (name/hex)",
+          "indiaLaunchDate",
+          "specs.currentA (derived: 100W = 20V x 5A with e-marker)"
+        ],
+        "researchNotes": "Ugreen India official store 'Regular price' used as MRP. All listed phones have USB-C (iPhone 15 onward), so the cable fits all; S25 Ultra 45W needs a 5A cable, which this is. OnePlus SUPERVOOC 100W normally needs OnePlus's own cable; over this cable OnePlus phones fall back to PD rates."
+      },
+      "dev": {
+        "code": "UGC100",
+        "skuStyle": "accessory",
+        "discountPct": 35,
+        "isNewArrival": false
+      }
+    }
+  ],
+  "failedFetches": [
+    {
+      "url": "https://www.apple.com/in/shop/product/MHJD3HN/A/20w-usb-c-power-adapter",
+      "reason": "DNS ENOTFOUND - host not in session network allowlist"
+    },
+    {
+      "url": "https://www.samsung.com/in/mobile-accessories/45w-power-adapter-black-ep-t4511nbngin",
+      "reason": "DNS ENOTFOUND - host not in session network allowlist"
+    },
+    {
+      "url": "https://www.oneplus.in/product/oneplus-supervooc-100w-dual-ports-power-adapter",
+      "reason": "DNS ENOTFOUND - host not in session network allowlist"
+    },
+    {
+      "url": "https://www.reliancedigital.in/product/oneplus-supervooc-vcbauaih-100w-dual-ports-power-adapter-white-lt4760-7536747",
+      "reason": "DNS ENOTFOUND - host not in session network allowlist"
+    }
+  ]
+}
