@@ -12,6 +12,10 @@ export interface CartItem {
   colorName: string | null
   colorHex: string | null
   storageGb: number | null
+  /** RAM in GB when the phone is sold in more than one RAM size */
+  ramGb?: number | null
+  /** Accessory option, e.g. the phone a case fits */
+  optionLabel?: string | null
   /** Maximum retail price for one unit, in rupees */
   mrp: number
   /** Selling price for one unit, in rupees */

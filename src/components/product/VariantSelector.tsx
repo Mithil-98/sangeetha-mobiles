@@ -104,3 +104,56 @@ export function StorageSelector({
     </fieldset>
   )
 }
+
+interface OptionSelectorProps<T extends string | number> {
+  legend: string
+  options: T[]
+  /** Options that exist for what is already chosen; others are shown disabled. */
+  available: T[]
+  selected: T
+  onSelect: (value: T) => void
+  format: (value: T) => string
+  soldOut?: T[]
+  name: string
+}
+
+/** RAM or accessory option ("Fits iPhone 16"), styled like the storage buttons. */
+export function OptionSelector<T extends string | number>({
+  legend,
+  options,
+  available,
+  selected,
+  onSelect,
+  format,
+  soldOut = [],
+  name,
+}: OptionSelectorProps<T>) {
+  return (
+    <fieldset>
+      <legend className="text-sm font-semibold">{legend}</legend>
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {options.map((value) => {
+          const isAvailable = available.includes(value)
+          const isSoldOut = isAvailable && soldOut.includes(value)
+          return (
+            <label key={String(value)} className={isAvailable ? 'cursor-pointer' : 'cursor-not-allowed'}>
+              <input
+                type="radio"
+                name={name}
+                value={String(value)}
+                checked={value === selected}
+                disabled={!isAvailable}
+                onChange={() => onSelect(value)}
+                className="peer sr-only"
+              />
+              <span className="flex min-h-12 flex-col items-center justify-center rounded-2xl border border-line bg-surface px-3 py-3 text-center text-sm font-medium transition duration-300 ease-premium peer-checked:border-ink peer-checked:ring-1 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink peer-disabled:text-ink-subtle peer-disabled:line-through hover:border-ink-subtle">
+                <span className={isSoldOut ? 'text-ink-subtle line-through' : ''}>{format(value)}</span>
+                {isSoldOut && <span className="mt-0.5 text-xs font-normal text-ink-muted">Sold out</span>}
+              </span>
+            </label>
+          )
+        })}
+      </div>
+    </fieldset>
+  )
+}

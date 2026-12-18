@@ -1,4 +1,6 @@
 import type { CartItem } from '../types/cart'
+import { productPath } from './productPath'
+import { optionText } from './specs'
 
 export interface CartTotals {
   /** Number of phones, counting quantities (2 of one phone = 2) */
@@ -23,11 +25,23 @@ export function getCartTotals(items: CartItem[]): CartTotals {
   return { itemCount, mrpTotal, subtotal, savings: mrpTotal - subtotal }
 }
 
-/** Link back to the exact colour and storage that was added. */
+/** Link back to the exact colour, storage, RAM and option that was added. */
 export function getCartItemUrl(item: CartItem): string {
   const params = new URLSearchParams()
   if (item.colorName) params.set('colour', item.colorName)
   if (item.storageGb !== null) params.set('storage', String(item.storageGb))
+  if (item.ramGb) params.set('ram', String(item.ramGb))
+  if (item.optionLabel) params.set('fit', item.optionLabel)
   const query = params.toString()
-  return `/smartphones/${item.productSlug}${query ? `?${query}` : ''}`
+  return `${productPath(item.productSlug)}${query ? `?${query}` : ''}`
+}
+
+/** Colour, option, RAM and storage of a cart line, e.g. ["Blue", "8 GB RAM", "256 GB"]. */
+export function cartItemOptions(item: CartItem, formatStorage: (gb: number) => string): string[] {
+  return [
+    item.colorName,
+    item.optionLabel ? optionText(item.optionLabel) : null,
+    item.ramGb ? `${item.ramGb} GB RAM` : null,
+    item.storageGb !== null ? formatStorage(item.storageGb) : null,
+  ].filter((value): value is string => !!value)
 }

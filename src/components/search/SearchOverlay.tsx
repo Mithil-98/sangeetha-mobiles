@@ -55,6 +55,7 @@ import { LensScanner } from './LensScanner'
 import { PhotoButton, PhotoCard, ScanButton } from './VisualSearch'
 import { ListeningBar, MicButton, VoiceLanguageChip, VoiceNote } from './VoiceSearch'
 import { loadVoiceLanguage, saveVoiceLanguage, type VoiceLanguage } from '../../utils/voiceLanguage'
+import { productPath } from '../../utils/productPath'
 
 interface SearchOverlayProps {
   open: boolean
@@ -152,8 +153,8 @@ type Option =
     }
   | { kind: 'viewed'; id: string; href: string; phone: SavedPhone }
   | { kind: 'compare'; id: string; href: string; chosen: CompareItem[] }
-  | { kind: 'brand'; id: string; href: string; name: string; productCount: number }
-  | { kind: 'category'; id: string; href: string; name: string; productCount: number }
+  | { kind: 'brand'; id: string; href: string; name: string; productCount: number; accessoryCount: number }
+  | { kind: 'category'; id: string; href: string; name: string; productCount: number; accessoryCount: number }
   | { kind: 'command'; id: string; command: SlashCommand }
   | { kind: 'popular'; id: string; query: string }
 
@@ -182,7 +183,15 @@ function quickViewOf(option: Option | undefined): { slug: string; colour?: strin
 }
 
 // Category pages that exist on the site. Others aren't offered as links.
-const CATEGORY_PAGES: Record<string, string> = { smartphones: '/smartphones' }
+const CATEGORY_PAGES: Record<string, string> = {
+  smartphones: '/smartphones',
+  chargers: '/accessories?type=chargers',
+  audio: '/accessories?type=audio',
+  cases: '/accessories?type=cases',
+  'screen-protectors': '/accessories?type=screen-protectors',
+  'power-banks': '/accessories?type=power-banks',
+  cables: '/accessories?type=cables',
+}
 
 function toOptions(
   data: SearchSuggestions | undefined,
@@ -214,7 +223,7 @@ function toOptions(
           (phone): Option => ({
             kind: 'viewed',
             id: `${idPrefix}-viewed-${phone.slug}`,
-            href: `/smartphones/${phone.slug}`,
+            href: `${productPath(phone.slug)}`,
             phone,
           }),
         ),
@@ -234,7 +243,7 @@ function toOptions(
       (product): Option => ({
         kind: 'product',
         id: `${idPrefix}-product-${product.slug}`,
-        href: `/smartphones/${product.slug}`,
+        href: `${productPath(product.slug)}`,
         product,
       }),
     ),
@@ -242,7 +251,7 @@ function toOptions(
       (product): Option => ({
         kind: 'product',
         id: `${idPrefix}-recommended-${product.slug}`,
-        href: `/smartphones/${product.slug}`,
+        href: `${productPath(product.slug)}`,
         product,
         recommended: true,
       }),
@@ -251,9 +260,10 @@ function toOptions(
       (brand): Option => ({
         kind: 'brand',
         id: `${idPrefix}-brand-${brand.name.toLowerCase()}`,
-        href: `/smartphones?brand=${encodeURIComponent(brand.name)}`,
+        href: `${brand.productCount > 0 ? '/smartphones' : '/accessories'}?brand=${encodeURIComponent(brand.name)}`,
         name: brand.name,
         productCount: brand.productCount,
+        accessoryCount: brand.accessoryCount ?? 0,
       }),
     ),
     ...data.categories
@@ -264,7 +274,8 @@ function toOptions(
           id: `${idPrefix}-category-${category.slug}`,
           href: CATEGORY_PAGES[category.slug],
           name: category.name,
-          productCount: category.productCount,
+          productCount: category.slug === 'smartphones' ? category.productCount : 0,
+          accessoryCount: category.slug === 'smartphones' ? 0 : category.productCount,
         }),
       ),
   ]
@@ -288,7 +299,7 @@ function visualOptions(state: VisualState, idPrefix: string, labels: Map<number,
         kind: 'product',
         id: `${idPrefix}-visual-${product.slug}`,
         // Open the phone in the matching colour.
-        href: `/smartphones/${product.slug}?colour=${encodeURIComponent(cheapest.colorName ?? '')}`,
+        href: `${productPath(product.slug)}?colour=${encodeURIComponent(cheapest.colorName ?? '')}`,
         colour: cheapest.colorName ?? undefined,
         product: {
           slug: product.slug,
@@ -1369,6 +1380,7 @@ function OptionContent({ option, query }: { option: Option; query: string }) {
           <PhoneVisual
             colorHex={colour}
             lensCount={getPlaceholderArt(option.phone.slug).lensCount}
+            kind={getPlaceholderArt(option.phone.slug).kind}
             className="h-[72%] shadow-none"
           />
         </span>
@@ -1486,6 +1498,7 @@ function OptionContent({ option, query }: { option: Option; query: string }) {
           <PhoneVisual
             colorHex={colour}
             lensCount={getPlaceholderArt(product.slug).lensCount}
+            kind={getPlaceholderArt(product.slug).kind}
             className="h-[74%] shadow-none"
           />
         </span>
@@ -1530,7 +1543,15 @@ function OptionContent({ option, query }: { option: Option; query: string }) {
           <HighlightMatch text={option.name} query={query} />
         </span>
         <span className="mt-0.5 block text-xs text-ink-muted">
-          {isBrand ? 'Brand' : 'Category'} · {phones(option.productCount)}
+          {isBrand ? 'Brand' : 'Category'} ·{' '}
+          {[
+            option.productCount > 0 || option.accessoryCount === 0 ? phones(option.productCount) : null,
+            option.accessoryCount > 0
+              ? `${option.accessoryCount} ${option.accessoryCount === 1 ? 'accessory' : 'accessories'}`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </span>
       </span>
     </>

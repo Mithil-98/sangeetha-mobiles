@@ -9,6 +9,7 @@ import type { PriceView } from '../../utils/pricingSamples'
 import { SAMPLE_LABEL } from '../../utils/pricingSamples'
 import { fullProductName } from '../../utils/productName'
 import { relaxationLabel } from '../../utils/searchUrl'
+import { productPath } from '../../utils/productPath'
 
 /** Short answers for questions that aren't about a phone (warranty, returns…). */
 export function InstantAnswerCards({
@@ -113,7 +114,7 @@ export function ComboCards({
                   style={{ backgroundColor: item.colorHex ?? '#8E8E95' }}
                 />
                 <Link
-                  to={`/smartphones/${item.slug}${item.colorName ? `?colour=${encodeURIComponent(item.colorName)}` : ''}`}
+                  to={`${productPath(item.slug)}${item.colorName ? `?colour=${encodeURIComponent(item.colorName)}` : ''}`}
                   onClick={onNavigate}
                   className="min-w-0 flex-1 hover:underline"
                 >

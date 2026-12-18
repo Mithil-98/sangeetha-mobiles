@@ -1,3 +1,6 @@
+import type { AccessoryKind } from '../../config/placeholderArt'
+import { AccessoryVisual } from './AccessoryVisual'
+
 export type PhoneView = 'back' | 'front'
 
 interface PhoneVisualProps {
@@ -6,6 +9,8 @@ interface PhoneVisualProps {
   lensCount?: 2 | 3
   /** Which side of the phone to draw. */
   view?: PhoneView
+  /** Accessories: draw this accessory instead of a phone (same frame size) */
+  kind?: AccessoryKind
   className?: string
 }
 
@@ -21,8 +26,11 @@ export function PhoneVisual({
   colorHex,
   lensCount = 2,
   view = 'back',
+  kind,
   className = '',
 }: PhoneVisualProps) {
+  if (kind) return <AccessoryVisual kind={kind} colorHex={colorHex} view={view} className={className} />
+
   if (view === 'front') {
     return (
       <div

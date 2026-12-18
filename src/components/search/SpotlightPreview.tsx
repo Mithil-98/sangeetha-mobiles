@@ -35,7 +35,8 @@ export function SpotlightPreview({ product, onOpen, onQuickView }: SpotlightPrev
   return (
     <section aria-label={`Preview: ${name}`} className="flex h-full flex-col">
       <div className="flex aspect-[4/3] items-center justify-center rounded-3xl bg-white/50 ring-1 ring-black/[0.05]">
-        <PhoneVisual colorHex={colour} lensCount={getPlaceholderArt(product.slug).lensCount} className="w-[26%]" />
+        <PhoneVisual colorHex={colour} lensCount={getPlaceholderArt(product.slug).lensCount}
+            kind={getPlaceholderArt(product.slug).kind} className="w-[26%]" />
       </div>
       <p className="mt-4 text-xs font-medium text-ink-muted">{product.brand}</p>
       <h3 className="mt-0.5 font-sans text-xl font-semibold tracking-tight">{product.name}</h3>

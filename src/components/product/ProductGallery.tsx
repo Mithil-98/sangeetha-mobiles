@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { easePremium } from '../../utils/motion'
 import { tintedCanvas } from '../../utils/pageTint'
+import type { AccessoryKind } from '../../config/placeholderArt'
 import type { PhoneView } from './PhoneVisual'
 import { PhoneVisual } from './PhoneVisual'
 
@@ -10,6 +11,8 @@ interface ProductGalleryProps {
   colorName: string
   colorHex: string
   lensCount: 2 | 3
+  /** Accessories: which drawing to show */
+  kind?: AccessoryKind
 }
 
 const views: { id: PhoneView; label: string }[] = [
@@ -22,7 +25,7 @@ const views: { id: PhoneView; label: string }[] = [
  * changes, on the same soft colour tint as the product cards, Quick View,
  * Cart and Checkout (instant under reduced motion).
  */
-export function ProductGallery({ productName, colorName, colorHex, lensCount }: ProductGalleryProps) {
+export function ProductGallery({ productName, colorName, colorHex, lensCount, kind }: ProductGalleryProps) {
   const [view, setView] = useState<PhoneView>('back')
   const tint = { backgroundColor: tintedCanvas(colorHex) }
 
@@ -45,7 +48,7 @@ export function ProductGallery({ productName, colorName, colorHex, lensCount }: 
             exit={{ opacity: 0, y: -16, scale: 0.97 }}
             transition={{ duration: 0.45, ease: easePremium }}
           >
-            <PhoneVisual colorHex={colorHex} lensCount={lensCount} view={view} className="h-full" />
+            <PhoneVisual colorHex={colorHex} lensCount={lensCount} kind={kind} view={view} className="h-full" />
           </motion.div>
         </AnimatePresence>
       </div>
@@ -66,6 +69,7 @@ export function ProductGallery({ productName, colorName, colorHex, lensCount }: 
             <PhoneVisual
               colorHex={colorHex}
               lensCount={lensCount}
+              kind={kind}
               view={option.id}
               className="w-[30%] shadow-none"
             />

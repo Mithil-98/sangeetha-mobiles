@@ -4,6 +4,7 @@ import { AccountOrderPage } from './pages/AccountOrderPage'
 import { AccountPage } from './pages/AccountPage'
 import { CartPage } from './pages/CartPage'
 import { CheckoutPage } from './pages/CheckoutPage'
+import { AccessoriesPage } from './pages/AccessoriesPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
 import { WishlistPage } from './pages/WishlistPage'
 import { ComparePage } from './pages/ComparePage'
@@ -23,7 +24,6 @@ import { SmartphonesPage } from './pages/SmartphonesPage'
 // Pages that are linked from the navigation but not built yet.
 // Each one is replaced by a real page as the project grows.
 const upcomingPages = [
-  { path: 'accessories', title: 'Accessories', description: 'Cases, chargers, audio and more for your devices.' },
   { path: 'offers', title: 'Offers', description: 'Current deals and bank offers in one place.' },
   { path: 'new', title: 'New arrivals', description: 'The latest launches, as soon as they land.' },
   { path: 'orders', title: 'Track an order', description: 'Follow your order from confirmation to delivery.' },
@@ -48,6 +48,8 @@ export const router = createBrowserRouter([
       { path: 'design', element: <DesignPreviewPage /> },
       { path: 'smartphones', element: <SmartphonesPage /> },
       { path: 'smartphones/:slug', element: <ProductDetailPage /> },
+      { path: 'accessories', element: <AccessoriesPage /> },
+      { path: 'accessories/:slug', element: <ProductDetailPage /> },
       { path: 'search', element: <SearchResultsPage /> },
       // Development only (shows the 404 page unless VITE_SEARCH_DEV_TOOLS=true)
       { path: 'dev/search-insights', element: <SearchInsightsPage /> },

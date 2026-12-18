@@ -29,6 +29,7 @@ import {
 import { formatPrice } from '../utils/formatPrice'
 import { saveLastOrder } from '../utils/lastOrder'
 import { pickThemeColours } from '../utils/pageTint'
+import { cartItemOptions } from '../utils/cart'
 
 // Names, streets and towns are often not dictionary words, so the browser's
 // red spelling underline and phone auto-correct are switched off for them.
@@ -359,15 +360,14 @@ export function CheckoutPage() {
                   <PhoneVisual
                     colorHex={item.colorHex ?? '#8e8e95'}
                     lensCount={getPlaceholderArt(item.productSlug).lensCount}
+            kind={getPlaceholderArt(item.productSlug).kind}
                     className="h-[76%] shadow-none"
                   />
                 </span>
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="font-medium">{item.name}</p>
                   <p className="text-ink-muted">
-                    {[item.colorName, item.storageGb !== null ? formatStorage(item.storageGb) : null]
-                      .filter(Boolean)
-                      .join(' · ')}
+                    {cartItemOptions(item, formatStorage).join(' · ')}
                   </p>
                   <p className="text-ink-muted">Qty {item.quantity}</p>
                 </div>

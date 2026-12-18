@@ -36,6 +36,7 @@ import { SAMPLE_LABEL, monthlyPrice, readPriceView } from '../utils/pricingSampl
 import type { PriceView } from '../utils/pricingSamples'
 import { fullProductName } from '../utils/productName'
 import { relaxationHref, sharedCompareSlugs, shortlistSummary, shortlistUrl } from '../utils/searchUrl'
+import { isAccessory } from '../utils/specs'
 
 export function SearchResultsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -313,6 +314,7 @@ export function SearchResultsPage() {
       {!query || nothingFound || isCombo ? null : (
         <ProductListing
           products={products}
+          noun={products.length && products.every(isAccessory) ? ['accessory', 'accessories'] : undefined}
           isPending={results.isPending}
           isError={results.isError}
           onRetry={() => results.refetch()}

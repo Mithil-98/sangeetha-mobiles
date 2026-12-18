@@ -6,7 +6,8 @@ import { ProductGallery } from '../components/product/ProductGallery'
 import { CompareToggle } from '../components/compare/CompareToggle'
 import { StoreAvailability } from '../components/product/StoreAvailability'
 import { StoreStockLink } from '../components/stores/StoreStockLink'
-import { ColourSelector, StorageSelector } from '../components/product/VariantSelector'
+import { VariantOptions, type VariantChoice } from '../components/product/VariantOptions'
+import { ProductSpecsSection } from '../components/product/ProductSpecsSection'
 import { Breadcrumbs } from '../components/ui/Breadcrumbs'
 import { ErrorState } from '../components/ui/ErrorState'
 import { getPlaceholderArt } from '../config/placeholderArt'
@@ -19,8 +20,7 @@ import { MAX_QUANTITY_PER_ITEM } from '../store/cartStore'
 import { ApiError } from '../services/apiClient'
 import { formatStorage } from '../utils/catalogueFilters'
 import { formatPrice } from '../utils/formatPrice'
-import { getColours, getStorageOptionsGb } from '../utils/product'
-import { soldOutColours } from '../utils/stock'
+import { ACCESSORY_TYPES, isAccessory, optionLegend } from '../utils/specs'
 import { discountPercent, resolveSelection } from '../utils/variants'
 import { NotFoundPage } from './NotFoundPage'
 import { WishlistButton } from '../components/wishlist/WishlistButton'
@@ -36,6 +36,7 @@ export function ProductDetailPage() {
         { ...product, featuredColour: art.featuredColour },
         searchParams.get('colour'),
         searchParams.get('storage'),
+        { ram: searchParams.get('ram'), option: searchParams.get('fit') },
       )
     : null
 
@@ -63,35 +64,46 @@ export function ProductDetailPage() {
 
   if (!selection) return <NotFoundPage />
 
-  const { colour, storageGb, variant, storageForColour } = selection
+  const { colour, storageGb, variant, optionLabel } = selection
   const discount = discountPercent(variant)
+  const accessory = isAccessory(product)
+  const categoryLabel = accessory
+    ? (ACCESSORY_TYPES.find((type) => type.slug === product.categorySlug)?.label ?? 'Accessories')
+    : 'Smartphones'
+  const ramGb = variant.ramGb ?? null
 
   // Sold out only once stock has loaded and every store has none.
   const soldOut = stock.data?.every((row) => row.quantityAvailable <= 0) ?? false
   const quantityInCart = cartItems.find((item) => item.variantId === variant.id)?.quantity ?? 0
   const atLimit = quantityInCart >= MAX_QUANTITY_PER_ITEM
 
-  // Keep the chosen colour and storage in the URL, so the exact variant can be
-  // shared or bookmarked. If a colour lacks the current storage, the
-  // selection logic falls back to the nearest available size.
-  const select = (next: { colour?: string; storage?: number }) => {
-    setSearchParams(
-      {
-        colour: next.colour ?? colour.name,
-        storage: String(next.storage ?? storageGb),
-      },
-      { replace: true, preventScrollReset: true },
-    )
+  // Keep the chosen colour, storage, RAM and option in the URL, so the exact
+  // variant can be shared or bookmarked. If a choice doesn't exist for the
+  // rest, the selection logic falls back to the nearest one that does.
+  const select = (next: VariantChoice) => {
+    const params: Record<string, string> = { colour: next.colour ?? colour.name }
+    if (next.storage !== undefined) params.storage = String(next.storage)
+    if (next.ram !== undefined && selection.ramOptions.length > 1) params.ram = String(next.ram)
+    if (next.option !== undefined) params.fit = next.option
+    setSearchParams(params, { replace: true, preventScrollReset: true })
   }
+  const titleParts = [
+    product.name,
+    optionLabel ? (/^\d/.test(optionLabel) ? optionLabel : `for ${optionLabel}`) : null,
+    ramGb && selection.ramOptions.length > 1 ? `${ramGb} GB RAM` : null,
+    storageGb !== null ? formatStorage(storageGb) : null,
+    colour.name,
+  ]
 
   return (
     <Container className="fade-in py-8 sm:py-12">
-      <PageTitle title={`${product.name} ${formatStorage(storageGb)} ${colour.name}`} />
+      <PageTitle title={titleParts.filter(Boolean).join(' ')} />
 
       <Breadcrumbs
         items={[
           { label: 'Home', to: '/' },
-          { label: 'Smartphones', to: '/smartphones' },
+          accessory ? { label: 'Accessories', to: '/accessories' } : { label: 'Smartphones', to: '/smartphones' },
+          ...(accessory ? [{ label: categoryLabel, to: `/accessories?type=${product.categorySlug}` }] : []),
           { label: product.name },
         ]}
       />
@@ -103,12 +115,20 @@ export function ProductDetailPage() {
             colorName={colour.name}
             colorHex={colour.hex}
             lensCount={art.lensCount}
+            kind={art.kind}
           />
         </div>
 
         <div className="flex min-w-0 flex-col gap-8">
           <div>
-            <p className="text-sm font-medium text-ink-subtle">{product.brand}</p>
+            <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink-subtle">
+              {product.brand}
+              {product.isNewArrival && (
+                <span className="rounded-full bg-ink px-2 py-0.5 text-[0.6875rem] font-semibold tracking-wide text-canvas uppercase">
+                  New
+                </span>
+              )}
+            </p>
             <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
               {product.name}
             </h1>
@@ -130,26 +150,11 @@ export function ProductDetailPage() {
               )}
             </div>
             <p className="mt-2 text-xs text-ink-subtle">
-              Sample development price, not a real offer.
+              MRP is the India launch price. The selling price is sample data, not a real offer.
             </p>
           </div>
 
-          <ColourSelector
-            colours={getColours(product)}
-            selected={colour.name}
-            onSelect={(name) => select({ colour: name })}
-            soldOut={soldOutColours(product.variants)}
-          />
-
-          <StorageSelector
-            options={getStorageOptionsGb(product)}
-            available={storageForColour}
-            selected={storageGb}
-            onSelect={(size) => select({ storage: size })}
-            soldOut={product.variants
-              .filter((v) => v.colorName === colour.name && v.available <= 0 && v.storageGb !== null)
-              .map((v) => v.storageGb as number)}
-          />
+          <VariantOptions product={product} selection={selection} onChange={select} />
 
           <div>
             <button
@@ -166,6 +171,8 @@ export function ProductDetailPage() {
                   colorName: variant.colorName,
                   colorHex: variant.colorHex,
                   storageGb: variant.storageGb,
+                  ramGb: selection.ramOptions.length > 1 ? ramGb : null,
+                  optionLabel,
                   mrp: variant.mrp,
                   price: variant.price,
                 })
@@ -180,7 +187,7 @@ export function ProductDetailPage() {
               {soldOut
                 ? 'This option is not available at any store right now.'
                 : atLimit
-                  ? `You can buy up to ${MAX_QUANTITY_PER_ITEM} of each phone. All ${MAX_QUANTITY_PER_ITEM} are in your cart.`
+                  ? `You can buy up to ${MAX_QUANTITY_PER_ITEM} of each item. All ${MAX_QUANTITY_PER_ITEM} are in your cart.`
                   : quantityInCart > 0
                     ? `${quantityInCart} already in your cart.`
                     : 'Sample store: nothing is charged.'}
@@ -210,13 +217,18 @@ export function ProductDetailPage() {
               Details
             </h2>
             <dl className="mt-4 divide-y divide-line border-y border-line text-sm">
-              {[
-                ['Brand', product.brand],
-                ['Model', product.name],
-                ['Colour', colour.name],
-                ['Storage', formatStorage(storageGb)],
-                ['SKU', variant.sku],
-              ].map(([term, value]) => (
+              {(
+                [
+                  ['Brand', product.brand],
+                  ['Model', product.name],
+                  ['Category', categoryLabel],
+                  ['Colour', colour.name],
+                  optionLabel ? [optionLegend([optionLabel]), optionLabel] : null,
+                  ramGb ? ['RAM', `${ramGb} GB`] : null,
+                  storageGb !== null ? ['Storage', formatStorage(storageGb)] : null,
+                  ['SKU', variant.sku],
+                ].filter(Boolean) as [string, string][]
+              ).map(([term, value]) => (
                 <div key={term} className="flex justify-between gap-4 py-3">
                   <dt className="text-ink-muted">{term}</dt>
                   <dd className="text-right font-medium">{value}</dd>
@@ -224,6 +236,8 @@ export function ProductDetailPage() {
               ))}
             </dl>
           </section>
+
+          <ProductSpecsSection product={product} />
         </div>
       </div>
 

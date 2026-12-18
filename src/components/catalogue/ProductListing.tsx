@@ -49,6 +49,8 @@ interface ProductListingProps {
   toolbar?: ReactNode
   /** Extra help when the filters leave nothing, e.g. one-tap ways out */
   emptyFiltersHelp?: ReactNode
+  /** What the items are called: ["phone", "phones"] (default) or ["accessory", "accessories"] */
+  noun?: [string, string]
 }
 
 /**
@@ -69,6 +71,7 @@ export function ProductListing({
   hiddenSlugs,
   toolbar,
   emptyFiltersHelp,
+  noun = ['phone', 'phones'],
 }: ProductListingProps) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [quickViewOf, setQuickViewOf] = useState<{ slug: string; colour?: string } | null>(null)
@@ -136,8 +139,8 @@ export function ProductListing({
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
           <p className="text-sm text-ink-muted" aria-live="polite">
             {isPending
-              ? 'Loading phones…'
-              : `${results.length} ${results.length === 1 ? 'phone' : 'phones'}`}
+              ? `Loading ${noun[1]}…`
+              : `${results.length} ${results.length === 1 ? noun[0] : noun[1]}`}
           </p>
           <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
             {toolbar}
@@ -193,7 +196,7 @@ export function ProductListing({
 
         {isError ? (
           <div className="mt-8">
-            <ErrorState message="We couldn't load the phones." onRetry={onRetry} />
+            <ErrorState message={`We couldn't load the ${noun[1]}.`} onRetry={onRetry} />
           </div>
         ) : isPending ? (
           <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
@@ -274,7 +277,7 @@ export function ProductListing({
           </motion.ul>
         ) : (
           <div className="mt-8 rounded-3xl border border-line bg-surface px-6 py-16 text-center">
-            <h2 className="text-xl font-semibold tracking-tight">No phones match these filters</h2>
+            <h2 className="text-xl font-semibold tracking-tight">No {noun[1]} match these filters</h2>
             <p className="mt-2 text-ink-muted">Try removing a filter to see more results.</p>
             {emptyFiltersHelp}
             <button

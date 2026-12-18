@@ -13,6 +13,9 @@ import { allSoldOut, describeStock, fromPrice, isInStock, soldOutColours, soldOu
 import { WishlistButton } from '../wishlist/WishlistButton'
 import { PhoneVisual } from './PhoneVisual'
 import { SwatchPicker } from './SwatchPicker'
+import { productPath } from '../../utils/productPath'
+import { discountPercent } from '../../utils/variants'
+import { optionText } from '../../utils/specs'
 
 interface ProductCardProps {
   product: Product
@@ -72,8 +75,8 @@ function LiveProductCard({ product, variants, displayColour, storeLabels, action
   const heroColour = chosen.colorHex ?? swatches[0]?.hex ?? '#8E8E95'
   const soldOut = chosen.available <= 0
   const href = chosen.colorName
-    ? `/smartphones/${product.slug}?colour=${encodeURIComponent(chosen.colorName)}${chosen.storageGb ? `&storage=${chosen.storageGb}` : ''}`
-    : `/smartphones/${product.slug}`
+    ? `${productPath(product.slug)}?colour=${encodeURIComponent(chosen.colorName)}${chosen.storageGb ? `&storage=${chosen.storageGb}` : ''}${chosen.ramGb && new Set(options.map((v) => v.ramGb)).size > 1 ? `&ram=${chosen.ramGb}` : ''}${chosen.optionLabel ? `&fit=${encodeURIComponent(chosen.optionLabel)}` : ''}`
+    : `${productPath(product.slug)}`
   const stores = storeLabels?.size ? storesWithStock([chosen], storeLabels) : null
   const shownAction = typeof action === 'function' ? action(chosen) : action
 
@@ -93,6 +96,7 @@ function LiveProductCard({ product, variants, displayColour, storeLabels, action
             <PhoneVisual
               colorHex={heroColour}
               lensCount={art.lensCount}
+              kind={art.kind}
               className={`w-[38%] transition duration-700 ease-premium group-hover:scale-105 ${soldOut ? 'opacity-50' : ''}`}
             />
             <span
@@ -102,11 +106,22 @@ function LiveProductCard({ product, variants, displayColour, storeLabels, action
             >
               {describeStock(chosen.available)}
             </span>
+            {product.isNewArrival && (
+              <span className="absolute right-3 bottom-3 rounded-full bg-ink px-2.5 py-1 text-[0.6875rem] font-semibold tracking-wide text-canvas uppercase">
+                New
+              </span>
+            )}
           </div>
           <p className="mt-6 text-xs font-medium text-ink-subtle">{product.brand}</p>
           <h3 className="mt-1 text-xl font-semibold tracking-tight">{product.name}</h3>
           <p className="mt-1 text-sm text-ink-muted">
-            {[chosen.colorName, chosen.storageGb ? formatStorage(chosen.storageGb) : null].filter(Boolean).join(' · ')}
+            {[
+              chosen.colorName,
+              chosen.optionLabel ? optionText(chosen.optionLabel) : null,
+              chosen.storageGb ? formatStorage(chosen.storageGb) : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         </Link>
 
@@ -134,8 +149,17 @@ function LiveProductCard({ product, variants, displayColour, storeLabels, action
             <span className="sr-only">. Out of stock.</span>
           </p>
         ) : (
-          <p className="mt-4 text-base font-semibold" aria-live="polite">
-            {formatPrice(chosen.price)}
+          <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1" aria-live="polite">
+            <span className="text-base font-semibold" data-card-price>{formatPrice(chosen.price)}</span>
+            {chosen.mrp > chosen.price && (
+              <>
+                <s className="text-sm text-ink-subtle">
+                  <span className="sr-only">MRP </span>
+                  {formatPrice(chosen.mrp)}
+                </s>
+                <span className="text-xs font-medium text-accent">{discountPercent(chosen)}% off</span>
+              </>
+            )}
           </p>
         )}
       </div>
@@ -172,8 +196,8 @@ function StaticProductCard({ product, startingPrice, displayColour, storeStock, 
       <Link
         to={
           displayColour
-            ? `/smartphones/${product.slug}?colour=${encodeURIComponent(displayColour)}`
-            : `/smartphones/${product.slug}`
+            ? `${productPath(product.slug)}?colour=${encodeURIComponent(displayColour)}`
+            : `${productPath(product.slug)}`
         }
         className="block rounded-3xl border border-line bg-surface p-5 transition duration-500 ease-premium group-hover:shadow-[0_24px_48px_-24px_rgba(0,0,0,0.25)] sm:p-6"
       >
@@ -185,6 +209,7 @@ function StaticProductCard({ product, startingPrice, displayColour, storeStock, 
           <PhoneVisual
             colorHex={heroColour}
             lensCount={art.lensCount}
+              kind={art.kind}
             className={`w-[38%] transition duration-700 ease-premium group-hover:scale-105 ${soldOut ? 'opacity-50' : ''}`}
           />
           {soldOut && (

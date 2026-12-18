@@ -20,7 +20,10 @@ export interface ProductSuggestion {
 
 export interface BrandSuggestion {
   name: string
+  /** Phones of this brand */
   productCount: number
+  /** Accessories of this brand */
+  accessoryCount?: number
 }
 
 export interface CategorySuggestion {

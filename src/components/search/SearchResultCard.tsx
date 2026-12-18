@@ -18,6 +18,7 @@ import { StoreStockLink } from '../stores/StoreStockLink'
 import { PhoneVisual } from '../product/PhoneVisual'
 import { SwatchPicker } from '../product/SwatchPicker'
 import { WishlistButton } from '../wishlist/WishlistButton'
+import { productPath } from '../../utils/productPath'
 
 interface SearchResultCardProps {
   product: Product
@@ -66,8 +67,8 @@ export function SearchResultCard({
   const heroColour = chosen?.colorHex ?? swatches[0]?.hex ?? '#8E8E95'
   const soldOut = !chosen || chosen.available <= 0
   const href = chosen?.colorName
-    ? `/smartphones/${product.slug}?colour=${encodeURIComponent(chosen.colorName)}${chosen.storageGb ? `&storage=${chosen.storageGb}` : ''}`
-    : `/smartphones/${product.slug}`
+    ? `${productPath(product.slug)}?colour=${encodeURIComponent(chosen.colorName)}${chosen.storageGb ? `&storage=${chosen.storageGb}` : ''}`
+    : `${productPath(product.slug)}`
 
   const gestures = useCardGestures({
     onSwipeRight: () => {
@@ -120,6 +121,7 @@ export function SearchResultCard({
             <PhoneVisual
               colorHex={heroColour}
               lensCount={art.lensCount}
+              kind={art.kind}
               className={`w-[38%] transition duration-700 ease-premium group-hover:scale-105 ${soldOut ? 'opacity-50' : ''}`}
             />
             <span

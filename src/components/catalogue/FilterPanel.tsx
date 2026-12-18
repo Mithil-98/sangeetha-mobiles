@@ -109,6 +109,7 @@ export function FilterPanel({
         ))}
       </FilterGroup>
 
+      {storageOptions.length > 0 && (
       <FilterGroup title="Storage">
         {storageOptions.map((size) => (
           <FilterChip
@@ -121,6 +122,7 @@ export function FilterPanel({
           </FilterChip>
         ))}
       </FilterGroup>
+      )}
 
       <FilterGroup title="Colour">
         {colourOptions.map((colour) => (

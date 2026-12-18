@@ -51,6 +51,7 @@ export function OrderSummaryCard({ order }: { order: PlacedOrder }) {
             key={item.sku}
             colorHex={item.colorHex ?? '#8e8e95'}
             lensCount={getPlaceholderArt(item.productSlug ?? '').lensCount}
+            kind={getPlaceholderArt(item.productSlug ?? '').kind}
             className={`shadow-none ${order.items.length > 1 ? 'h-[58%]' : 'h-[76%]'}`}
           />
         ))}

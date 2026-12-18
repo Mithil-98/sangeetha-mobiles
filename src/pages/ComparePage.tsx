@@ -19,6 +19,7 @@ import { formatPrice } from '../utils/formatPrice'
 import { tintedCanvas } from '../utils/pageTint'
 import { getColours, getStorageOptionsGb } from '../utils/product'
 import { fullProductName } from '../utils/productName'
+import { productPath } from '../utils/productPath'
 
 /** Everything compared, worked out from one product's variants on sale. */
 function summarise(product: Product, labels: Map<number, string>) {
@@ -295,7 +296,7 @@ function PhoneHeading({ item, onRemove }: { item: CompareItem; onRemove: () => v
   return (
     <div className="relative text-left">
       <Link
-        to={`/smartphones/${item.slug}`}
+        to={`${productPath(item.slug)}`}
         className="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
         <span
@@ -305,6 +306,7 @@ function PhoneHeading({ item, onRemove }: { item: CompareItem; onRemove: () => v
           <PhoneVisual
             colorHex={colour}
             lensCount={getPlaceholderArt(item.slug).lensCount}
+            kind={getPlaceholderArt(item.slug).kind}
             className="w-[42%] transition duration-700 ease-premium group-hover:scale-105"
           />
         </span>

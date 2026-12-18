@@ -82,7 +82,8 @@ export function CompareTray() {
                       style={{ backgroundColor: tintedCanvas(item.colorHex ?? '#8e8e95') }}
                       title={name}
                     >
-                      <PhoneVisual colorHex={item.colorHex ?? '#8e8e95'} lensCount={getPlaceholderArt(item.slug).lensCount} className="h-[72%] shadow-none" />
+                      <PhoneVisual colorHex={item.colorHex ?? '#8e8e95'} lensCount={getPlaceholderArt(item.slug).lensCount}
+            kind={getPlaceholderArt(item.slug).kind} className="h-[72%] shadow-none" />
                       <span className="sr-only">{name}</span>
                     </span>
                     <button

@@ -8,6 +8,7 @@ import { STOCK_STYLES, directionsUrl, formatDistance, fullAddress, hoursLines, s
 import type { StockSignals } from '../../utils/stockSignals'
 import { PickupPreview } from './PickupPreview'
 import { CapabilityChips, HoursBadge, StockSignalChips, TravelLine } from './StoreBadges'
+import { productPath } from '../../utils/productPath'
 
 interface StoreDetailPanelProps {
   /** From the list, shown at once while the full detail loads */
@@ -210,7 +211,7 @@ export function StoreDetailPanel({
             <ul className="mt-2 max-h-56 space-y-1.5 overflow-y-auto pr-1 text-sm">
               {products.map((product) => (
                 <li key={product.slug} className="flex items-center justify-between gap-3">
-                  <Link to={`/smartphones/${product.slug}`} className="min-w-0 truncate hover:underline">
+                  <Link to={`${productPath(product.slug)}`} className="min-w-0 truncate hover:underline">
                     {fullProductName(product.brand, product.name)}
                   </Link>
                   <span className={`flex shrink-0 items-center gap-1.5 text-xs ${STOCK_STYLES[product.level].text}`}>

@@ -17,6 +17,7 @@ export const sortOptions = [
   { id: 'featured', label: 'Featured' },
   { id: 'price-asc', label: 'Price: low to high' },
   { id: 'price-desc', label: 'Price: high to low' },
+  { id: 'discount', label: 'Biggest discount' },
   { id: 'name', label: 'Name: A to Z' },
 ] as const
 
@@ -150,6 +151,9 @@ export function applyFilters<P extends Product>(
     case 'price-desc':
       results.sort((a, b) => b.startingPrice - a.startingPrice)
       break
+    case 'discount':
+      results.sort((a, b) => bestDiscount(b.matchingVariants) - bestDiscount(a.matchingVariants))
+      break
     case 'name':
       results.sort((a, b) => a.product.name.localeCompare(b.product.name))
       break
@@ -158,6 +162,11 @@ export function applyFilters<P extends Product>(
   }
   // Phones you can't buy anywhere go last (sort is stable, so the order holds).
   return results.sort((a, b) => Number(a.soldOut) - Number(b.soldOut))
+}
+
+/** Largest saving off MRP among some variants, as a fraction (0.25 = 25% off). */
+function bestDiscount(variants: { mrp: number; price: number }[]): number {
+  return Math.max(0, ...variants.map((v) => (v.mrp > 0 ? (v.mrp - v.price) / v.mrp : 0)))
 }
 
 // ---------------------------------------------------------------------------

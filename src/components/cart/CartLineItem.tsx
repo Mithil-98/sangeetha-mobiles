@@ -5,7 +5,7 @@ import { getPlaceholderArt } from '../../config/placeholderArt'
 import { useCart } from '../../hooks/useCart'
 import { MAX_QUANTITY_PER_ITEM } from '../../store/cartStore'
 import type { CartItem } from '../../types/cart'
-import { getCartItemUrl } from '../../utils/cart'
+import { cartItemOptions, getCartItemUrl } from '../../utils/cart'
 import { formatStorage } from '../../utils/catalogueFilters'
 import { formatPrice } from '../../utils/formatPrice'
 import { PhoneVisual } from '../product/PhoneVisual'
@@ -20,8 +20,7 @@ interface CartLineItemProps {
 export function CartLineItem({ item, onNavigate }: CartLineItemProps) {
   const { setCartQuantity, removeFromCart } = useCart()
   const url = getCartItemUrl(item)
-  const options = [item.colorName, item.storageGb !== null ? formatStorage(item.storageGb) : null]
-    .filter((option): option is string => Boolean(option))
+  const options = cartItemOptions(item, formatStorage)
 
   return (
     <li className="flex gap-3 py-5 sm:gap-4">
@@ -35,6 +34,7 @@ export function CartLineItem({ item, onNavigate }: CartLineItemProps) {
         <PhoneVisual
           colorHex={item.colorHex ?? '#8e8e95'}
           lensCount={getPlaceholderArt(item.productSlug).lensCount}
+            kind={getPlaceholderArt(item.productSlug).kind}
           className="h-[76%] shadow-none"
         />
       </Link>

@@ -14,15 +14,14 @@ import { trapFocus } from '../../utils/focusTrap'
 import { formatPrice } from '../../utils/formatPrice'
 import { easePremium } from '../../utils/motion'
 import { tintedCanvas } from '../../utils/pageTint'
-import { getColours, getStorageOptionsGb } from '../../utils/product'
 import { fullProductName } from '../../utils/productName'
-import { soldOutColours } from '../../utils/stock'
 import { discountPercent, preferredColour, resolveSelection } from '../../utils/variants'
 import { CompareToggle } from '../compare/CompareToggle'
 import { PhoneVisual } from './PhoneVisual'
-import { ColourSelector, StorageSelector } from './VariantSelector'
+import { VariantOptions, type VariantChoice } from './VariantOptions'
 import { WishlistButton } from '../wishlist/WishlistButton'
 import { StoreStockLink } from '../stores/StoreStockLink'
+import { productPath } from '../../utils/productPath'
 
 interface QuickViewProps {
   slug: string
@@ -45,13 +44,17 @@ export function QuickView({ slug, colour: wantedColour, onClose, onLeave }: Quic
   const id = useId().replace(/:/g, '')
   const { data: product, isPending, isError, refetch } = useProduct(slug)
   const art = getPlaceholderArt(slug)
-  const [choice, setChoice] = useState<{ colour?: string; storage?: number }>({})
+  const [choice, setChoice] = useState<VariantChoice>({})
 
   const selection = product
     ? resolveSelection(
         product,
         choice.colour ?? preferredColour(product, wantedColour, art.featuredColour),
         choice.storage === undefined ? null : String(choice.storage),
+        {
+          ram: choice.ram === undefined ? null : String(choice.ram),
+          option: choice.option ?? null,
+        },
       )
     : null
   const stock = useVariantStock(selection?.variant.id)
@@ -113,17 +116,19 @@ export function QuickView({ slug, colour: wantedColour, onClose, onLeave }: Quic
       </div>
     )
   } else {
-    const { colour, storageGb, variant, storageForColour } = selection
+    const { colour, storageGb, variant, optionLabel } = selection
+    const ramGb = selection.ramOptions.length > 1 ? (variant.ramGb ?? null) : null
     const name = fullProductName(product.brand, product.name)
     const discount = discountPercent(variant)
     const soldOut = variant.available <= 0 || (stock.data?.every((row) => row.quantityAvailable <= 0) ?? false)
     const inCart = cartItems.find((item) => item.variantId === variant.id)?.quantity ?? 0
     const atLimit = inCart >= MAX_QUANTITY_PER_ITEM
     const storesWith = stock.data?.filter((row) => row.quantityAvailable > 0) ?? []
-    const detailsHref = `/smartphones/${product.slug}?${new URLSearchParams({
-      colour: colour.name,
-      storage: String(storageGb),
-    })}`
+    const detailsParams: Record<string, string> = { colour: colour.name }
+    if (storageGb !== null) detailsParams.storage = String(storageGb)
+    if (ramGb) detailsParams.ram = String(ramGb)
+    if (optionLabel) detailsParams.fit = optionLabel
+    const detailsHref = `${productPath(product.slug)}?${new URLSearchParams(detailsParams)}`
 
     body = (
       <>
@@ -140,7 +145,8 @@ export function QuickView({ slug, colour: wantedColour, onClose, onLeave }: Quic
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.45, ease: easePremium }}
           >
-            <PhoneVisual colorHex={colour.hex} lensCount={art.lensCount} className="h-full" />
+            <PhoneVisual colorHex={colour.hex} lensCount={art.lensCount}
+              kind={art.kind} className="h-full" />
           </motion.div>
         </div>
 
@@ -166,30 +172,20 @@ export function QuickView({ slug, colour: wantedColour, onClose, onLeave }: Quic
                 </>
               )}
               <span className="sr-only">
-                {colour.name}, {formatStorage(storageGb)}
+                {[colour.name, optionLabel, ramGb ? `${ramGb} GB RAM` : null, storageGb !== null ? formatStorage(storageGb) : null]
+                  .filter(Boolean)
+                  .join(', ')}
                 {soldOut ? ', out of stock' : ''}
               </span>
             </div>
             <p className="mt-1.5 text-xs text-ink-subtle">Sample development price, not a real offer.</p>
           </div>
 
-          <ColourSelector
-            name={`${id}-colour`}
-            colours={getColours(product)}
-            selected={colour.name}
-            onSelect={(next) => setChoice((current) => ({ ...current, colour: next }))}
-            soldOut={soldOutColours(product.variants)}
-          />
-
-          <StorageSelector
-            name={`${id}-storage`}
-            options={getStorageOptionsGb(product)}
-            available={storageForColour}
-            selected={storageGb}
-            onSelect={(size) => setChoice((current) => ({ ...current, colour: colour.name, storage: size }))}
-            soldOut={product.variants
-              .filter((v) => v.colorName === colour.name && v.available <= 0 && v.storageGb !== null)
-              .map((v) => v.storageGb as number)}
+          <VariantOptions
+            name={id}
+            product={product}
+            selection={selection}
+            onChange={(next) => setChoice(next)}
           />
 
           <p className="flex items-start gap-2 text-sm text-ink-muted" aria-live="polite">
@@ -221,6 +217,8 @@ export function QuickView({ slug, colour: wantedColour, onClose, onLeave }: Quic
                   colorName: variant.colorName,
                   colorHex: variant.colorHex,
                   storageGb: variant.storageGb,
+                  ramGb,
+                  optionLabel,
                   mrp: variant.mrp,
                   price: variant.price,
                 })
